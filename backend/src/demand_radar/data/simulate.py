@@ -141,6 +141,25 @@ def _latent_demand(rng: np.random.Generator, t: np.ndarray, fading: bool = False
     return np.clip(base * weekly * drift * (1 + spikes), 0.2, None)
 
 
+def initial_stock(demand: np.ndarray, lead_time: int) -> float:
+    """Opening stock: the first lead time of demand plus 30%."""
+    return float(np.ceil(demand[:lead_time].sum() * 1.3))
+
+
+def naive_reorder(orders: np.ndarray, position: float, lead_time: int, *, fallback: float) -> float:
+    """The sales-based rule many stores use, and what Radar replaces.
+
+    Reorder when stock plus open orders drops below the last 28 days' average
+    sales times the lead time, ordering lead time plus 30 days of that average.
+    It only sees sales, so it reacts late to rising demand and keeps buying
+    for demand that is fading.
+    """
+    trailing = orders[-28:].mean() if len(orders) > 1 else fallback
+    if position < trailing * lead_time:
+        return float(np.ceil(trailing * (lead_time + 30)))
+    return 0.0
+
+
 def _run_inventory(
     rng: np.random.Generator, demand: np.ndarray, lead_time: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
@@ -154,7 +173,7 @@ def _run_inventory(
     orders = np.zeros(days, dtype=int)
     bis = np.zeros(days, dtype=int)
     in_stock = np.ones(days, dtype=bool)
-    stock = float(np.ceil(demand[:lead_time].sum() * 1.3))
+    stock = initial_stock(demand, lead_time)
     arrivals: dict[int, float] = {}
     on_order = 0.0
 
@@ -171,10 +190,8 @@ def _run_inventory(
         bis[d] = rng.poisson(BACK_IN_STOCK_RATE * unmet) if unmet else rng.poisson(0.05)
         on_hand[d] = stock
 
-        trailing = orders[max(0, d - 27) : d + 1].mean() if d else demand[0]
-        reorder_point = trailing * lead_time
-        if stock + on_order < reorder_point:
-            qty = float(np.ceil(trailing * (lead_time + 30)))
+        qty = naive_reorder(orders[: d + 1], stock + on_order, lead_time, fallback=demand[0])
+        if qty:
             arrivals[d + lead_time] = arrivals.get(d + lead_time, 0.0) + qty
             on_order += qty
     return on_hand, orders, bis, in_stock, float(sum(arrivals.values()))
