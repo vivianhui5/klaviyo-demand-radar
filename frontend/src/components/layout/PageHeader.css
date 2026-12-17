@@ -1,0 +1,52 @@
+.crumbs {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.crumbs ol {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.crumbs li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.crumbs li + li::before {
+  content: "\203A";
+  color: var(--ink-3);
+}
+.crumbs a {
+  color: var(--ink-2);
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.page-head-main {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.page-head .desc {
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+.head-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}

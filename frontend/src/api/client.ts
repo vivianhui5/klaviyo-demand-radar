@@ -1,0 +1,72 @@
+/** Typed fetch client for the Demand Radar API. */
+import type {
+  Action,
+  ActivityEntry,
+  Backtest,
+  Connection,
+  Health,
+  Impact,
+  Overview,
+  ProductDetail,
+  PurchaseOrder,
+  RunRequest,
+  RunResult,
+} from "./types";
+
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+
+/** A non-2xx response. `detail` is FastAPI's error message when it sent one. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(detail);
+    this.name = "ApiError";
+  }
+}
+
+async function errorDetail(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { detail?: unknown };
+    if (typeof body.detail === "string") return body.detail;
+  } catch {
+    // Not JSON; fall through to the status text.
+  }
+  return response.statusText || `Request failed with status ${response.status}`;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set("Accept", "application/json");
+  const response = await fetch(`${BASE_URL}${path}`, { ...init, headers });
+  if (!response.ok) throw new ApiError(response.status, await errorDetail(response));
+  return (await response.json()) as T;
+}
+
+export const api = {
+  health: () => request<Health>("/health"),
+  overview: () => request<Overview>("/api/overview"),
+  product: (sku: string) => request<ProductDetail>(`/api/products/${encodeURIComponent(sku)}`),
+  actions: () => request<Action[]>("/api/actions"),
+  runActions: (body: RunRequest) =>
+    request<RunResult[]>("/api/actions/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  activity: () => request<ActivityEntry[]>("/api/activity"),
+  backtest: () => request<Backtest>("/api/backtest"),
+  purchaseOrders: () => request<PurchaseOrder[]>("/api/purchase-orders"),
+  impact: () => request<Impact>("/api/impact"),
+  connection: () => request<Connection>("/api/connection"),
+  disconnect: () =>
+    request<Connection>("/api/connection/disconnect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: true }),
+    }),
+};
+
+/** Full-page navigation target that starts the Klaviyo OAuth consent flow. */
+export const OAUTH_START_URL = `${BASE_URL}/oauth/start`;

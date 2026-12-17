@@ -1,0 +1,10 @@
+.activity-steps {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+details summary {
+  cursor: pointer;
+  color: var(--link);
+}

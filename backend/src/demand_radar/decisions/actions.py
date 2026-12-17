@@ -268,5 +268,11 @@ def plan_actions(
             audience_size=int(reachable),
         )
 
+    # Open orders can already cover the target; a zero-unit purchase order is noise.
+    actions = [
+        a
+        for a in actions
+        if a.kind is not ActionKind.DRAFT_PURCHASE_ORDER or a.params["quantity"] > 0
+    ]
     actions.sort(key=lambda a: -a.expected_revenue)
     return actions

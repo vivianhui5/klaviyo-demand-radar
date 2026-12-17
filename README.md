@@ -12,6 +12,7 @@ Built for the Klaviyo Winter Hackathon 2027.
 
 ```
 backend/    Python service: Klaviyo client, data pipeline, forecasting, API
+frontend/   React app (Vite + TypeScript) for the Klaviyo app UI
 mockups/    Static UI mockups and a Figma-style board (see mockups/README.md)
 ```
 
@@ -32,3 +33,15 @@ By default the API serves a simulated demo store, so no Klaviyo account is neede
 To use a real account, set `DEMAND_RADAR_DATA_SOURCE=klaviyo` and the private API key in `backend/.env`. Actions run as dry runs unless a request explicitly asks for a live run.
 
 The API key is read from the environment and never committed. `.env` is git-ignored.
+
+## Frontend
+
+Requires Node 20.19+. With the API running on port 8000:
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Set `VITE_API_URL` (see `frontend/.env.example`) to point at another API. `npm run gen:api` regenerates `src/api/schema.d.ts` from the running API's OpenAPI document. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.

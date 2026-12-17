@@ -1,0 +1,136 @@
+.sidebar {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 14px 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 16px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+}
+.brand:hover {
+  text-decoration: none;
+}
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+.brand small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-top: -2px;
+}
+.nav-group {
+  margin-bottom: 14px;
+}
+.nav-label {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-3);
+  padding: 4px 10px;
+  letter-spacing: 0.02em;
+}
+.nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  color: var(--ink);
+  font-size: 14px;
+}
+.nav a i {
+  font-size: 18px;
+  color: var(--ink-2);
+}
+.nav a:hover {
+  background: var(--hover);
+  text-decoration: none;
+}
+.nav a.active {
+  background: var(--selected);
+  font-weight: 500;
+}
+.nav a.active i {
+  color: var(--ink);
+}
+.nav-count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.sidebar-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding: 12px 6px 0;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-name {
+  font-weight: 500;
+  font-size: 13px;
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--idle-bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.conn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-top: 8px;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.dot-ok {
+  background: #1f9d55;
+}
+.dot-idle {
+  background: var(--ink-3);
+}
+.dot-bad {
+  background: var(--bad-ink);
+}

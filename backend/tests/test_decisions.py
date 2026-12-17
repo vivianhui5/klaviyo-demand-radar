@@ -221,3 +221,11 @@ def test_store_allocations_fit_within_spare_stock(analysis):
     assert promised, "expected at least one redirect in the demo store"
     for sub, units in promised.items():
         assert units <= spare[sub].units + 0.5  # allocations are rounded to 0.1
+
+
+def test_open_orders_that_cover_demand_mean_no_purchase_order():
+    pos = StockPosition("SKU-1", on_hand=0, on_order=5000, lead_time_days=30)
+    d = decide(flat_forecast(10), pos, history())
+    assert d.reorder_units == 0
+    kinds = {a.kind for a in plan_actions(d, pos, history(), [])}
+    assert ActionKind.DRAFT_PURCHASE_ORDER not in kinds

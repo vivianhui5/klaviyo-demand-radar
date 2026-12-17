@@ -1,0 +1,33 @@
+.runway-cell {
+  white-space: nowrap;
+}
+.runway {
+  height: 6px;
+  background: var(--idle-bg);
+  border-radius: 3px;
+  width: 90px;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.runway > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.runway-ok {
+  background: var(--ok-ink);
+}
+.runway-warn {
+  background: var(--warn-ink);
+}
+.runway-bad {
+  background: var(--bad-ink);
+}
+.runway-info {
+  background: var(--info-ink);
+}
+.runway-idle {
+  background: var(--idle-ink);
+}

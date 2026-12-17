@@ -1,0 +1,67 @@
+.stepper {
+  display: flex;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.stepper li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.stepper li::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+  margin: 0 12px;
+}
+.stepper li:last-child::after {
+  display: none;
+}
+.stepper-n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 12px;
+  background: var(--panel);
+}
+.scopes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.scope {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.scope:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.scope > i {
+  font-size: 18px;
+  color: var(--ink-2);
+}
+.scope-name {
+  font-weight: 500;
+}
+.connect-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px 20px;
+}

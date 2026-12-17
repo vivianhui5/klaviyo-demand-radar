@@ -1,0 +1,83 @@
+import { useBacktest } from "../../api/hooks";
+import type { Backtest } from "../../api/types";
+import { PageHeader } from "../../components/layout/PageHeader";
+import { Callout } from "../../components/ui/Callout";
+import { Card, CardBody, CardHead } from "../../components/ui/Card";
+import { MetricCard } from "../../components/ui/MetricCard";
+import { QueryState } from "../../components/ui/QueryState";
+import { Tag } from "../../components/ui/Tag";
+import { formatPercent } from "../../lib/format";
+import { CategoryTable } from "./CategoryTable";
+import { ErrorByCategoryChart } from "./ErrorByCategoryChart";
+import { ImpactSection } from "./ImpactSection";
+import { SignalLeadChart } from "./SignalLeadChart";
+
+function BacktestContent({ data }: { data: Backtest }) {
+  const { overall } = data;
+  return (
+    <>
+      <div className="grid g-4 section">
+        <MetricCard
+          label="Forecast error, Radar"
+          value={formatPercent(overall.radar)}
+          delta={`Weighted MAPE, ${data.horizon_days}-day horizon`}
+        />
+        <MetricCard
+          label="Forecast error, sales-only"
+          value={formatPercent(overall.baseline)}
+          delta="Seasonal sales trend"
+        />
+        <MetricCard
+          label="Error reduction"
+          value={formatPercent(overall.improvement, 0)}
+          delta="Radar vs sales-only, lower is better"
+        />
+        <MetricCard
+          label="Backtest windows"
+          value={data.origins}
+          delta={`Scored against ${data.scored_against}`}
+        />
+      </div>
+      <div className="grid g-main section">
+        <Card>
+          <CardHead title="Error by category" sub="Weighted MAPE across all windows; lower is better" />
+          <CardBody>
+            <ErrorByCategoryChart scores={[overall, ...data.by_category]} />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHead title="How early each signal moves" sub="Median days a signal leads orders" />
+          <CardBody>
+            <SignalLeadChart leads={data.leads} />
+          </CardBody>
+        </Card>
+      </div>
+      <Card className="section">
+        <CardHead title="Accuracy by category" sub={`Rolling backtest, ${data.origins} windows of ${data.horizon_days} days`} />
+        <CategoryTable scores={data.by_category} />
+      </Card>
+      <Callout icon="flask" title="Method.">
+        For each product, Radar learns how much each Klaviyo signal converts to orders and how many
+        days later, rebuilds demand hidden by stockouts from waitlist signups, and falls back to the
+        sales-only trend when signals are weak. Every window is scored out of sample.
+      </Callout>
+    </>
+  );
+}
+
+export function BacktestPage() {
+  const backtest = useBacktest();
+  return (
+    <>
+      <PageHeader
+        title="Accuracy and impact"
+        tag={<Tag meta={{ label: "Backtest", tone: "idle" }} />}
+        description="How the intent-based forecast would have performed on past data, and what its decisions are worth in stockouts, lost revenue and stock carried."
+      />
+      <QueryState query={backtest} loadingLabel="Running backtest">
+        {(data) => <BacktestContent data={data} />}
+      </QueryState>
+      <ImpactSection />
+    </>
+  );
+}

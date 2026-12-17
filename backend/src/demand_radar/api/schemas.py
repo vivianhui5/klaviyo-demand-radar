@@ -4,17 +4,29 @@ from __future__ import annotations
 
 import math
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from demand_radar.decisions import InventoryDecision, PlannedAction
+from demand_radar.decisions import ActionKind, InventoryDecision, Mode, PlannedAction, Status
 from demand_radar.decisions.service import StoreSummary
 
 
 def _finite(x: float) -> float | None:
     """JSON has no infinity; a runway that never ends is sent as null."""
     return None if math.isinf(x) or math.isnan(x) else round(float(x), 2)
+
+
+RunStatus = Literal["succeeded", "failed", "skipped"]
+# The latest run of an action as the UI shows it: a successful dry run reads as "dry_run".
+LastStatus = Literal["dry_run", "succeeded", "failed", "skipped"]
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+    version: str
+    klaviyo_configured: bool
+    data_source: Literal["demo", "klaviyo"]
 
 
 class Summary(BaseModel):
@@ -34,18 +46,18 @@ class Summary(BaseModel):
 
 class ActionOut(BaseModel):
     key: str
-    kind: str
-    mode: str
+    kind: ActionKind
+    mode: Mode
     sku: str
     title: str
     rationale: str
     expected_units: float
     expected_revenue: float
     params: dict[str, Any]
-    last_status: str | None = None
+    last_status: LastStatus | None = None
 
     @classmethod
-    def of(cls, a: PlannedAction, last_status: str | None = None) -> ActionOut:
+    def of(cls, a: PlannedAction, last_status: LastStatus | None = None) -> ActionOut:
         return cls(
             key=a.key,
             kind=a.kind,
@@ -65,7 +77,7 @@ class ProductRow(BaseModel):
     name: str
     category: str
     price: float
-    status: str
+    status: Status
     on_hand: float
     runway_days: float | None
     stockout_date: date | None
@@ -142,7 +154,10 @@ class ForecastOut(BaseModel):
     dates: list[date]
     radar: list[float]
     baseline: list[float]
-    contributions: dict[str, list[float]]
+    contributions: dict[str, list[float]] = Field(
+        description="Each signal's own forecast, converted to orders through its lead and "
+        "conversion. These are separate estimates, not shares, so they don't sum to radar."
+    )
 
 
 class ProductDetail(BaseModel):
@@ -160,7 +175,7 @@ class RunRequest(BaseModel):
 
 class RunOut(BaseModel):
     action_key: str
-    status: str
+    status: RunStatus
     dry_run: bool
     steps: list[dict[str, Any]]
     error: str | None
@@ -169,9 +184,9 @@ class RunOut(BaseModel):
 class ActivityOut(BaseModel):
     id: int
     action_key: str
-    kind: str
+    kind: ActionKind
     sku: str
-    status: str
+    status: RunStatus
     dry_run: bool
     steps: list[dict[str, Any]]
     error: str | None

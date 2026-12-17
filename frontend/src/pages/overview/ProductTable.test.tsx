@@ -1,0 +1,73 @@
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { ProductRow } from "../../api/types";
+import { ProductTable } from "./ProductTable";
+
+const base: ProductRow = {
+  sku: "SKU-1001",
+  name: "Trail runner, olive",
+  category: "Footwear",
+  price: 144,
+  status: "short",
+  on_hand: 196,
+  runway_days: 5.06,
+  stockout_date: "2027-01-01",
+  earliest_restock: "2027-02-09",
+  gap_days: 39,
+  units_short: 1112.4,
+  reorder_units: 492,
+  excess_units: 0,
+  surge_ratio: 1.536,
+  revenue_at_risk: 160179.97,
+  excess_capital: 0,
+  lost_units_30d: 0,
+  next_action: "Recommend in-stock alternatives",
+};
+
+const healthy: ProductRow = {
+  ...base,
+  sku: "SKU-1020",
+  name: "Camp mug, slate",
+  status: "healthy",
+  runway_days: null,
+  gap_days: 0,
+  surge_ratio: 1,
+  revenue_at_risk: 0,
+  next_action: null,
+};
+
+function renderTable(products: ProductRow[]) {
+  render(
+    <MemoryRouter>
+      <ProductTable products={products} />
+    </MemoryRouter>,
+  );
+}
+
+describe("ProductTable", () => {
+  it("renders one row per product in API order", () => {
+    renderTable([base, healthy]);
+    const [, first, second, ...rest] = screen.getAllByRole("row");
+    expect(rest).toHaveLength(0);
+    expect(first && within(first).getByText("Trail runner, olive")).toBeInTheDocument();
+    expect(second && within(second).getByText("Camp mug, slate")).toBeInTheDocument();
+  });
+
+  it("shows status, runway, restock gap and money at stake", () => {
+    renderTable([base]);
+    expect(screen.getByText("Supply short")).toBeInTheDocument();
+    expect(screen.getByText("5 days")).toBeInTheDocument();
+    expect(screen.getByText("39-day gap")).toBeInTheDocument();
+    expect(screen.getByText("$160,180 at risk")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Recommend in-stock alternatives" })).toHaveAttribute(
+      "href",
+      "/products/SKU-1001",
+    );
+  });
+
+  it("handles products that never run out and need no action", () => {
+    renderTable([healthy]);
+    expect(screen.getByText("Never runs out")).toBeInTheDocument();
+    expect(screen.getByText("No action")).toBeInTheDocument();
+  });
+});

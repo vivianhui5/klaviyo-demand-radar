@@ -54,7 +54,8 @@ class StoreService:
 
     The analysis is cheap (well under a second) and computed on first use;
     the backtest takes a few seconds and is computed only when asked for.
-    A lock keeps concurrent requests from computing the same thing twice.
+    Each result has its own lock, so concurrent requests never compute the
+    same thing twice, and a slow one never blocks the others.
     """
 
     def __init__(
@@ -63,7 +64,10 @@ class StoreService:
         self.data = data
         self.audit = audit
         self._writer = writer
-        self._lock = threading.Lock()
+        # One lock per cached result: the slow replay must not hold up the analysis or backtest.
+        self._analysis_lock = threading.Lock()
+        self._backtest_lock = threading.Lock()
+        self._impact_lock = threading.Lock()
         self._analysis: StoreAnalysis | None = None
         self._backtest: BacktestResult | None = None
         self._impact: pd.DataFrame | None = None
@@ -88,14 +92,14 @@ class StoreService:
 
     @property
     def analysis(self) -> StoreAnalysis:
-        with self._lock:
+        with self._analysis_lock:
             if self._analysis is None:
                 self._analysis = analyze_store(self.data.panel, self.data.catalog)
             return self._analysis
 
     @property
     def backtest(self) -> BacktestResult:
-        with self._lock:
+        with self._backtest_lock:
             if self._backtest is None:
                 groups = dict(
                     zip(self.data.catalog["sku"], self.data.catalog["category"], strict=True)
@@ -110,7 +114,7 @@ class StoreService:
         """Policy replay totals. Needs a simulated store, where true demand is known."""
         if self.data.true_demand is None:
             raise LookupError("policy replay needs a simulated store with known demand")
-        with self._lock:
+        with self._impact_lock:
             if self._impact is None:
                 store = SimulatedStore(self.data.panel, self.data.catalog, self.data.true_demand)
                 self._impact = compare(store)
