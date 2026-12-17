@@ -1,0 +1,30 @@
+# Demand Radar
+
+Klaviyo knows what customers want before they buy it. Demand Radar turns that signal into inventory decisions, then acts on them through Klaviyo.
+
+- **Forecast**: per-product demand from Klaviyo intent events (product views, cart adds, checkouts, back-in-stock signups, email clicks), not just past sales.
+- **Decide**: compare the forecast with stock on hand and supplier lead time, and flag products that will sell out or sit on the shelf.
+- **Act**: shape demand to match supply through Klaviyo. When supply is short, stop promoting the item, redirect shoppers to alternatives and take pre-orders. When it's overstocked, target only the shoppers who showed interest.
+
+Built for the Klaviyo Winter Hackathon 2027.
+
+## Repository layout
+
+```
+backend/    Python service: Klaviyo client, data pipeline, forecasting, API
+mockups/    Static UI mockups and a Figma-style board (see mockups/README.md)
+```
+
+## Local setup
+
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd backend
+uv sync
+cp ../.env.example .env   # then add your Klaviyo private API key
+uv run pytest
+uv run uvicorn demand_radar.api.app:app --reload
+```
+
+The API key is read from the environment and never committed. `.env` is git-ignored.
