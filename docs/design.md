@@ -35,14 +35,42 @@ The cost is flexibility. The model assumes each signal has a single dominant lea
 
 Rolling-origin backtest: fit on data up to each origin, forecast 30 days, score against what happened. Scoring uses true demand when known (simulation). Otherwise it uses orders on in-stock days only. The metric is weighted MAPE (total absolute error over total demand), so high-volume products count more and near-zero days don't blow up the ratio.
 
-On two simulated stores (24 products, 240 days, 30-day horizon, origins every 15 days):
+On two simulated stores (24 products including four end-of-season items with fading demand, 240 days, 30-day horizon, origins every 15 days):
 
 | Store | Radar error | Sales-only error | Improvement |
 |---|---|---|---|
-| seed 7 | 22.8% | 26.9% | 15% |
-| seed 11 | 23.7% | 29.5% | 20% |
+| seed 7 | 23.5% | 29.8% | 21% |
+| seed 11 | 25.7% | 31.3% | 18% |
 
 Recovered leads match the simulator's hidden values within a day or two: views 9 days (true 9), email clicks 6–7 (true 7), cart adds 3–4 (true 4), checkouts 1 (true 2). The simulator is our own, so these numbers show the model does what it claims, not that real stores behave this way. The REES46 loader exists to check the leading-signal effect on real behavior data.
+
+## Inventory decisions
+
+Each product's forecast and stock position become one status, using only arithmetic a merchant can check by hand:
+
+- **Runway**: days until on-hand stock runs out at forecast demand, interpolated within the day. Past the forecast horizon the last day's rate continues.
+- **Short vs reorder**: a product is *short* when it runs out before a purchase order placed today could arrive. Some demand is then unavoidably unmet, so the job becomes shaping it. It needs a *reorder* when the restock can still land in time.
+- **Reorder quantity**: order-up-to policy. Cover forecast demand over lead time plus a 14-day review period, add safety stock, subtract on-hand and open orders, then round up to the case pack.
+- **Safety stock**: 1.65 × daily volatility × √(cover days), for roughly a 95% service level. Volatility is measured from recent in-stock sales around their weekly mean, not from the model's own error estimate, so a model can't make itself look safe by being overconfident.
+- **Overstock**: stock plus open orders beyond twice the cover target. Excess is reported in units and in capital tied up at unit cost.
+- **Unknown stock is skipped.** Datasets with no inventory (REES46) get forecasts but no decisions; treating missing stock as zero would flag every product as sold out.
+
+The forecast horizon for decisions is the longest lead time plus the review period (74 days for 60-day Outerwear), not the 30 days used for scoring.
+
+## Demand-shaping plans
+
+Planning is separated from execution. The planner returns `PlannedAction`s (kind, rationale, expected units and revenue, parameters) without calling Klaviyo, so plans can be shown, tested and approved before anything reaches a customer. Each action has a stable key, so executing a plan twice is a no-op.
+
+| Status | Actions |
+|---|---|
+| Short | Pause promotional sends; redirect viewers to substitutes; VIP early access if demand is surging; expedited purchase order |
+| Sold out | Pause promotions; substitutes; pre-orders for the back-in-stock waitlist, capped by incoming stock; purchase order |
+| Reorder | Purchase order |
+| Overstock | Target recent viewers who didn't buy, instead of a store-wide discount |
+
+**Substitutes are allocated, not just suggested.** A healthy product's spare stock (on-hand minus its own cover and safety stock) is shared out among short products, most revenue at risk first. Once units are promised they're gone, so two short products never count the same spare units. Candidates must share a category and sit within ±30% on price.
+
+**Response rates are placeholders.** Substitute take rate (35%), pre-order take rate (30%) and boost response (4%) size the expected impact. They're conservative guesses in one place, meant to be replaced by conversions measured from the Klaviyo flows once actions run.
 
 ## Klaviyo integration
 
