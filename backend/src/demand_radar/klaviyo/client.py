@@ -200,8 +200,151 @@ class KlaviyoClient:
             attributes["unique_id"] = unique_id
         self.post("events", {"data": {"type": "event", "attributes": attributes}})
 
+    def bulk_create_events(self, events_by_profile: dict[str, list[dict[str, Any]]]) -> None:
+        """Create many events in one async job instead of one request per event.
+
+        ``events_by_profile`` maps an email to a list of dicts with ``metric``,
+        ``properties``, ``time`` and optional ``value`` / ``unique_id``. Callers
+        should keep each job to about 1,000 events (see ``chunk_events``).
+        """
+        profiles = []
+        for email, events in events_by_profile.items():
+            event_data = []
+            for e in events:
+                attrs: dict[str, Any] = {
+                    "properties": e.get("properties", {}),
+                    "time": _iso(e["time"]),
+                    "metric": {"data": {"type": "metric", "attributes": {"name": e["metric"]}}},
+                }
+                if e.get("value") is not None:
+                    attrs["value"] = e["value"]
+                if e.get("unique_id"):
+                    attrs["unique_id"] = e["unique_id"]
+                event_data.append({"type": "event", "attributes": attrs})
+            profiles.append(
+                {
+                    "type": "event-bulk-create",
+                    "attributes": {
+                        "profile": {"data": {"type": "profile", "attributes": {"email": email}}},
+                        "events": {"data": event_data},
+                    },
+                }
+            )
+        self.post(
+            "event-bulk-create-jobs",
+            {
+                "data": {
+                    "type": "event-bulk-create-job",
+                    "attributes": {"events-bulk-create": {"data": profiles}},
+                }
+            },
+        )
+
     def iter_catalog_items(self) -> Iterator[dict[str, Any]]:
         yield from self.paginate("catalog-items")
+
+    def iter_catalog_variants(self) -> Iterator[dict[str, Any]]:
+        yield from self.paginate("catalog-variants")
+
+    def upsert_catalog_item(
+        self,
+        external_id: str,
+        *,
+        title: str,
+        description: str,
+        url: str,
+        price: float,
+        inventory_quantity: int,
+        custom_metadata: dict[str, Any] | None = None,
+    ) -> None:
+        """Create a custom-catalog item and one variant carrying its inventory.
+
+        Klaviyo ids custom catalog items as ``$custom:::$default:::<external_id>``.
+        A 409 means it already exists, so we update it instead.
+        """
+        item_id = f"$custom:::$default:::{external_id}"
+        item_attrs = {
+            "title": title,
+            "description": description,
+            "url": url,
+            "price": price,
+            "published": True,
+            "custom_metadata": custom_metadata or {},
+        }
+        try:
+            self.post(
+                "catalog-items",
+                {
+                    "data": {
+                        "type": "catalog-item",
+                        "attributes": {
+                            "external_id": external_id,
+                            "integration_type": "$custom",
+                            "catalog_type": "$default",
+                            **item_attrs,
+                        },
+                    }
+                },
+            )
+        except KlaviyoError as err:
+            if err.status_code != 409:
+                raise
+            self.patch(
+                f"catalog-items/{item_id}",
+                {"data": {"type": "catalog-item", "id": item_id, "attributes": item_attrs}},
+            )
+        self.set_inventory(external_id, inventory_quantity, title=title, price=price, url=url)
+
+    def set_inventory(
+        self, external_id: str, quantity: int, *, title: str, price: float, url: str
+    ) -> None:
+        variant_id = f"$custom:::$default:::{external_id}-default"
+        variant_attrs = {
+            "title": title,
+            "description": title,
+            "sku": external_id,
+            "inventory_quantity": int(quantity),
+            "inventory_policy": 1,  # 1 = don't sell when out of stock
+            "price": price,
+            "url": url,
+            "published": True,
+        }
+        try:
+            self.post(
+                "catalog-variants",
+                {
+                    "data": {
+                        "type": "catalog-variant",
+                        "attributes": {
+                            "external_id": f"{external_id}-default",
+                            "integration_type": "$custom",
+                            "catalog_type": "$default",
+                            **variant_attrs,
+                        },
+                        "relationships": {
+                            "item": {
+                                "data": {
+                                    "type": "catalog-item",
+                                    "id": f"$custom:::$default:::{external_id}",
+                                }
+                            }
+                        },
+                    }
+                },
+            )
+        except KlaviyoError as err:
+            if err.status_code != 409:
+                raise
+            self.patch(
+                f"catalog-variants/{variant_id}",
+                {
+                    "data": {
+                        "type": "catalog-variant",
+                        "id": variant_id,
+                        "attributes": variant_attrs,
+                    }
+                },
+            )
 
     # ---------- Helpers ----------
 

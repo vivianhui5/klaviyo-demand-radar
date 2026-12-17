@@ -1,0 +1,110 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from demand_radar.data import build_daily_panel, validate_panel
+from demand_radar.data.klaviyo_ingest import DEFAULT_MAPPINGS, rows_from_event
+from demand_radar.data.klaviyo_seed import chunk_events
+from demand_radar.data.rees46 import load_rees46
+from demand_radar.data.simulate import panel_to_events, simulate_store
+
+MAPPING = {m.metric: m for m in DEFAULT_MAPPINGS}
+
+
+@pytest.fixture(scope="module")
+def store():
+    return simulate_store(n_skus=6, days=150, seed=3)
+
+
+def test_simulated_panel_is_valid_and_deterministic(store):
+    validate_panel(store.panel)
+    again = simulate_store(n_skus=6, days=150, seed=3)
+    pd.testing.assert_frame_equal(store.panel, again.panel)
+
+
+def test_simulation_produces_stockouts_with_back_in_stock_signups(store):
+    out = store.panel[~store.panel["in_stock"]]
+    assert len(out) > 0, "the naive reorder policy should run out during spikes"
+    assert (
+        out["back_in_stock"].mean()
+        > store.panel.loc[store.panel["in_stock"], "back_in_stock"].mean()
+    )
+
+
+def test_views_lead_orders_in_simulation(store):
+    # Cross-correlation between views and true demand should peak at a positive lag.
+    truth = store.true_demand
+    sku = truth["sku"].iloc[0]
+    views = store.panel.loc[store.panel.sku == sku, "views"].to_numpy(float)
+    demand = truth.loc[truth.sku == sku, "demand"].to_numpy(float)
+    corr = [np.corrcoef(views[: len(views) - lag], demand[lag:])[0, 1] for lag in range(0, 15)]
+    assert int(np.argmax(corr)) > 3
+
+
+def test_panel_to_events_round_trips_through_build(store):
+    one = store.panel[store.panel.sku == store.panel.sku.iloc[0]].head(10)
+    events = panel_to_events(one, max_profiles=500)
+    rebuilt = build_daily_panel(events)
+    merged = one.merge(rebuilt, on=["sku", "date"], suffixes=("", "_rebuilt"))
+    assert (merged["orders"] == merged["orders_rebuilt"]).all()
+    assert (merged["views"] == merged["views_rebuilt"]).all()
+
+
+def test_checkout_items_are_exploded_into_one_row_per_sku():
+    event = {
+        "attributes": {
+            "datetime": "2027-01-01T10:00:00+00:00",
+            "event_properties": {"Items": [{"SKU": "A"}, {"SKU": "B"}, {"name": "no sku"}]},
+        },
+        "relationships": {"profile": {"data": {"id": "P1"}}},
+    }
+    rows = list(rows_from_event(event, MAPPING["Started Checkout"]))
+    assert [r["sku"] for r in rows] == ["A", "B"]
+    assert all(r["profile_id"] == "P1" and r["signal"] == "checkouts" for r in rows)
+
+
+def test_ordered_product_reads_quantity_and_falls_back_on_bad_values():
+    def ev(qty):
+        return {"attributes": {"datetime": "x", "event_properties": {"SKU": "A", "Quantity": qty}}}
+
+    assert next(rows_from_event(ev("3"), MAPPING["Ordered Product"]))["quantity"] == 3
+    assert next(rows_from_event(ev("bad"), MAPPING["Ordered Product"]))["quantity"] == 1
+
+
+def test_events_without_a_sku_are_skipped():
+    event = {"attributes": {"datetime": "x", "event_properties": {"URL": "https://x"}}}
+    assert list(rows_from_event(event, MAPPING["Clicked Email"])) == []
+
+
+def test_seed_jobs_respect_size_limit_and_group_by_profile(store):
+    events = panel_to_events(store.panel.head(40), max_profiles=50)
+    prices = dict(zip(store.catalog.sku, store.catalog.price, strict=True))
+    jobs = list(chunk_events(events, prices, max_events=100))
+    assert sum(sum(len(v) for v in job.values()) for job in jobs) == len(events)
+    assert all(sum(len(v) for v in job.values()) <= 100 for job in jobs)
+    first = next(iter(jobs[0].values()))[0]
+    assert first["unique_id"].startswith("seed-")
+
+
+def test_rees46_loader_builds_panel_from_csv(tmp_path):
+    csv = tmp_path / "events.csv"
+    pd.DataFrame(
+        {
+            "event_time": [
+                "2019-10-01 10:00:00 UTC",
+                "2019-10-01 10:05:00 UTC",
+                "2019-10-01 11:00:00 UTC",
+                "2019-10-02 09:00:00 UTC",
+                "2019-10-02 09:30:00 UTC",
+            ],
+            "event_type": ["view", "view", "cart", "purchase", "remove_from_cart"],
+            "product_id": [11, 11, 11, 11, 11],
+            "category_id": [1] * 5,
+            "user_id": [5, 5, 6, 6, 6],
+        }
+    ).to_csv(csv, index=False)
+    panel = load_rees46(csv, top_n_products=5, chunksize=2)
+    validate_panel(panel)
+    assert panel["views"].tolist() == [1, 0]
+    assert panel["orders"].tolist() == [0, 1]
+    assert panel["sku"].unique().tolist() == ["P11"]
