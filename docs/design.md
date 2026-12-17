@@ -108,6 +108,19 @@ FastAPI with typed response models, which double as the contract the frontend is
 - **CORS is restricted to the local frontend's origins**, with only GET and POST allowed.
 - **Live accounts have no stock history.** Klaviyo stores current inventory only, so a live account's history can't mark past stockouts. Back-in-stock signups still show where demand went unmet. Keeping daily inventory snapshots from first connection onward fixes this going forward.
 
+## Connecting an account (OAuth)
+
+Merchants connect through Klaviyo's OAuth flow. A private key remains available for local development.
+
+- **Authorization code with PKCE (S256)**, which Klaviyo requires for every client. Each authorization gets a fresh verifier and a random `state`. The verifier is stored encrypted under that state, can be used once, and expires after 10 minutes. A forged or replayed callback finds no state and is rejected.
+- **Least-privilege scopes**: accounts, catalogs, events (read), lists, metrics (read), profiles. Nothing for campaigns, flows or coupons, because Radar doesn't write them.
+- **Tokens are encrypted at rest** with Fernet (authenticated encryption). The key lives only in the environment, so a copied database file is useless on its own, and a key change reads as "not connected" rather than a crash.
+- **Refresh lives in the auth object.** The Klaviyo client asks its auth for headers on every request, so a `RefreshingTokenAuth` renews the access token two minutes before expiry and persists it. No caller has to think about expiry. Klaviyo doesn't document whether refresh tokens rotate, so a new one is kept if sent, otherwise the current one is reused. An `invalid_grant` on refresh means the merchant uninstalled the app, and the stored connection is cleared.
+- **Disconnect revokes at Klaviyo** (which uninstalls the app) before forgetting the tokens locally.
+- **No open redirects.** After the callback the browser goes to a frontend URL fixed in settings, never one taken from the request.
+- **Disconnect requires a JSON body.** A cross-site form can't send `application/json` without a CORS preflight, which the origin allowlist refuses, so another site can't disconnect the account behind the merchant's back.
+- **One connected account per install.** That matches a single-store deployment. A multi-tenant version would key connections and the audit log by Klaviyo account id.
+
 ## Klaviyo integration
 
 - **Thin httpx client instead of the official SDK.** One place handles retries (429 and 5xx, honoring `Retry-After`), cursor pagination and auth. The same code path serves private API keys and OAuth tokens, and every call is mockable in tests.

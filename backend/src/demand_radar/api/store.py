@@ -67,10 +67,16 @@ class StoreService:
         self._backtest: BacktestResult | None = None
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> StoreService:
+    def from_settings(
+        cls, settings: Settings, connected: KlaviyoClient | None = None
+    ) -> StoreService:
+        """Serve the OAuth-connected account if there is one, else the API-key
+        account when ``data_source`` is ``klaviyo``, else the demo store."""
         audit = AuditLog(settings.audit_db_path)
-        if settings.data_source == "klaviyo":
+        client = connected
+        if client is None and settings.data_source == "klaviyo":
             client = KlaviyoClient.from_settings(settings)
+        if client is not None:
             return cls(load_klaviyo(client, settings.history_days), audit, writer=client)
         return cls(load_demo(settings.demo_seed), audit)
 

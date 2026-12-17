@@ -208,3 +208,16 @@ class PurchaseOrder(BaseModel):
     supplier: str
     lines: list[PurchaseOrderLine]
     total: float
+
+
+class ConnectionOut(BaseModel):
+    oauth_configured: bool
+    connected: bool
+    account_id: str | None = None
+    account_name: str | None = None
+    scopes: tuple[str, ...] = ()
+    connected_at: str | None = None
+
+
+class DisconnectRequest(BaseModel):
+    confirm: bool = True
