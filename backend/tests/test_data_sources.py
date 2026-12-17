@@ -108,3 +108,33 @@ def test_rees46_loader_builds_panel_from_csv(tmp_path):
     assert panel["views"].tolist() == [1, 0]
     assert panel["orders"].tolist() == [0, 1]
     assert panel["sku"].unique().tolist() == ["P11"]
+
+
+def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
+    from demand_radar.data.klaviyo_ingest import catalog_from_klaviyo
+
+    class FakeClient:
+        def iter_catalog_items(self):
+            yield {
+                "id": "$custom:::$default:::SKU-1",
+                "attributes": {
+                    "external_id": "SKU-1",
+                    "title": "Trail parka",
+                    "price": 180,
+                    "custom_metadata": {"category": "Outerwear", "lead_time_days": 60},
+                },
+            }
+            yield {"id": "$custom:::$default:::SKU-2", "attributes": {"title": "Mug"}}
+
+        def iter_catalog_variants(self):
+            yield {"attributes": {"sku": "SKU-1-default", "inventory_quantity": 12}}
+            yield {"attributes": {"sku": "SKU-2", "inventory_quantity": None}}
+
+    catalog, inventory = catalog_from_klaviyo(FakeClient(), pd.Timestamp("2026-12-01 15:00"))
+    rows = catalog.set_index("sku")
+    assert rows.loc["SKU-1", "lead_time_days"] == 60
+    assert rows.loc["SKU-1", "unit_cost"] == 0.0  # default when the merchant hasn't set it
+    assert rows.loc["SKU-2", "category"] == "Uncategorized"
+    assert inventory.to_dict("records") == [
+        {"sku": "SKU-1", "date": pd.Timestamp("2026-12-01"), "on_hand": 12.0}
+    ]

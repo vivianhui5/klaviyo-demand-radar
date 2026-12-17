@@ -107,3 +107,49 @@ def events_from_klaviyo(
     report.rows_kept = len(rows)
     frame = pd.DataFrame.from_records(rows, columns=list(EVENT_COLUMNS))
     return frame, report
+
+
+CATALOG_DEFAULTS = {"category": "Uncategorized", "lead_time_days": 30, "unit_cost": 0.0}
+
+
+def catalog_from_klaviyo(
+    client: KlaviyoClient, as_of: pd.Timestamp
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Read the catalog and today's stock from Klaviyo.
+
+    Returns a catalog table (``sku``, ``name``, ``price``, ``category``,
+    ``lead_time_days``, ``unit_cost``) and an inventory table with one
+    ``on_hand`` row per product at ``as_of``. Supply terms come from item
+    ``custom_metadata`` when present. Klaviyo only holds current inventory, so
+    past stockouts can't be reconstructed from it.
+    """
+    rows = []
+    for item in client.iter_catalog_items():
+        attrs = item.get("attributes", {})
+        meta = attrs.get("custom_metadata") or {}
+        sku = attrs.get("external_id") or item["id"].rsplit(":::", 1)[-1]
+        rows.append(
+            {
+                "sku": str(sku),
+                "name": attrs.get("title") or str(sku),
+                "price": float(attrs.get("price") or 0.0),
+                **{k: meta.get(k, v) for k, v in CATALOG_DEFAULTS.items()},
+            }
+        )
+    catalog = pd.DataFrame(rows, columns=["sku", "name", "price", *CATALOG_DEFAULTS])
+
+    stock: dict[str, float] = {}
+    for variant in client.iter_catalog_variants():
+        attrs = variant.get("attributes", {})
+        sku = str(attrs.get("sku") or "").removesuffix("-default")
+        qty = attrs.get("inventory_quantity")
+        if sku and qty is not None:
+            stock[sku] = stock.get(sku, 0.0) + float(qty)
+    inventory = pd.DataFrame(
+        {
+            "sku": list(stock),
+            "date": pd.Timestamp(as_of).normalize(),
+            "on_hand": list(stock.values()),
+        }
+    )
+    return catalog, inventory
