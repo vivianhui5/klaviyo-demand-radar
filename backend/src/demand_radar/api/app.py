@@ -17,8 +17,10 @@ from demand_radar.api.schemas import (
     ConnectionOut,
     DisconnectRequest,
     ForecastOut,
+    Health,
     History,
     ImpactOut,
+    LastStatus,
     ModelOut,
     Overview,
     PolicyTotals,
@@ -102,21 +104,21 @@ def create_app(
             out[sku] = ProductRow.of(d, info.get(sku, {}), on_hand, a.actions[sku])
         return out
 
-    def last_status(svc: StoreService) -> dict[str, str]:
-        out: dict[str, str] = {}
+    def last_status(svc: StoreService) -> dict[str, LastStatus]:
+        out: dict[str, LastStatus] = {}
         for r in reversed(svc.audit.history(limit=1000)):
             out[r.action_key] = "dry_run" if r.dry_run and r.status == "succeeded" else r.status
         return out
 
-    @app.get("/health")
-    def health() -> dict[str, object]:
+    @app.get("/health", response_model=Health)
+    def health() -> Health:
         s = get_settings()
-        return {
-            "status": "ok",
-            "version": __version__,
-            "klaviyo_configured": s.klaviyo_api_key is not None,
-            "data_source": s.data_source,
-        }
+        return Health(
+            status="ok",
+            version=__version__,
+            klaviyo_configured=s.klaviyo_api_key is not None,
+            data_source=s.data_source,
+        )
 
     @app.get("/oauth/start")
     def oauth_start(conn: Conn) -> RedirectResponse:
