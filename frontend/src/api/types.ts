@@ -21,10 +21,11 @@ export type PurchaseOrder = Schemas["PurchaseOrder"];
 /** One step of an action run. Its fields depend on `step`. */
 export type RunStep = RunResult["steps"][number];
 
-/** `/health` is untyped in the OpenAPI document, so it is described here. */
-export interface Health {
-  status: string;
-  version: string;
-  klaviyo_configured: boolean;
-  data_source: "demo" | "klaviyo" | (string & {});
-}
+export type Health = Schemas["Health"];
+export type Connection = Schemas["ConnectionOut"];
+export type Impact = Schemas["ImpactOut"];
+export type PolicyTotals = Schemas["PolicyTotals"];
+
+export type Status = ProductRow["status"];
+export type Mode = Action["mode"];
+export type ActionKind = Action["kind"];

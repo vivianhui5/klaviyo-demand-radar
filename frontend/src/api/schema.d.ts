@@ -21,6 +21,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Oauth Start */
+        get: operations["oauth_start_oauth_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Oauth Callback */
+        get: operations["oauth_callback_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connection Status */
+        get: operations["connection_status_api_connection_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connection/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect */
+        post: operations["disconnect_api_connection_disconnect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview": {
         parameters: {
             query?: never;
@@ -123,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Impact */
+        get: operations["impact_api_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchase-orders": {
         parameters: {
             query?: never;
@@ -147,14 +232,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActionKind
+         * @enum {string}
+         */
+        ActionKind: "pause_promotions" | "redirect_to_substitutes" | "vip_early_access" | "open_preorders" | "boost_viewers" | "draft_purchase_order";
         /** ActionOut */
         ActionOut: {
             /** Key */
             key: string;
-            /** Kind */
-            kind: string;
-            /** Mode */
-            mode: string;
+            kind: components["schemas"]["ActionKind"];
+            mode: components["schemas"]["Mode"];
             /** Sku */
             sku: string;
             /** Title */
@@ -170,7 +258,7 @@ export interface components {
                 [key: string]: unknown;
             };
             /** Last Status */
-            last_status?: string | null;
+            last_status?: ("dry_run" | "succeeded" | "failed" | "skipped") | null;
         };
         /** ActivityOut */
         ActivityOut: {
@@ -178,12 +266,14 @@ export interface components {
             id: number;
             /** Action Key */
             action_key: string;
-            /** Kind */
-            kind: string;
+            kind: components["schemas"]["ActionKind"];
             /** Sku */
             sku: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed" | "skipped";
             /** Dry Run */
             dry_run: boolean;
             /** Steps */
@@ -211,6 +301,32 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Oauth Configured */
+            oauth_configured: boolean;
+            /** Connected */
+            connected: boolean;
+            /** Account Id */
+            account_id?: string | null;
+            /** Account Name */
+            account_name?: string | null;
+            /**
+             * Scopes
+             * @default []
+             */
+            scopes: string[];
+            /** Connected At */
+            connected_at?: string | null;
+        };
+        /** DisconnectRequest */
+        DisconnectRequest: {
+            /**
+             * Confirm
+             * @default true
+             */
+            confirm: boolean;
+        };
         /** ForecastOut */
         ForecastOut: {
             /** Dates */
@@ -219,7 +335,10 @@ export interface components {
             radar: number[];
             /** Baseline */
             baseline: number[];
-            /** Contributions */
+            /**
+             * Contributions
+             * @description Each signal's own forecast, converted to orders through its lead and conversion. These are separate estimates, not shares, so they don't sum to radar.
+             */
             contributions: {
                 [key: string]: number[];
             };
@@ -228,6 +347,23 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Health */
+        Health: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+            /** Version */
+            version: string;
+            /** Klaviyo Configured */
+            klaviyo_configured: boolean;
+            /**
+             * Data Source
+             * @enum {string}
+             */
+            data_source: "demo" | "klaviyo";
         };
         /** History */
         History: {
@@ -244,6 +380,27 @@ export interface components {
                 [key: string]: number[];
             };
         };
+        /**
+         * ImpactOut
+         * @description Same demand replayed under each purchasing policy.
+         */
+        ImpactOut: {
+            /** Policies */
+            policies: components["schemas"]["PolicyTotals"][];
+            /** Lost Revenue Saved */
+            lost_revenue_saved: number;
+            /** Stockout Days Avoided */
+            stockout_days_avoided: number;
+            /** Stock Value Freed */
+            stock_value_freed: number;
+            /** Intent Revenue Saved */
+            intent_revenue_saved: number;
+        };
+        /**
+         * Mode
+         * @enum {string}
+         */
+        Mode: "calm" | "boost" | "recover" | "supply";
         /** ModelOut */
         ModelOut: {
             /** Intent Weight */
@@ -266,6 +423,21 @@ export interface components {
             /** Products */
             products: components["schemas"]["ProductRow"][];
         };
+        /** PolicyTotals */
+        PolicyTotals: {
+            /** Policy */
+            policy: string;
+            /** Fill Rate */
+            fill_rate: number;
+            /** Lost Units */
+            lost_units: number;
+            /** Lost Revenue */
+            lost_revenue: number;
+            /** Stockout Days */
+            stockout_days: number;
+            /** Avg Stock Value */
+            avg_stock_value: number;
+        };
         /** ProductDetail */
         ProductDetail: {
             product: components["schemas"]["ProductRow"];
@@ -285,8 +457,7 @@ export interface components {
             category: string;
             /** Price */
             price: number;
-            /** Status */
-            status: string;
+            status: components["schemas"]["Status"];
             /** On Hand */
             on_hand: number;
             /** Runway Days */
@@ -350,8 +521,11 @@ export interface components {
         RunOut: {
             /** Action Key */
             action_key: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed" | "skipped";
             /** Dry Run */
             dry_run: boolean;
             /** Steps */
@@ -393,6 +567,11 @@ export interface components {
             /** Strength */
             strength: number;
         };
+        /**
+         * Status
+         * @enum {string}
+         */
+        Status: "sold_out" | "short" | "reorder" | "healthy" | "overstock";
         /** Summary */
         Summary: {
             /** Products */
@@ -449,9 +628,113 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    oauth_start_oauth_start_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    oauth_callback_oauth_callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connection_status_api_connection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+        };
+    };
+    disconnect_api_connection_disconnect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisconnectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -619,6 +902,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BacktestOut"];
+                };
+            };
+        };
+    };
+    impact_api_impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactOut"];
                 };
             };
         };

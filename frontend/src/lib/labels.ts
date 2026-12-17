@@ -1,8 +1,11 @@
 /**
- * Human labels and visual treatment for the enum-like strings the API sends.
- * The API types these fields as plain strings, so every lookup has a fallback
- * that shows the raw value rather than breaking on something new.
+ * Human labels and visual treatment for the enums the API sends. Tables are
+ * checked against the generated API types, so a new status or action kind on
+ * the backend fails the typecheck until it gets a label here. Lookups still
+ * fall back to the raw value so a version mismatch degrades gracefully.
  */
+import type { ActionKind, Mode, Status } from "../api/types";
+
 export type Tone = "ok" | "warn" | "bad" | "info" | "idle";
 
 export interface TagMeta {
@@ -27,7 +30,7 @@ const STATUS: Record<string, TagMeta> = {
   reorder: { label: "Reorder soon", tone: "warn", icon: "clock" },
   healthy: { label: "Healthy", tone: "ok", icon: "circle-check" },
   overstock: { label: "Overstocked", tone: "info", icon: "stack-2" },
-};
+} satisfies Record<Status, TagMeta>;
 
 export const statusMeta = (status: string): TagMeta => lookup(STATUS, status);
 
@@ -36,7 +39,7 @@ export function isSupplyRisk(status: string): boolean {
   return status === "short" || status === "sold_out";
 }
 
-export const MODES = ["calm", "recover", "boost", "supply"] as const;
+export const MODES = ["calm", "recover", "boost", "supply"] as const satisfies readonly Mode[];
 
 const MODE: Record<string, TagMeta & { description: string }> = {
   calm: {
@@ -59,7 +62,7 @@ const MODE: Record<string, TagMeta & { description: string }> = {
     tone: "idle",
     description: "Draft purchase orders sized to the forecast and supplier lead time.",
   },
-};
+} satisfies Record<Mode, TagMeta & { description: string }>;
 
 export const modeMeta = (mode: string): TagMeta => lookup(MODE, mode);
 export const modeDescription = (mode: string): string => MODE[mode]?.description ?? "";
@@ -94,7 +97,7 @@ const KIND: Record<string, { label: string; objects: string[] }> = {
   open_preorders: { label: "Open pre-orders", objects: ["Catalog", "List"] },
   boost_viewers: { label: "Boost to viewers", objects: ["Catalog", "List"] },
   draft_purchase_order: { label: "Draft purchase order", objects: ["Purchase order"] },
-};
+} satisfies Record<ActionKind, { label: string; objects: string[] }>;
 
 export const kindLabel = (kind: string): string => KIND[kind]?.label ?? humanize(kind);
 export const kindObjects = (kind: string): string[] => KIND[kind]?.objects ?? [];
