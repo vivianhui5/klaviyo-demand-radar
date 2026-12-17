@@ -1,0 +1,52 @@
+/** React Query hooks, one per endpoint. Components never call `api` directly. */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+import type { RunRequest } from "./types";
+
+const queryKeys = {
+  health: ["health"],
+  overview: ["overview"],
+  product: (sku: string) => ["product", sku],
+  actions: ["actions"],
+  activity: ["activity"],
+  backtest: ["backtest"],
+  purchaseOrders: ["purchase-orders"],
+} as const;
+
+export const useHealth = () => useQuery({ queryKey: queryKeys.health, queryFn: api.health });
+
+export const useOverview = () =>
+  useQuery({ queryKey: queryKeys.overview, queryFn: api.overview });
+
+export const useProduct = (sku: string) =>
+  useQuery({ queryKey: queryKeys.product(sku), queryFn: () => api.product(sku) });
+
+export const useActions = () => useQuery({ queryKey: queryKeys.actions, queryFn: api.actions });
+
+export const useActivity = () =>
+  useQuery({ queryKey: queryKeys.activity, queryFn: api.activity });
+
+export const useBacktest = () =>
+  useQuery({ queryKey: queryKeys.backtest, queryFn: api.backtest, staleTime: Infinity });
+
+export const usePurchaseOrders = () =>
+  useQuery({ queryKey: queryKeys.purchaseOrders, queryFn: api.purchaseOrders });
+
+/** Whether live (non dry-run) action runs are possible: a Klaviyo account is connected. */
+export function useLiveEnabled(): boolean {
+  return useOverview().data?.live_enabled ?? false;
+}
+
+/** Runs actions, then refreshes everything that shows their last status. */
+export function useRunActions() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RunRequest) => api.runActions(body),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.actions }),
+        client.invalidateQueries({ queryKey: ["product"] }),
+        client.invalidateQueries({ queryKey: queryKeys.activity }),
+      ]),
+  });
+}

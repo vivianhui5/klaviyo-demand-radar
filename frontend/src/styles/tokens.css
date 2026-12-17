@@ -1,0 +1,41 @@
+/*
+  Design tokens. They approximate the Klaviyo web app look (charcoal text
+  and primary buttons, warm-gray neutrals, Instrument Sans, status tags) and
+  match mockups/assets/styles.css. Chart colors live in src/lib/chart.ts
+  because canvas cannot read CSS variables.
+*/
+:root {
+  --font: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "DM Mono", ui-monospace, Menlo, monospace;
+
+  --ink: #1d1e20;
+  --ink-2: #605d5a;
+  --ink-3: #8a8784;
+  --line: #e4e2df;
+  --line-strong: #cbc8c4;
+  --page: #f6f5f3;
+  --panel: #ffffff;
+  --panel-2: #fbfaf9;
+  --hover: #f1efec;
+  --selected: #ebe9e5;
+
+  --brand: #ff4b33;
+  --link: #155fea;
+  --focus: #155fea;
+
+  --ok-ink: #17663f;
+  --ok-bg: #e2f3e9;
+  --warn-ink: #8a5300;
+  --warn-bg: #fff0d1;
+  --bad-ink: #b42318;
+  --bad-bg: #fde7e4;
+  --info-ink: #1849a9;
+  --info-bg: #e4edfd;
+  --idle-ink: #4d4b48;
+  --idle-bg: #ecebe8;
+
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 8px;
+  --sidebar: 236px;
+}
