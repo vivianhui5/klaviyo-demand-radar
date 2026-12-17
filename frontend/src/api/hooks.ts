@@ -11,6 +11,8 @@ const queryKeys = {
   activity: ["activity"],
   backtest: ["backtest"],
   purchaseOrders: ["purchase-orders"],
+  impact: ["impact"],
+  connection: ["connection"],
 } as const;
 
 export const useHealth = () => useQuery({ queryKey: queryKeys.health, queryFn: api.health });
@@ -31,6 +33,21 @@ export const useBacktest = () =>
 
 export const usePurchaseOrders = () =>
   useQuery({ queryKey: queryKeys.purchaseOrders, queryFn: api.purchaseOrders });
+
+export const useImpact = () =>
+  useQuery({ queryKey: queryKeys.impact, queryFn: api.impact, staleTime: Infinity, retry: false });
+
+export const useConnection = () =>
+  useQuery({ queryKey: queryKeys.connection, queryFn: api.connection });
+
+/** Disconnects the Klaviyo account; the store behind every page changes, so refetch all. */
+export function useDisconnect() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.disconnect,
+    onSettled: () => client.invalidateQueries(),
+  });
+}
 
 /** Whether live (non dry-run) action runs are possible: a Klaviyo account is connected. */
 export function useLiveEnabled(): boolean {

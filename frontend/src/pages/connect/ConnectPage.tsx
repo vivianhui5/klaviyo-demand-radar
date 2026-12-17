@@ -1,5 +1,8 @@
-import { useHealth, useLiveEnabled } from "../../api/hooks";
-import type { Health } from "../../api/types";
+import { useSearchParams } from "react-router-dom";
+import { OAUTH_START_URL } from "../../api/client";
+import { useConnection, useDisconnect, useHealth, useLiveEnabled } from "../../api/hooks";
+import type { Connection, Health } from "../../api/types";
+import { formatDateTime } from "../../lib/format";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
@@ -11,17 +14,57 @@ import "./ConnectPage.css";
 
 const STEPS = ["Connect Klaviyo", "Import history", "Set lead times", "Turn on flows"];
 
+// Mirrors backend/src/demand_radar/oauth/flow.py SCOPES: least privilege, nothing unused.
 const SCOPES = [
-  { icon: "package", name: "Catalogs", use: "Read items and inventory; hide items from feeds", access: "read, write" },
-  { icon: "activity", name: "Events and metrics", use: "Read intent signals; send Radar events", access: "read, write" },
-  { icon: "users-group", name: "Lists and profiles", use: "Build audiences for each action", access: "read, write" },
-  { icon: "mail", name: "Campaigns", use: "Draft and schedule, only on approval", access: "write" },
-  { icon: "ticket", name: "Coupons", use: "Generate unique cart-rescue codes", access: "write" },
+  { icon: "package", name: "Catalogs", use: "Read items and stock; write Radar fields to items", access: "read, write" },
+  { icon: "activity", name: "Events and metrics", use: "Read the intent signals Radar forecasts from", access: "read" },
+  { icon: "users-group", name: "Lists and profiles", use: "Put each action's audience in a list for your flows", access: "read, write" },
+  { icon: "building-store", name: "Account", use: "Show which account is connected", access: "read" },
 ];
 
-function SourceCard({ health }: { health: Health }) {
-  const demo = health.data_source === "demo";
+const OAUTH_ERRORS: Record<string, string> = {
+  access_denied: "Connection was cancelled in Klaviyo.",
+  invalid_state: "That sign-in link expired or was already used. Try connecting again.",
+};
+
+function ConnectButton({ connection }: { connection: Connection | undefined }) {
+  const disconnect = useDisconnect();
+  if (connection?.connected) {
+    return (
+      <Button
+        icon="plug-connected-x"
+        disabled={disconnect.isPending}
+        onClick={() => {
+          disconnect.mutate();
+        }}
+      >
+        {disconnect.isPending ? "Disconnecting…" : "Disconnect"}
+      </Button>
+    );
+  }
+  if (!connection?.oauth_configured) {
+    return (
+      <Button variant="primary" icon="plug-connected" disabled>
+        Connect with Klaviyo
+      </Button>
+    );
+  }
+  return (
+    <a className="btn btn-primary" href={OAUTH_START_URL}>
+      <Icon name="plug-connected" />
+      Connect with Klaviyo
+    </a>
+  );
+}
+
+function SourceCard({ health, connection }: { health: Health; connection?: Connection }) {
+  const demo = health.data_source === "demo" && !connection?.connected;
   const liveEnabled = useLiveEnabled();
+  const footnote = connection?.connected
+    ? "Disconnecting revokes Demand Radar's access in Klaviyo."
+    : connection?.oauth_configured
+      ? "You'll approve the permissions on Klaviyo's own consent screen."
+      : "Set the OAuth client id, secret and token key in backend/.env to enable sign-in.";
   return (
     <Card>
       <CardHead
@@ -40,12 +83,20 @@ function SourceCard({ health }: { health: Health }) {
         <dl className="kv">
           <div className="kv-row">
             <dt>Data</dt>
-            <dd>{demo ? "Simulated store (Northtrail Outfitters)" : "Your Klaviyo account"}</dd>
+            <dd>
+              {connection?.connected
+                ? (connection.account_name ?? "Connected Klaviyo account")
+                : demo
+                  ? "Simulated store (Northtrail Outfitters)"
+                  : "Klaviyo account (private API key)"}
+            </dd>
           </div>
-          <div className="kv-row">
-            <dt>Klaviyo API key</dt>
-            <dd>{health.klaviyo_configured ? "Configured on the server" : "Not configured"}</dd>
-          </div>
+          {connection?.connected && connection.connected_at && (
+            <div className="kv-row">
+              <dt>Connected</dt>
+              <dd>{formatDateTime(connection.connected_at)}</dd>
+            </div>
+          )}
           <div className="kv-row">
             <dt>Live action runs</dt>
             <dd>{liveEnabled ? "Available" : "Off: previews only"}</dd>
@@ -57,10 +108,8 @@ function SourceCard({ health }: { health: Health }) {
         </dl>
       </CardBody>
       <div className="connect-foot">
-        <p className="subtle">One-click OAuth sign-in is coming soon.</p>
-        <Button variant="primary" icon="plug-connected" disabled>
-          Connect with Klaviyo
-        </Button>
+        <p className="subtle">{footnote}</p>
+        <ConnectButton connection={connection} />
       </div>
     </Card>
   );
@@ -68,11 +117,14 @@ function SourceCard({ health }: { health: Health }) {
 
 export function ConnectPage() {
   const health = useHealth();
+  const connection = useConnection();
+  const [params] = useSearchParams();
+  const error = params.get("error");
   return (
     <>
       <PageHeader
         title="Klaviyo connection"
-        description="Demand Radar connects with OAuth. It reads catalog and events, and only writes the lists, events and campaigns you approve."
+        description="Demand Radar connects with OAuth. It reads your catalog and events, and only writes catalog fields and lists for the actions you approve."
       />
       <ol className="stepper" aria-label="How connecting works">
         {STEPS.map((step, i) => (
@@ -89,13 +141,17 @@ export function ConnectPage() {
           <QueryState query={health} loadingLabel="Checking connection">
             {(data) => (
               <>
-                <SourceCard health={data} />
-                {data.data_source === "demo" && (
-                  <Callout tone="info" icon="info-circle" title="Using your own account today.">
-                    Until OAuth ships, set <code>DEMAND_RADAR_DATA_SOURCE=klaviyo</code> and a
-                    private API key in <code>backend/.env</code>, then restart the API.
+                {params.get("connected") && (
+                  <Callout tone="ok" icon="circle-check" title="Klaviyo connected.">
+                    Radar is now reading your account. The first analysis can take a minute.
                   </Callout>
                 )}
+                {error && (
+                  <Callout tone="bad" icon="alert-circle" title="Couldn't connect.">
+                    {OAUTH_ERRORS[error] ?? `Klaviyo returned “${error}”.`}
+                  </Callout>
+                )}
+                <SourceCard health={data} connection={connection.data} />
               </>
             )}
           </QueryState>

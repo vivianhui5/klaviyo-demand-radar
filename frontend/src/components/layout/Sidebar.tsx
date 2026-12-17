@@ -77,7 +77,7 @@ export function Sidebar() {
         label="Monitor"
         items={[
           { to: "/", icon: "layout-dashboard", label: "Overview", count: atRisk },
-          { to: "/backtest", icon: "chart-line", label: "Forecast accuracy" },
+          { to: "/backtest", icon: "chart-line", label: "Accuracy and impact" },
         ]}
       />
       <NavGroup

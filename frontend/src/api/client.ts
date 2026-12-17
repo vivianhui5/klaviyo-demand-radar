@@ -3,7 +3,9 @@ import type {
   Action,
   ActivityEntry,
   Backtest,
+  Connection,
   Health,
+  Impact,
   Overview,
   ProductDetail,
   PurchaseOrder,
@@ -11,7 +13,7 @@ import type {
   RunResult,
 } from "./types";
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
 /** A non-2xx response. `detail` is FastAPI's error message when it sent one. */
 export class ApiError extends Error {
@@ -56,4 +58,15 @@ export const api = {
   activity: () => request<ActivityEntry[]>("/api/activity"),
   backtest: () => request<Backtest>("/api/backtest"),
   purchaseOrders: () => request<PurchaseOrder[]>("/api/purchase-orders"),
+  impact: () => request<Impact>("/api/impact"),
+  connection: () => request<Connection>("/api/connection"),
+  disconnect: () =>
+    request<Connection>("/api/connection/disconnect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirm: true }),
+    }),
 };
+
+/** Full-page navigation target that starts the Klaviyo OAuth consent flow. */
+export const OAUTH_START_URL = `${BASE_URL}/oauth/start`;

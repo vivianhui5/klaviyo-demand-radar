@@ -9,6 +9,7 @@ import { Tag } from "../../components/ui/Tag";
 import { formatPercent } from "../../lib/format";
 import { CategoryTable } from "./CategoryTable";
 import { ErrorByCategoryChart } from "./ErrorByCategoryChart";
+import { ImpactSection } from "./ImpactSection";
 import { SignalLeadChart } from "./SignalLeadChart";
 
 function BacktestContent({ data }: { data: Backtest }) {
@@ -69,13 +70,14 @@ export function BacktestPage() {
   return (
     <>
       <PageHeader
-        title="Forecast accuracy"
+        title="Accuracy and impact"
         tag={<Tag meta={{ label: "Backtest", tone: "idle" }} />}
-        description="How the intent-based forecast would have performed on past data, compared with a forecast that only uses past sales."
+        description="How the intent-based forecast would have performed on past data, and what its decisions are worth in stockouts, lost revenue and stock carried."
       />
       <QueryState query={backtest} loadingLabel="Running backtest">
         {(data) => <BacktestContent data={data} />}
       </QueryState>
+      <ImpactSection />
     </>
   );
 }

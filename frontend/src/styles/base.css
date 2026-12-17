@@ -98,6 +98,9 @@ p {
 .section {
   margin-bottom: 16px;
 }
+.section-title {
+  margin: 28px 0 12px;
+}
 .align-start {
   align-self: start;
 }
