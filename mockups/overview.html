@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview · Demand Radar</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="overview">
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main"><div class="page">
+
+    <div class="page-head">
+      <div>
+        <div class="title-row"><h1>Overview</h1></div>
+        <p class="desc">Demand forecast from Klaviyo intent signals, compared with stock on hand and supplier lead times.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn"><i class="ti ti-calendar" aria-hidden="true"></i>Next 30 days</button>
+        <button class="btn btn-primary" data-toast="Resynced 214 products and 48,310 events from Klaviyo"><i class="ti ti-refresh" aria-hidden="true"></i>Sync now</button>
+      </div>
+    </div>
+
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card metric">
+        <div class="label"><i class="ti ti-alert-triangle alert-ink" aria-hidden="true"></i>Supply short</div>
+        <div class="value alert-ink">3 <span style="font-size:14px;font-weight:500" class="muted">products</span></div>
+        <div class="delta">$118,400 of demand at risk</div>
+      </div>
+      <div class="card metric">
+        <div class="label"><i class="ti ti-stack-2" aria-hidden="true"></i>Overstocked</div>
+        <div class="value">5 <span style="font-size:14px;font-weight:500" class="muted">products</span></div>
+        <div class="delta">$62,900 tied up in slow stock</div>
+      </div>
+      <div class="card metric">
+        <div class="label"><i class="ti ti-users" aria-hidden="true"></i>Shoppers showing intent</div>
+        <div class="value">9,842</div>
+        <div class="delta"><span class="up">+21%</span> vs previous 30 days</div>
+      </div>
+      <div class="card metric">
+        <div class="label"><i class="ti ti-target-arrow" aria-hidden="true"></i>Forecast error (30-day)</div>
+        <div class="value">14.2%</div>
+        <div class="delta"><span class="up">38% lower</span> than sales-only forecast</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <a href="#" class="active">Needs attention<span class="count">8</span></a>
+      <a href="#">All products<span class="count">214</span></a>
+      <a href="#">Healthy<span class="count">206</span></a>
+    </div>
+
+    <div class="toolbar">
+      <span class="input"><i class="ti ti-search" aria-hidden="true"></i>Search by name or SKU</span>
+      <span class="chip on"><i class="ti ti-filter" aria-hidden="true"></i>Status: Supply short, Overstocked</span>
+      <span class="chip"><i class="ti ti-plus" aria-hidden="true"></i>Category</span>
+      <span class="chip"><i class="ti ti-plus" aria-hidden="true"></i>Supplier</span>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Status</th>
+            <th class="r">On hand</th>
+            <th class="r">30-day forecast</th>
+            <th>Runway</th>
+            <th>Top signal</th>
+            <th>Recommended</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a class="prod" href="sku-calm.html" style="text-decoration:none"><span class="thumb"><i class="ti ti-shirt" aria-hidden="true"></i></span><span><div class="name">Field jacket, olive, M</div><div class="sku">SKU-4471 · Outerwear</div></span></a></td>
+            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Supply short</span></td>
+            <td class="r">340</td>
+            <td class="r">780 <span class="up" style="font-size:12px">+3.4x</span></td>
+            <td><span class="runway"><span style="width:22%;background:var(--bad-ink)"></span></span>19 days</td>
+            <td class="muted">612 back-in-stock signups</td>
+            <td><a href="sku-calm.html">Calm demand, reorder 1,200</a></td>
+          </tr>
+          <tr>
+            <td><div class="prod"><span class="thumb"><i class="ti ti-shoe" aria-hidden="true"></i></span><span><div class="name">Trail runner, slate, 9</div><div class="sku">SKU-2210 · Footwear</div></span></div></td>
+            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Supply short</span></td>
+            <td class="r">128</td>
+            <td class="r">410 <span class="up" style="font-size:12px">+2.1x</span></td>
+            <td><span class="runway"><span style="width:12%;background:var(--bad-ink)"></span></span>9 days</td>
+            <td class="muted">Cart adds up 180%</td>
+            <td><a href="sku-calm.html">Calm demand, reorder 600</a></td>
+          </tr>
+          <tr>
+            <td><div class="prod"><span class="thumb"><i class="ti ti-backpack" aria-hidden="true"></i></span><span><div class="name">Day pack 22L, rust</div><div class="sku">SKU-3307 · Bags</div></span></div></td>
+            <td><span class="tag tag-warn"><i class="ti ti-clock" aria-hidden="true"></i>Reorder soon</span></td>
+            <td class="r">520</td>
+            <td class="r">690 <span class="up" style="font-size:12px">+1.6x</span></td>
+            <td><span class="runway"><span style="width:45%;background:var(--warn-ink)"></span></span>31 days</td>
+            <td class="muted">Email clicks from VIP segment</td>
+            <td><a href="purchase-order.html">Reorder 400 by Jan 9</a></td>
+          </tr>
+          <tr>
+            <td><a class="prod" href="sku-boost.html" style="text-decoration:none"><span class="thumb"><i class="ti ti-shirt" aria-hidden="true"></i></span><span><div class="name">Field jacket, beige, M</div><div class="sku">SKU-4473 · Outerwear</div></span></a></td>
+            <td><span class="tag tag-info"><i class="ti ti-stack-2" aria-hidden="true"></i>Overstocked</span></td>
+            <td class="r">1,460</td>
+            <td class="r">210 <span class="down" style="font-size:12px">-48%</span></td>
+            <td><span class="runway"><span style="width:100%;background:var(--info-ink)"></span></span>208 days</td>
+            <td class="muted">1,930 viewers, few buyers</td>
+            <td><a href="sku-boost.html">Boost to viewers</a></td>
+          </tr>
+          <tr>
+            <td><div class="prod"><span class="thumb"><i class="ti ti-mug" aria-hidden="true"></i></span><span><div class="name">Enamel camp mug, cream</div><div class="sku">SKU-5120 · Camp</div></span></div></td>
+            <td><span class="tag tag-info"><i class="ti ti-stack-2" aria-hidden="true"></i>Overstocked</span></td>
+            <td class="r">2,300</td>
+            <td class="r">340 <span class="down" style="font-size:12px">-22%</span></td>
+            <td><span class="runway"><span style="width:100%;background:var(--info-ink)"></span></span>203 days</td>
+            <td class="muted">Bundle viewers with mug in cart</td>
+            <td><a href="sku-boost.html">Boost to viewers</a></td>
+          </tr>
+          <tr>
+            <td><div class="prod"><span class="thumb"><i class="ti ti-hanger" aria-hidden="true"></i></span><span><div class="name">Merino base layer, black, S</div><div class="sku">SKU-1188 · Layers</div></span></div></td>
+            <td><span class="tag tag-ok"><i class="ti ti-circle-check" aria-hidden="true"></i>Healthy</span></td>
+            <td class="r">610</td>
+            <td class="r">450</td>
+            <td><span class="runway"><span style="width:60%;background:var(--ok-ink)"></span></span>41 days</td>
+            <td class="muted">Steady</td>
+            <td class="muted">No action</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sim-note" style="margin-top:10px">Mockup with simulated data.</p>
+
+  </div></main>
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

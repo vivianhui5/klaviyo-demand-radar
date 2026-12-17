@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field jacket, beige · Demand Radar</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="products">
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main"><div class="page">
+
+    <div class="crumbs"><a href="overview.html">Overview</a><i class="ti ti-chevron-right" aria-hidden="true"></i>Outerwear<i class="ti ti-chevron-right" aria-hidden="true"></i>SKU-4473</div>
+    <div class="page-head">
+      <div style="display:flex;gap:14px;align-items:center">
+        <span class="thumb" style="width:52px;height:52px;font-size:26px"><i class="ti ti-shirt" aria-hidden="true"></i></span>
+        <div>
+          <div class="title-row"><h1>Field jacket, beige, M</h1><span class="tag tag-info"><i class="ti ti-stack-2" aria-hidden="true"></i>Overstocked</span></div>
+          <p class="desc">$148 · Hanbit Textiles · Next production run Mar 3</p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="btn"><i class="ti ti-external-link" aria-hidden="true"></i>View in Klaviyo catalog</button>
+        <button class="btn btn-primary" data-toast="Next run for SKU-4473 reduced from 1,200 to 300 units (draft)" data-done="Run reduced"><i class="ti ti-arrow-down" aria-hidden="true"></i>Cut next run to 300</button>
+      </div>
+    </div>
+
+    <div class="callout callout-info" style="margin-bottom:16px">
+      <i class="ti ti-info-circle" aria-hidden="true"></i>
+      <div><strong>1,460 units will last 208 days at current demand.</strong> <span class="muted">But 1,930 shoppers viewed it in the last 30 days without buying. Boost mode targets them instead of discounting for everyone.</span></div>
+    </div>
+
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card metric"><div class="label">On hand</div><div class="value">1,460</div><div class="delta">$59,860 at cost</div></div>
+      <div class="card metric"><div class="label">Days of stock</div><div class="value">208</div><div class="delta">Target: 45</div></div>
+      <div class="card metric"><div class="label">30-day forecast</div><div class="value">210</div><div class="delta"><span class="down">-48%</span> vs last 30 days</div></div>
+      <div class="card metric"><div class="label">Interested, not buying</div><div class="value">1,930</div><div class="delta">Viewed 2+ times, no order</div></div>
+    </div>
+
+    <div class="grid g-main">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><div><h2>Stock vs forecast demand</h2><div class="sub">Projected units on hand, with and without boost actions</div></div><span class="sim-note">Simulated data</span></div>
+          <div class="card-body">
+            <div class="legend">
+              <span><span class="sw-line" style="border-color:#a3a09c;border-top-style:dotted"></span>No action</span>
+              <span><span class="sw-line" style="border-color:#155fea"></span>With boost</span>
+              <span><span class="sw-line" style="border-color:#1f9d55;border-top-style:solid"></span>Healthy stock level</span>
+            </div>
+            <div class="chart"><canvas id="stock" role="img" aria-label="Line chart: with no action, stock falls slowly from 1,460 to about 1,250 over 30 days; with boost actions it falls to about 700, closer to the healthy level near 300.">Boost actions bring stock down much faster than doing nothing.</canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h2>Who's interested</h2><div class="sub">Segments built from Klaviyo events, ready to target</div></div></div>
+          <table class="table">
+            <thead><tr><th>Segment</th><th class="r">Profiles</th><th class="r">Predicted buy rate</th><th>Best offer</th></tr></thead>
+            <tbody>
+              <tr><td><div class="name" style="font-weight:500">Viewed 3+ times, no order</div><div class="subtle">Last 30 days</div></td><td class="r">640</td><td class="r">11.8%</td><td>Free shipping</td></tr>
+              <tr><td><div class="name" style="font-weight:500">Bought olive, browsed beige</div><div class="subtle">Color repeaters</div></td><td class="r">212</td><td class="r">9.4%</td><td>No discount needed</td></tr>
+              <tr><td><div class="name" style="font-weight:500">Abandoned cart with beige</div><div class="subtle">Last 45 days</div></td><td class="r">158</td><td class="r">14.1%</td><td>10% off</td></tr>
+              <tr><td><div class="name" style="font-weight:500">Olive waitlisters</div><div class="subtle">Can't get olive until Feb</div></td><td class="r">612</td><td class="r">6.2%</td><td>Substitute message</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="align-self:start">
+        <div class="card-head">
+          <div><h2>Shape demand to match supply</h2><div class="sub">Each action runs through Klaviyo</div></div>
+          <span class="tag tag-info">Boost mode</span>
+        </div>
+        <div class="card-body">
+          <div class="action">
+            <span class="step">1</span>
+            <div><div class="t">Target repeat viewers</div><div class="d">Campaign to 640 people who viewed 3+ times. Free shipping, no discount.</div><div class="k"><span class="kbadge">Segment</span><span class="kbadge">Campaign</span></div></div>
+            <button class="btn btn-sm" data-toast="Campaign drafted for 640 profiles" data-done="Drafted">Draft</button>
+          </div>
+          <div class="action">
+            <span class="step">2</span>
+            <div><div class="t">Feature in recommendations</div><div class="d">Boost in product blocks for shoppers who bought this style.</div><div class="k"><span class="kbadge">Catalog</span></div></div>
+            <button class="btn btn-sm" data-toast="Boosted in recommendation feeds" data-done="Boosted">Boost</button>
+          </div>
+          <div class="action">
+            <span class="step">3</span>
+            <div><div class="t">Offer as olive substitute</div><div class="d">612 olive waitlisters see beige, in stock now, ships today.</div><div class="k"><span class="kbadge">Events</span><span class="kbadge">Flow</span></div></div>
+            <button class="btn btn-sm" data-toast="Substitute flow triggered for 612 profiles" data-done="Sent">Send</button>
+          </div>
+          <div class="action">
+            <span class="step">4</span>
+            <div><div class="t">Cart rescue at 10% off</div><div class="d">Only for the 158 who abandoned a cart with it.</div><div class="k"><span class="kbadge">Coupons</span><span class="kbadge">Flow</span></div></div>
+            <button class="btn btn-sm" data-toast="Unique 10% codes generated for 158 profiles" data-done="Sent">Send</button>
+          </div>
+          <div class="divider"></div>
+          <dl class="kv">
+            <dt>Projected units moved in 30 days</dt><dd>+540</dd>
+            <dt>Discount given vs a 20% sitewide sale</dt><dd>$2,300 vs $21,600</dd>
+            <dt>Stock left after 30 days</dt><dd>~700</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+  </div></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+  (function () {
+    const labels = DR.days(31, 0), none = [], boost = [], healthy = [];
+    for (let i = 0; i <= 30; i++) {
+      none.push(Math.round(1460 - i * 7 - Math.sin(i) * 5));
+      boost.push(Math.round(1460 - i * 7 - Math.min(i, 20) * 18 - Math.max(0, i - 20) * 6));
+      healthy.push(300);
+    }
+    const opts = DR.baseOptions("Units on hand");
+    new Chart(document.getElementById("stock"), {
+      type: "line",
+      data: { labels, datasets: [
+        { label: "No action", data: none, borderColor: DR.gray, borderDash: [2, 3], borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: "With boost", data: boost, borderColor: DR.blue, backgroundColor: "rgba(21,95,234,.08)", fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: "Healthy level", data: healthy, borderColor: DR.green, borderWidth: 1.5, pointRadius: 0 },
+      ] },
+      options: opts,
+    });
+  })();
+</script>
+</body>
+</html>

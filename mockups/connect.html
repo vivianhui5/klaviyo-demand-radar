@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klaviyo connection · Demand Radar</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <style>
+    .stepper { display: flex; gap: 0; margin-bottom: 24px; }
+    .stepper .s { flex: 1; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+    .stepper .s::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); margin: 0 12px; }
+    .stepper .s:last-child::after { display: none; }
+    .stepper .n { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-weight: 600; font-size: 12px; background: var(--panel); }
+    .stepper .done .n { background: var(--ok-bg); color: var(--ok-ink); border-color: transparent; }
+    .stepper .cur { color: var(--ink); font-weight: 500; }
+    .stepper .cur .n { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .scope { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+    .scope:first-child { border-top: 0; padding-top: 0; }
+    .scope i { font-size: 18px; color: var(--ink-2); }
+  </style>
+</head>
+<body data-page="connect">
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main"><div class="page" style="max-width:980px">
+
+    <div class="page-head">
+      <div>
+        <div class="title-row"><h1>Klaviyo connection</h1><span class="tag tag-ok"><i class="ti ti-circle-check" aria-hidden="true"></i>Connected</span></div>
+        <p class="desc">Demand Radar connects with OAuth. It reads catalog and events, and only writes the events, segments and campaigns you approve.</p>
+      </div>
+      <div class="head-actions"><button class="btn">Disconnect</button></div>
+    </div>
+
+    <div class="stepper">
+      <div class="s done"><span class="n"><i class="ti ti-check" aria-hidden="true"></i></span>Connect Klaviyo</div>
+      <div class="s done"><span class="n"><i class="ti ti-check" aria-hidden="true"></i></span>Import history</div>
+      <div class="s cur"><span class="n">3</span>Set lead times</div>
+      <div class="s"><span class="n">4</span>Turn on flows</div>
+    </div>
+
+    <div class="grid g-main">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><div><h2>Set supplier lead times</h2><div class="sub">Used to decide when to reorder. You can change these per product later.</div></div></div>
+          <table class="table">
+            <thead><tr><th>Supplier</th><th class="r">Products</th><th class="r">Lead time</th><th class="r">Safety buffer</th></tr></thead>
+            <tbody>
+              <tr><td>Hanbit Textiles</td><td class="r">64</td><td class="r"><span class="input" style="min-width:0;width:96px;height:30px;justify-content:flex-end;color:var(--ink)">60 days</span></td><td class="r">14 days</td></tr>
+              <tr><td>Cascade Footwear Co.</td><td class="r">52</td><td class="r"><span class="input" style="min-width:0;width:96px;height:30px;justify-content:flex-end;color:var(--ink)">45 days</span></td><td class="r">10 days</td></tr>
+              <tr><td>Ridgeline Bags</td><td class="r">29</td><td class="r"><span class="input" style="min-width:0;width:96px;height:30px;justify-content:flex-end;color:var(--ink)">30 days</span></td><td class="r">7 days</td></tr>
+              <tr><td>Unassigned</td><td class="r">69</td><td class="r"><span class="input" style="min-width:0;width:96px;height:30px;justify-content:flex-end">Set</span></td><td class="r muted">-</td></tr>
+            </tbody>
+          </table>
+          <div class="card-body" style="display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line)">
+            <button class="btn">Back</button>
+            <button class="btn btn-primary" data-toast="Lead times saved. Next: turn on flows" data-done="Saved">Save and continue</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h2>History imported</h2><div class="sub">From your Klaviyo account, last 18 months</div></div><span class="tag tag-ok">Complete</span></div>
+          <div class="card-body">
+            <div class="grid g-3">
+              <div><div class="subtle">Catalog items</div><div style="font-size:20px;font-weight:600" class="num">214</div></div>
+              <div><div class="subtle">Events</div><div style="font-size:20px;font-weight:600" class="num">1.42M</div></div>
+              <div><div class="subtle">Profiles with intent</div><div style="font-size:20px;font-weight:600" class="num">38,906</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="align-self:start">
+        <div class="card-head"><div><h2>Permissions</h2><div class="sub">OAuth scopes granted</div></div></div>
+        <div class="card-body">
+          <div class="scope"><i class="ti ti-package" aria-hidden="true"></i><div><div style="font-weight:500">Catalogs</div><div class="subtle">Read items and inventory; hide items from feeds</div></div><span class="kbadge">read, write</span></div>
+          <div class="scope"><i class="ti ti-activity" aria-hidden="true"></i><div><div style="font-weight:500">Events and metrics</div><div class="subtle">Read intent signals; send Radar events</div></div><span class="kbadge">read, write</span></div>
+          <div class="scope"><i class="ti ti-users-group" aria-hidden="true"></i><div><div style="font-weight:500">Segments and profiles</div><div class="subtle">Build intent segments</div></div><span class="kbadge">read, write</span></div>
+          <div class="scope"><i class="ti ti-mail" aria-hidden="true"></i><div><div style="font-weight:500">Campaigns</div><div class="subtle">Draft and schedule, only on approval</div></div><span class="kbadge">write</span></div>
+          <div class="scope"><i class="ti ti-ticket" aria-hidden="true"></i><div><div style="font-weight:500">Coupons</div><div class="subtle">Generate unique cart-rescue codes</div></div><span class="kbadge">write</span></div>
+          <div class="divider"></div>
+          <p class="subtle"><i class="ti ti-lock" aria-hidden="true"></i> Tokens are stored encrypted on the server and never sent to the browser.</p>
+        </div>
+      </div>
+    </div>
+
+  </div></main>
+</div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

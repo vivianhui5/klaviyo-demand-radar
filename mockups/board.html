@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Board · Demand Radar mockups</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <style>
+    :root {
+      --chrome: #2c2c2c; --chrome-2: #383838; --chrome-ink: #f5f5f5; --chrome-dim: #a8a8a8;
+      --canvas: #e5e5e5; --panel: #ffffff; --line: #e6e6e6; --ink: #1d1e20; --dim: #7a7a7a;
+      --select: #0d99ff; --flow: #0d99ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Instrument Sans", "Helvetica Neue", Arial, sans-serif; font-size: 12px; color: var(--ink); }
+    .top {
+      height: 44px; background: var(--chrome); color: var(--chrome-ink);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; user-select: none;
+    }
+    .top .left, .top .right { display: flex; align-items: center; gap: 4px; }
+    .top .file { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .top .file .dim { color: var(--chrome-dim); }
+    .tool {
+      height: 30px; min-width: 30px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent;
+      color: var(--chrome-ink); font: inherit; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+    }
+    .tool:hover { background: var(--chrome-2); }
+    .tool.on { background: var(--select); }
+    .tool i { font-size: 17px; }
+    .zoom-read { min-width: 52px; }
+    .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: calc(100% - 44px); }
+    .layers { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; user-select: none; }
+    .layers h4 { margin: 0; padding: 14px 14px 8px; font-size: 11px; font-weight: 600; color: var(--ink); }
+    .layers .sec { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .layer {
+      display: flex; align-items: center; gap: 8px; padding: 6px 14px; cursor: pointer; color: var(--ink);
+    }
+    .layer:hover { background: #f2f2f2; }
+    .layer.sel { background: #e5f4ff; }
+    .layer i { font-size: 14px; color: var(--dim); }
+    .layer .meta { margin-left: auto; color: var(--dim); font-size: 11px; }
+    .legend { padding: 4px 14px 12px; color: var(--dim); line-height: 1.6; }
+    .legend b { color: var(--ink); font-weight: 600; }
+    .viewport { position: relative; overflow: hidden; background: var(--canvas); cursor: default; }
+    .viewport.grab { cursor: grab; }
+    .viewport.grabbing { cursor: grabbing; }
+    .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+    .frame { position: absolute; }
+    .frame .label {
+      position: absolute; left: 0; bottom: 100%; padding-bottom: 8px; white-space: nowrap;
+      font-size: 22px; color: var(--dim); cursor: pointer; user-select: none; transform-origin: 0 100%;
+    }
+    .frame.sel .label { color: var(--select); }
+    .frame .box { position: relative; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .frame.sel .box { outline: 4px solid var(--select); }
+    .frame iframe { display: block; border: 0; width: 1440px; pointer-events: none; background: #fff; }
+    .frame .hit { position: absolute; inset: 0; }
+    svg.flows { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+    .flow-label {
+      position: absolute; transform: translate(-50%, -50%); background: var(--flow); color: #fff;
+      font-size: 20px; font-weight: 500; padding: 6px 14px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    }
+    .section-title { position: absolute; font-size: 40px; font-weight: 600; color: #b3b3b3; user-select: none; }
+    .hint {
+      position: absolute; right: 12px; bottom: 12px; background: rgba(44,44,44,.92); color: var(--chrome-ink);
+      border-radius: 6px; padding: 8px 10px; line-height: 1.7; font-size: 11px; pointer-events: none;
+    }
+    .hint kbd { font-family: inherit; background: #4a4a4a; border-radius: 3px; padding: 0 5px; margin-right: 2px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="left">
+      <button class="tool on" id="tSelect" title="Move (V)" aria-label="Select tool"><i class="ti ti-pointer" aria-hidden="true"></i></button>
+      <button class="tool" id="tHand" title="Hand tool (H)" aria-label="Hand tool"><i class="ti ti-hand-stop" aria-hidden="true"></i></button>
+      <button class="tool" id="tFlows" title="Toggle prototype flows" aria-label="Toggle flows"><i class="ti ti-route" aria-hidden="true"></i>Flows</button>
+    </div>
+    <div class="file"><span class="dim">Demand Radar /</span><span>Mockups</span></div>
+    <div class="right">
+      <button class="tool" id="zOut" aria-label="Zoom out"><i class="ti ti-minus" aria-hidden="true"></i></button>
+      <button class="tool zoom-read" id="zRead" title="Zoom to 100%">25%</button>
+      <button class="tool" id="zIn" aria-label="Zoom in"><i class="ti ti-plus" aria-hidden="true"></i></button>
+      <button class="tool" id="zFit" title="Zoom to fit (Shift+1)"><i class="ti ti-arrows-maximize" aria-hidden="true"></i>Fit</button>
+      <button class="tool" id="open" title="Open selected frame (Enter)"><i class="ti ti-external-link" aria-hidden="true"></i>Open</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="layers">
+      <div class="sec">
+        <h4>Frames</h4>
+        <div id="layerList"></div>
+      </div>
+      <h4>About</h4>
+      <div class="legend">
+        Every frame is the live mockup page at <b>1440 px</b> wide. Blue arrows show the main user flow.<br><br>
+        Click a frame to select it, double-click to open it. Mockups use simulated data.
+      </div>
+    </aside>
+
+    <main class="viewport" id="viewport" aria-label="Canvas with all mockup screens">
+      <div class="world" id="world">
+        <svg class="flows" id="flows" aria-hidden="true"></svg>
+      </div>
+      <div class="hint">
+        <kbd>Drag</kbd> or <kbd>Space</kbd>+drag to pan · <kbd>Ctrl</kbd>+scroll to zoom<br>
+        <kbd>Shift</kbd><kbd>1</kbd> fit · <kbd>Shift</kbd><kbd>2</kbd> zoom to selection · <kbd>Enter</kbd> open
+      </div>
+    </main>
+  </div>
+
+<script>
+(function () {
+  const W = 1440, GAP_X = 260, GAP_Y = 420, DEFAULT_H = 1000;
+
+  // Board layout: two rows that follow the product story.
+  const FRAMES = [
+    { id: "connect",  file: "connect.html",        name: "01 Connect Klaviyo",          row: 0, col: 0, icon: "ti-plug-connected" },
+    { id: "overview", file: "overview.html",       name: "02 Overview",                 row: 0, col: 1, icon: "ti-layout-dashboard" },
+    { id: "calm",     file: "sku-calm.html",       name: "03 Product: supply short",    row: 0, col: 2, icon: "ti-alert-triangle" },
+    { id: "po",       file: "purchase-order.html", name: "04 Purchase order",           row: 0, col: 3, icon: "ti-file-invoice" },
+    { id: "boost",    file: "sku-boost.html",      name: "05 Product: overstocked",     row: 1, col: 1, icon: "ti-stack-2" },
+    { id: "activity", file: "activity.html",       name: "06 Actions log",              row: 1, col: 2, icon: "ti-bolt" },
+    { id: "backtest", file: "backtest.html",       name: "07 Forecast accuracy",        row: 1, col: 3, icon: "ti-chart-line" },
+  ];
+  const FLOWS = [
+    { from: "connect",  to: "overview", label: "After setup" },
+    { from: "overview", to: "calm",     label: "Supply short row" },
+    { from: "calm",     to: "po",       label: "Reorder 1,200" },
+    { from: "overview", to: "boost",    label: "Overstocked row", vertical: true },
+    { from: "calm",     to: "activity", label: "Run actions",     vertical: true },
+    { from: "activity", to: "backtest", label: "Check accuracy" },
+  ];
+
+  const viewport = document.getElementById("viewport");
+  const world = document.getElementById("world");
+  const svg = document.getElementById("flows");
+  const layerList = document.getElementById("layerList");
+  const zRead = document.getElementById("zRead");
+
+  let scale = 0.2, tx = 40, ty = 80, selected = null, showFlows = true, hand = false, spaceDown = false;
+  const byId = {};
+
+  // ---------- Build frames ----------
+  FRAMES.forEach((f) => {
+    f.h = DEFAULT_H;
+    const el = document.createElement("div");
+    el.className = "frame";
+    el.innerHTML = `
+      <div class="label">${f.name}</div>
+      <div class="box">
+        <iframe src="${f.file}" title="${f.name}" loading="eager" tabindex="-1" style="height:${f.h}px"></iframe>
+        <div class="hit"></div>
+      </div>`;
+    world.appendChild(el);
+    f.el = el;
+    f.iframe = el.querySelector("iframe");
+    byId[f.id] = f;
+
+    f.iframe.addEventListener("load", () => {
+      try {
+        const doc = f.iframe.contentDocument;
+        const measure = () => {
+          const h = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+          if (h && Math.abs(h - f.h) > 4) { f.h = h; f.iframe.style.height = h + "px"; layout(); }
+        };
+        measure();
+        setTimeout(measure, 600); // charts and web fonts settle after load
+      } catch (e) { /* cross-origin (file://): keep the default height */ }
+    });
+
+    const select = (ev) => { ev.stopPropagation(); setSelected(f.id); };
+    el.querySelector(".hit").addEventListener("mousedown", (ev) => { if (!hand && !spaceDown) select(ev); });
+    el.querySelector(".label").addEventListener("mousedown", select);
+    el.addEventListener("dblclick", () => window.open(f.file, "_blank"));
+
+    const row = document.createElement("div");
+    row.className = "layer";
+    row.innerHTML = `<i class="ti ti-frame" aria-hidden="true"></i>${f.name}<span class="meta">1440</span>`;
+    row.addEventListener("click", () => { setSelected(f.id); zoomTo(f); });
+    layerList.appendChild(row);
+    f.layer = row;
+  });
+
+  const sectionTitles = [
+    { text: "Main flow", row: 0 },
+    { text: "Act and verify", row: 1 },
+  ].map((s) => {
+    const el = document.createElement("div");
+    el.className = "section-title";
+    el.textContent = s.text;
+    world.appendChild(el);
+    return { ...s, el };
+  });
+
+  // ---------- Layout ----------
+  function layout() {
+    const rowH = [0, 1].map((r) => Math.max(...FRAMES.filter((f) => f.row === r).map((f) => f.h)));
+    const rowY = [0, rowH[0] + GAP_Y];
+    FRAMES.forEach((f) => {
+      f.x = f.col * (W + GAP_X);
+      f.y = rowY[f.row];
+      f.el.style.left = f.x + "px";
+      f.el.style.top = f.y + "px";
+    });
+    sectionTitles.forEach((s) => {
+      s.el.style.left = (s.row === 0 ? 0 : (W + GAP_X)) + "px";
+      s.el.style.top = (rowY[s.row] - 150) + "px";
+    });
+    drawFlows();
+  }
+
+  function drawFlows() {
+    svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d99ff"/></marker></defs>`;
+    world.querySelectorAll(".flow-label").forEach((n) => n.remove());
+    if (!showFlows) return;
+    FLOWS.forEach((fl) => {
+      const a = byId[fl.from], b = byId[fl.to];
+      let d, mx, my;
+      if (fl.vertical) {
+        const x1 = a.x + W / 2, y1 = a.y + a.h + 20, x2 = b.x + W / 2, y2 = b.y - 70;
+        const c = (y2 - y1) / 2;
+        d = `M${x1},${y1} C${x1},${y1 + c} ${x2},${y2 - c} ${x2},${y2}`;
+        mx = (x1 + x2) / 2; my = (y1 + y2) / 2;
+      } else {
+        const x1 = a.x + W + 20, y1 = a.y + 260, x2 = b.x - 20, y2 = b.y + 260;
+        const c = (x2 - x1) / 2;
+        d = `M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}`;
+        mx = (x1 + x2) / 2; my = (y1 + y2) / 2;
+      }
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "#0d99ff");
+      p.setAttribute("stroke-width", "5");
+      p.setAttribute("marker-end", "url(#ah)");
+      svg.appendChild(p);
+      const lab = document.createElement("div");
+      lab.className = "flow-label";
+      lab.textContent = fl.label;
+      lab.style.left = mx + "px";
+      lab.style.top = my + "px";
+      world.appendChild(lab);
+    });
+  }
+
+  // ---------- Camera ----------
+  function apply() {
+    world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    zRead.textContent = Math.round(scale * 100) + "%";
+    // Keep frame labels a readable size on screen, like Figma.
+    const labelScale = Math.min(1 / scale * 0.55, 6);
+    world.querySelectorAll(".frame .label").forEach((l) => (l.style.transform = `scale(${labelScale})`));
+  }
+  function bounds(list) {
+    const xs = list.map((f) => f.x), ys = list.map((f) => f.y);
+    const x2 = list.map((f) => f.x + W), y2 = list.map((f) => f.y + f.h);
+    return { x: Math.min(...xs), y: Math.min(...ys) - 200, w: Math.max(...x2) - Math.min(...xs), h: Math.max(...y2) - Math.min(...ys) + 200 };
+  }
+  function fitTo(b, pad) {
+    const vw = viewport.clientWidth, vh = viewport.clientHeight;
+    scale = Math.min((vw - pad * 2) / b.w, (vh - pad * 2) / b.h, 1);
+    tx = (vw - b.w * scale) / 2 - b.x * scale;
+    ty = (vh - b.h * scale) / 2 - b.y * scale;
+    apply();
+  }
+  const fitAll = () => fitTo(bounds(FRAMES), 48);
+  const zoomTo = (f) => fitTo(bounds([f]), 40);
+  function zoomAt(factor, cx, cy) {
+    const next = Math.min(Math.max(scale * factor, 0.05), 2);
+    tx = cx - (cx - tx) * (next / scale);
+    ty = cy - (cy - ty) * (next / scale);
+    scale = next;
+    apply();
+  }
+  function center() { return [viewport.clientWidth / 2, viewport.clientHeight / 2]; }
+
+  function setSelected(id) {
+    selected = id;
+    FRAMES.forEach((f) => {
+      f.el.classList.toggle("sel", f.id === id);
+      f.layer.classList.toggle("sel", f.id === id);
+    });
+  }
+
+  // ---------- Input ----------
+  viewport.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = viewport.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) {
+      zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+    } else {
+      tx -= e.deltaX; ty -= e.deltaY; apply();
+    }
+  }, { passive: false });
+
+  let drag = null;
+  viewport.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    if (!hand && !spaceDown && e.target.closest(".hit, .label")) return;
+    if (!hand && !spaceDown) setSelected(null);
+    drag = { x: e.clientX, y: e.clientY, tx, ty };
+    viewport.classList.add("grabbing");
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    tx = drag.tx + (e.clientX - drag.x);
+    ty = drag.ty + (e.clientY - drag.y);
+    apply();
+  });
+  window.addEventListener("mouseup", () => { drag = null; viewport.classList.remove("grabbing"); });
+
+  function setHand(on) {
+    hand = on;
+    document.getElementById("tHand").classList.toggle("on", on);
+    document.getElementById("tSelect").classList.toggle("on", !on);
+    viewport.classList.toggle("grab", on);
+  }
+  document.getElementById("tHand").onclick = () => setHand(true);
+  document.getElementById("tSelect").onclick = () => setHand(false);
+  document.getElementById("tFlows").onclick = (e) => {
+    showFlows = !showFlows;
+    e.currentTarget.classList.toggle("on", showFlows);
+    drawFlows();
+  };
+  document.getElementById("tFlows").classList.add("on");
+  document.getElementById("zIn").onclick = () => zoomAt(1.25, ...center());
+  document.getElementById("zOut").onclick = () => zoomAt(0.8, ...center());
+  document.getElementById("zRead").onclick = () => zoomAt(1 / scale, ...center());
+  document.getElementById("zFit").onclick = fitAll;
+  document.getElementById("open").onclick = () => { if (selected) window.open(byId[selected].file, "_blank"); };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && !spaceDown) { spaceDown = true; viewport.classList.add("grab"); e.preventDefault(); }
+    if (e.shiftKey && e.code === "Digit1") fitAll();
+    if (e.shiftKey && e.code === "Digit2" && selected) zoomTo(byId[selected]);
+    if (!e.shiftKey && (e.key === "=" || e.key === "+")) zoomAt(1.25, ...center());
+    if (!e.shiftKey && e.key === "-") zoomAt(0.8, ...center());
+    if (e.key === "v" || e.key === "V") setHand(false);
+    if (e.key === "h" || e.key === "H") setHand(true);
+    if (e.key === "Enter" && selected) window.open(byId[selected].file, "_blank");
+    if (e.key === "Escape") setSelected(null);
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space") { spaceDown = false; if (!hand) viewport.classList.remove("grab"); }
+  });
+  window.addEventListener("resize", fitAll);
+
+  layout();
+  fitAll();
+  // Refit once real frame heights are measured.
+  setTimeout(() => { layout(); fitAll(); }, 1500);
+})();
+</script>
+</body>
+</html>
