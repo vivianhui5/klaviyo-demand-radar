@@ -1,0 +1,105 @@
+"""Command line entry points.
+
+uv run demand-radar simulate --out data/sim
+uv run demand-radar seed --sim data/sim --max-profiles 200
+uv run demand-radar ingest --days 120 --out data/klaviyo_panel.csv
+uv run demand-radar rees46 path/to/2019-Oct.csv --out data/rees46_panel.csv
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+from demand_radar.config import get_settings
+from demand_radar.data import build_daily_panel, validate_panel
+from demand_radar.data.klaviyo_ingest import events_from_klaviyo
+from demand_radar.data.klaviyo_seed import seed_account
+from demand_radar.data.rees46 import load_rees46
+from demand_radar.data.simulate import panel_to_events, simulate_store
+from demand_radar.klaviyo import KlaviyoClient
+
+
+def _simulate(args: argparse.Namespace) -> None:
+    store = simulate_store(n_skus=args.skus, days=args.days, seed=args.seed)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    store.panel.to_csv(out / "panel.csv", index=False)
+    store.catalog.to_csv(out / "catalog.csv", index=False)
+    store.true_demand.to_csv(out / "true_demand.csv", index=False)
+    print(f"Wrote {len(store.panel):,} panel rows for {args.skus} products to {out}/")
+
+
+def _seed(args: argparse.Namespace) -> None:
+    sim = Path(args.sim)
+    panel = pd.read_csv(sim / "panel.csv", parse_dates=["date"])
+    catalog = pd.read_csv(sim / "catalog.csv")
+    recent = panel[panel["date"] >= panel["date"].max() - pd.Timedelta(days=args.days - 1)]
+    events = panel_to_events(recent, max_profiles=args.max_profiles)
+    last = panel.sort_values("date").groupby("sku")["on_hand"].last()
+    with KlaviyoClient.from_settings(get_settings()) as client:
+        report = seed_account(client, catalog, events, last.fillna(0).astype(int).to_dict())
+    print(
+        f"Seeded {report.catalog_items} catalog items and {report.events:,} events "
+        f"in {report.jobs} bulk jobs"
+    )
+
+
+def _ingest(args: argparse.Namespace) -> None:
+    since = datetime.now(UTC) - timedelta(days=args.days)
+    with KlaviyoClient.from_settings(get_settings()) as client:
+        events, report = events_from_klaviyo(client, since=since)
+    panel = build_daily_panel(events)
+    validate_panel(panel)
+    panel.to_csv(args.out, index=False)
+    print(
+        f"Read {report.events_read:,} events ({report.skipped_no_sku:,} without a SKU). "
+        f"Missing metrics: {', '.join(report.missing_metrics) or 'none'}. "
+        f"Wrote {len(panel):,} rows to {args.out}"
+    )
+
+
+def _rees46(args: argparse.Namespace) -> None:
+    panel = load_rees46(args.csv, top_n_products=args.top)
+    validate_panel(panel)
+    panel.to_csv(args.out, index=False)
+    print(f"Wrote {len(panel):,} rows for {panel['sku'].nunique()} products to {args.out}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="demand-radar")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("simulate", help="generate a simulated store")
+    p.add_argument("--out", default="data/sim")
+    p.add_argument("--skus", type=int, default=24)
+    p.add_argument("--days", type=int, default=240)
+    p.add_argument("--seed", type=int, default=7)
+    p.set_defaults(func=_simulate)
+
+    p = sub.add_parser("seed", help="load a simulated store into a Klaviyo test account")
+    p.add_argument("--sim", default="data/sim")
+    p.add_argument("--days", type=int, default=60, help="how many recent days of events to send")
+    p.add_argument("--max-profiles", type=int, default=200)
+    p.set_defaults(func=_seed)
+
+    p = sub.add_parser("ingest", help="build a panel from the connected Klaviyo account")
+    p.add_argument("--days", type=int, default=120)
+    p.add_argument("--out", default="data/klaviyo_panel.csv")
+    p.set_defaults(func=_ingest)
+
+    p = sub.add_parser("rees46", help="build a panel from the public REES46 dataset")
+    p.add_argument("csv")
+    p.add_argument("--top", type=int, default=200)
+    p.add_argument("--out", default="data/rees46_panel.csv")
+    p.set_defaults(func=_rees46)
+
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

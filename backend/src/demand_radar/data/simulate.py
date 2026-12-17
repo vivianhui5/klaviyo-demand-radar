@@ -1,0 +1,209 @@
+"""A simulated store with known ground truth.
+
+Used for the demo account, for tests, and to check that the model recovers
+lead times it was not told about. Intent signals are generated from *future*
+demand (views today reflect what people will buy in about a week), stockouts
+come from a realistic reorder policy, and back-in-stock signups appear while a
+product is sold out. That gives censored sales the model has to see through.
+
+We generate daily counts directly instead of individual events: millions of
+event rows would add nothing to the model and slow every test down. When we
+need events (seeding a Klaviyo account), ``panel_to_events`` expands a sample.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from demand_radar.data.panel import INTENT_SIGNALS, PANEL_COLUMNS, Signal
+
+# How many days each signal leads orders, and how many distinct profiles show
+# that signal per unit of demand. Rough shapes for a mid-priced apparel store.
+SIGNAL_LEAD_DAYS = {
+    Signal.VIEW: 9,
+    Signal.EMAIL_CLICK: 7,
+    Signal.CART: 4,
+    Signal.CHECKOUT: 2,
+}
+SIGNAL_RATE = {
+    Signal.VIEW: 6.0,
+    Signal.EMAIL_CLICK: 0.8,
+    Signal.CART: 1.6,
+    Signal.CHECKOUT: 1.15,
+}
+BACK_IN_STOCK_RATE = 0.9  # signups per unit of unmet demand while sold out
+
+CATEGORIES = {
+    "Outerwear": {"price": (120, 220), "lead": 60, "icon": "shirt"},
+    "Footwear": {"price": (90, 160), "lead": 45, "icon": "shoe"},
+    "Bags": {"price": (60, 140), "lead": 30, "icon": "backpack"},
+    "Layers": {"price": (40, 90), "lead": 30, "icon": "hanger"},
+    "Camp": {"price": (15, 45), "lead": 21, "icon": "mug"},
+}
+COLORS = ["olive", "beige", "navy", "khaki", "slate", "rust", "black", "cream"]
+PRODUCTS = {
+    "Outerwear": "Field jacket",
+    "Footwear": "Trail runner",
+    "Bags": "Day pack 22L",
+    "Layers": "Merino base layer",
+    "Camp": "Enamel camp mug",
+}
+
+
+@dataclass(frozen=True)
+class SimulatedStore:
+    panel: pd.DataFrame
+    catalog: pd.DataFrame
+    true_demand: pd.DataFrame  # sku, date, demand (expected units, before stockouts)
+
+
+def simulate_store(
+    *,
+    n_skus: int = 24,
+    days: int = 240,
+    start: str = "2026-05-01",
+    seed: int = 7,
+) -> SimulatedStore:
+    rng = np.random.default_rng(seed)
+    max_lead = max(SIGNAL_LEAD_DAYS.values())
+    dates = pd.date_range(start, periods=days, freq="D")
+    t = np.arange(days + max_lead)
+
+    cats = list(CATEGORIES)
+    rows, truth_rows, catalog_rows = [], [], []
+    for i in range(n_skus):
+        cat = cats[i % len(cats)]
+        spec = CATEGORIES[cat]
+        sku = f"SKU-{1000 + i}"
+        color = COLORS[(i // len(cats)) % len(COLORS)]
+        price = float(rng.integers(*spec["price"]))
+        catalog_rows.append(
+            {
+                "sku": sku,
+                "name": f"{PRODUCTS[cat]}, {color}",
+                "category": cat,
+                "price": price,
+                "unit_cost": round(price * rng.uniform(0.25, 0.4), 2),
+                "lead_time_days": spec["lead"],
+                "icon": spec["icon"],
+            }
+        )
+
+        demand = _latent_demand(rng, t)
+        on_hand, orders, bis, in_stock = _run_inventory(rng, demand[:days], spec["lead"])
+
+        signals = {}
+        for signal, lead in SIGNAL_LEAD_DAYS.items():
+            expected = SIGNAL_RATE[signal] * demand[lead : lead + days]
+            signals[signal] = rng.poisson(expected)
+        signals[Signal.BACK_IN_STOCK] = bis
+
+        for d in range(days):
+            row = {"sku": sku, "date": dates[d]}
+            for signal in INTENT_SIGNALS:
+                row[signal] = int(signals[signal][d])
+            row[Signal.ORDER] = int(orders[d])
+            row["on_hand"] = float(on_hand[d])
+            row["in_stock"] = bool(in_stock[d])
+            rows.append(row)
+            truth_rows.append({"sku": sku, "date": dates[d], "demand": float(demand[d])})
+
+    panel = pd.DataFrame(rows).loc[:, list(PANEL_COLUMNS)]
+    return SimulatedStore(
+        panel=panel,
+        catalog=pd.DataFrame(catalog_rows),
+        true_demand=pd.DataFrame(truth_rows),
+    )
+
+
+def _latent_demand(rng: np.random.Generator, t: np.ndarray) -> np.ndarray:
+    """Expected units per day: base level, weekly rhythm, slow drift, a few spikes."""
+    base = rng.lognormal(mean=np.log(6), sigma=0.5)
+    weekly = 1 + 0.15 * np.sin(2 * np.pi * t / 7 + rng.uniform(0, 2 * np.pi))
+    drift = 1 + rng.normal(0, 0.15) * (t / t.max())
+    spikes = np.zeros_like(t, dtype=float)
+    for _ in range(rng.integers(1, 4)):
+        center = rng.uniform(20, t.max() - 10)
+        width = rng.uniform(4, 10)
+        height = rng.uniform(0.8, 2.5)
+        spikes += height * np.exp(-(((t - center) / width) ** 2))
+    return np.clip(base * weekly * drift * (1 + spikes), 0.2, None)
+
+
+def _run_inventory(
+    rng: np.random.Generator, demand: np.ndarray, lead_time: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """A store using a naive sales-based reorder policy, which is what Radar replaces.
+
+    It reorders when stock drops below trailing sales over the lead time, so it
+    reacts late to spikes and runs out: exactly the censored-demand situation.
+    """
+    days = len(demand)
+    on_hand = np.zeros(days)
+    orders = np.zeros(days, dtype=int)
+    bis = np.zeros(days, dtype=int)
+    in_stock = np.ones(days, dtype=bool)
+    stock = float(np.ceil(demand[:lead_time].sum() * 1.3))
+    arrivals: dict[int, float] = {}
+    on_order = 0.0
+
+    for d in range(days):
+        if d in arrivals:
+            stock += arrivals.pop(d)
+            on_order = sum(arrivals.values())
+        wanted = rng.poisson(demand[d])
+        sold = min(wanted, int(stock))
+        stock -= sold
+        orders[d] = sold
+        in_stock[d] = stock > 0 or sold == wanted
+        unmet = wanted - sold
+        bis[d] = rng.poisson(BACK_IN_STOCK_RATE * unmet) if unmet else rng.poisson(0.05)
+        on_hand[d] = stock
+
+        trailing = orders[max(0, d - 27) : d + 1].mean() if d else demand[0]
+        reorder_point = trailing * lead_time
+        if stock + on_order < reorder_point:
+            qty = float(np.ceil(trailing * (lead_time + 30)))
+            arrivals[d + lead_time] = arrivals.get(d + lead_time, 0.0) + qty
+            on_order += qty
+    return on_hand, orders, bis, in_stock
+
+
+def panel_to_events(
+    panel: pd.DataFrame,
+    *,
+    max_profiles: int = 200,
+    seed: int = 7,
+    email_domain: str = "example.com",
+) -> pd.DataFrame:
+    """Expand a panel into individual events over a fixed pool of fake profiles.
+
+    Klaviyo's free tier caps active profiles, so events reuse a small pool.
+    ``example.com`` is reserved for documentation and never receives mail.
+    """
+    rng = np.random.default_rng(seed)
+    pool = np.array([f"shopper{n:04d}@{email_domain}" for n in range(max_profiles)])
+    records = []
+    for row in panel.itertuples(index=False):
+        for signal in (*INTENT_SIGNALS, Signal.ORDER):
+            count = int(getattr(row, signal))
+            if count == 0:
+                continue
+            n = count if signal != Signal.ORDER else max(1, count // 2)
+            who = rng.choice(pool, size=min(n, max_profiles), replace=False)
+            for k, email in enumerate(who):
+                qty = 1 if signal != Signal.ORDER else count // len(who) + (k < count % len(who))
+                seconds = int(rng.integers(8 * 3600, 22 * 3600))
+                records.append(
+                    {
+                        "sku": row.sku,
+                        "profile_id": email,
+                        "timestamp": row.date + pd.Timedelta(seconds=seconds),
+                        "signal": str(signal),
+                        "quantity": int(qty),
+                    }
+                )
+    return pd.DataFrame.from_records(records)
