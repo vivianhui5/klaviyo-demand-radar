@@ -1,0 +1,58 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+  white-space: nowrap;
+}
+.table tbody th {
+  background: none;
+  font-size: 14px;
+  color: var(--ink);
+  padding: 12px 16px;
+}
+.table th.r,
+.table td.r {
+  text-align: right;
+}
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr:hover td {
+  background: var(--panel-2);
+}
+.table tfoot td {
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.table .nowrap {
+  white-space: nowrap;
+}
+.cell-title {
+  font-weight: 500;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.table-fixed {
+  table-layout: fixed;
+}
+.table-fixed .col-num {
+  width: 130px;
+}
+.table-fixed .col-date {
+  width: 170px;
+}
