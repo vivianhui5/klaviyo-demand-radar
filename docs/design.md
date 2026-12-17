@@ -89,6 +89,25 @@ The merchant designs the messages in Klaviyo's editor and Radar decides who gets
 
 **Purchase orders don't touch Klaviyo.** They go to suppliers, so they're recorded in the audit log for the purchase-order screen only.
 
+## API
+
+FastAPI with typed response models, which double as the contract the frontend is built against (`/docs` serves it as OpenAPI).
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/overview` | Store summary and every product's status, ranked by money at stake (revenue at risk plus capital tied up) |
+| `GET /api/products/{sku}` | 120 days of history, forecast with per-signal contributions, the fitted model (leads, conversions, strengths) and planned actions |
+| `GET /api/actions?mode=calm` | Planned actions with the last run status of each |
+| `POST /api/actions/run` | Runs actions by key; `dry_run` defaults to true |
+| `GET /api/activity` | The audit log |
+| `GET /api/backtest` | WMAPE overall and per category, and recovered leads |
+| `GET /api/purchase-orders` | Draft orders grouped by supplier |
+
+- **Load once, cache derived results.** The store is loaded on the first request. The analysis is computed once (about 0.2s cold, then about 5ms per request), and the backtest only when the backtest page asks for it (about 1.5s cold, then cached). A lock keeps concurrent first requests from doing the same work twice.
+- **Live writes are opt-in twice.** A run is a dry run unless the request says otherwise, and live runs are refused (409) unless a Klaviyo account is connected. The demo store can preview every action but never writes.
+- **CORS is restricted to the local frontend's origins**, with only GET and POST allowed.
+- **Live accounts have no stock history.** Klaviyo stores current inventory only, so a live account's history can't mark past stockouts. Back-in-stock signups still show where demand went unmet. Keeping daily inventory snapshots from first connection onward fixes this going forward.
+
 ## Klaviyo integration
 
 - **Thin httpx client instead of the official SDK.** One place handles retries (429 and 5xx, honoring `Retry-After`), cursor pagination and auth. The same code path serves private API keys and OAuth tokens, and every call is mockable in tests.

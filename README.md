@@ -27,4 +27,8 @@ uv run pytest
 uv run uvicorn demand_radar.api.app:app --reload
 ```
 
+By default the API serves a simulated demo store, so no Klaviyo account is needed to try it. Open http://127.0.0.1:8000/docs for the interactive API reference, or start with http://127.0.0.1:8000/api/overview.
+
+To use a real account, set `DEMAND_RADAR_DATA_SOURCE=klaviyo` and the private API key in `backend/.env`. Actions run as dry runs unless a request explicitly asks for a live run.
+
 The API key is read from the environment and never committed. `.env` is git-ignored.
