@@ -18,8 +18,10 @@ from demand_radar.api.schemas import (
     DisconnectRequest,
     ForecastOut,
     History,
+    ImpactOut,
     ModelOut,
     Overview,
+    PolicyTotals,
     ProductDetail,
     ProductRow,
     PurchaseOrder,
@@ -262,6 +264,31 @@ def create_app(
             overall=scores(bt.wmape().iloc[0], "all"),
             by_category=[scores(row, str(g)) for g, row in by_cat.iterrows()],
             leads={str(r.signal): float(r.lead_days) for r in bt.leads.itertuples()},
+        )
+
+    @app.get("/api/impact", response_model=ImpactOut)
+    def impact(svc: Service) -> ImpactOut:
+        try:
+            df = svc.impact
+        except LookupError as err:
+            raise HTTPException(422, str(err)) from err
+        naive, base, radar = (df.loc[p] for p in ("naive", "baseline", "radar"))
+        return ImpactOut(
+            policies=[
+                PolicyTotals(
+                    policy=str(p),
+                    fill_rate=round(float(r["fill_rate"]), 4),
+                    lost_units=float(r["lost_units"]),
+                    lost_revenue=round(float(r["lost_revenue"]), 2),
+                    stockout_days=int(r["stockout_days"]),
+                    avg_stock_value=round(float(r["avg_stock_value"]), 2),
+                )
+                for p, r in df.iterrows()
+            ],
+            lost_revenue_saved=round(float(naive["lost_revenue"] - radar["lost_revenue"]), 2),
+            stockout_days_avoided=int(naive["stockout_days"] - radar["stockout_days"]),
+            stock_value_freed=round(float(naive["avg_stock_value"] - radar["avg_stock_value"]), 2),
+            intent_revenue_saved=round(float(base["lost_revenue"] - radar["lost_revenue"]), 2),
         )
 
     @app.get("/api/purchase-orders", response_model=list[PurchaseOrder])

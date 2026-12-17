@@ -128,6 +128,7 @@ FastAPI with typed response models, which double as the contract the frontend is
 | `GET /api/activity` | The audit log |
 | `GET /api/backtest` | WMAPE overall and per category, and recovered leads |
 | `GET /api/purchase-orders` | Draft orders grouped by supplier |
+| `GET /api/impact` | Policy replay totals: lost revenue saved, stockout days avoided, stock value freed (simulated stores only; about 12s cold, then cached) |
 
 - **Load once, cache derived results.** The store is loaded on the first request. The analysis is computed once (about 0.2s cold, then about 5ms per request), and the backtest only when the backtest page asks for it (about 1.5s cold, then cached). A lock keeps concurrent first requests from doing the same work twice.
 - **Live writes are opt-in twice.** A run is a dry run unless the request says otherwise, and live runs are refused (409) unless a Klaviyo account is connected. The demo store can preview every action but never writes.

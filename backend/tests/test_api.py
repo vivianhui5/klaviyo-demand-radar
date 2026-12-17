@@ -115,3 +115,18 @@ def test_cors_allows_only_the_local_frontend(api):
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
     )
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_impact_compares_policies_on_the_demo_store(api):
+    body = api.get("/api/impact").json()
+    assert [p["policy"] for p in body["policies"]] == ["naive", "baseline", "radar"]
+    assert body["lost_revenue_saved"] > 0
+    assert body["stockout_days_avoided"] > 0
+
+
+def test_impact_needs_known_demand(demo_data):
+    from dataclasses import replace
+
+    live_like = replace(demo_data, source="klaviyo", true_demand=None)
+    api = TestClient(create_app(StoreService(live_like, AuditLog())))
+    assert api.get("/api/impact").status_code == 422
