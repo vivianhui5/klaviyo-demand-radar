@@ -4,6 +4,7 @@
  * per chart through `options.plugins.markers`.
  */
 import type { ChartType, Plugin } from "chart.js";
+import { FONT_FAMILY } from "./chart";
 
 interface MarkerBand {
   from: number;
@@ -45,7 +46,7 @@ export const markersPlugin: Plugin<"line"> = {
       ctx.fillStyle = band.color;
       ctx.fillRect(left, area.top, right - left, area.bottom - area.top);
     }
-    ctx.font = "500 11px 'Instrument Sans', sans-serif";
+    ctx.font = `500 11px ${FONT_FAMILY}`;
     ctx.textBaseline = "top";
     for (const line of options.lines ?? []) {
       const px = x.getPixelForValue(line.at);

@@ -8,10 +8,10 @@
   padding: 0;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: -12px 0 32px rgba(29, 30, 32, 0.12);
+  box-shadow: -12px 0 32px rgba(30, 30, 33, 0.12);
 }
 .drawer::backdrop {
-  background: rgba(29, 30, 32, 0.24);
+  background: rgba(30, 30, 33, 0.24);
 }
 .drawer-inner {
   display: flex;
