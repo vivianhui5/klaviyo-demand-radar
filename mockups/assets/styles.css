@@ -1,35 +1,33 @@
 /*
   Demand Radar mockups: shared styles.
-  Tokens approximate the Klaviyo web app look (charcoal text and primary
-  buttons, warm-gray neutrals, Instrument Sans, thin borders, status tags).
-  Values come from public sources on Klaviyo's brand; verify against the
-  live app before treating them as exact.
+  Tokens match the Klaviyo web app: white panels on a cool near-white page,
+  charcoal text and primary buttons, neutral grays, blue links, system font.
+  Values were sampled from product screenshots in Klaviyo's help center.
 */
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap");
 @import url("https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css");
 
 :root {
-  --font: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-  --mono: "DM Mono", ui-monospace, Menlo, monospace;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ink: #1d1e20;
-  --ink-2: #605d5a;
-  --ink-3: #8a8784;
-  --line: #e4e2df;
-  --line-strong: #cbc8c4;
-  --page: #f6f5f3;
+  --ink: #1e1e21;
+  --ink-2: #5c5c61;
+  --ink-3: #8b8b90;
+  --line: #e3e3e5;
+  --line-strong: #c4c4c8;
+  --page: #f7f7f8;
   --panel: #ffffff;
-  --hover: #f1efec;
-  --selected: #ebe9e5;
+  --hover: #f2f2f3;
+  --selected: #ebebed;
 
-  --brand: #ff4b33;
-  --link: #155fea;
+  --brand: #1e1e21;
+  --link: #2f6fb7;
 
-  --ok-ink: #17663f;   --ok-bg: #e2f3e9;
-  --warn-ink: #8a5300; --warn-bg: #fff0d1;
-  --bad-ink: #b42318;  --bad-bg: #fde7e4;
-  --info-ink: #1849a9; --info-bg: #e4edfd;
-  --idle-ink: #4d4b48; --idle-bg: #ecebe8;
+  --ok-ink: #3d7a1a;   --ok-bg: #e8f7d4;
+  --warn-ink: #8a5a00; --warn-bg: #fff1cc;
+  --bad-ink: #c0262d;  --bad-bg: #fde8e8;
+  --info-ink: #1f5f99; --info-bg: #e3eefa;
+  --idle-ink: #4a4a4f; --idle-bg: #eeeeef;
 
   --r-sm: 4px;
   --r: 6px;
@@ -111,7 +109,7 @@ p { margin: 0; }
   display: grid; place-items: center; font-size: 12px; font-weight: 600;
 }
 .conn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); margin-top: 8px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; display: inline-block; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #3d7a1a; display: inline-block; }
 
 .main { min-width: 0; }
 .page { max-width: 1240px; margin: 0 auto; padding: 24px 32px 56px; }
@@ -135,7 +133,7 @@ p { margin: 0; }
 .btn:hover { background: var(--hover); }
 .btn i { font-size: 16px; }
 .btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; }
-.btn-primary:hover { background: #3a3b3e; }
+.btn-primary:hover { background: #38383d; }
 .btn-ghost { border-color: transparent; background: transparent; }
 .btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
 .btn.done { background: var(--ok-bg); border-color: transparent; color: var(--ok-ink); }
@@ -207,12 +205,12 @@ p { margin: 0; }
 .table { width: 100%; border-collapse: collapse; }
 .table th {
   text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-2);
-  padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fbfaf9; white-space: nowrap;
+  padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fafafa; white-space: nowrap;
 }
 .table th.r, .table td.r { text-align: right; }
 .table td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
 .table tr:last-child td { border-bottom: 0; }
-.table tbody tr:hover td { background: #fbfaf9; }
+.table tbody tr:hover td { background: #fafafa; }
 .prod { display: flex; align-items: center; gap: 12px; }
 .thumb {
   width: 36px; height: 36px; border-radius: var(--r); flex-shrink: 0;
@@ -285,7 +283,7 @@ p { margin: 0; }
 .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .divider { height: 1px; background: var(--line); margin: 16px 0; }
 .code {
-  font-family: var(--mono); font-size: 12px; background: #fbfaf9; border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 12px; background: #fafafa; border: 1px solid var(--line);
   border-radius: var(--r); padding: 12px 14px; white-space: pre; overflow-x: auto; color: var(--ink);
 }
 .sim-note { font-size: 12px; color: var(--ink-3); }

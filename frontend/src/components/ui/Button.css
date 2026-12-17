@@ -30,7 +30,7 @@
   color: #fff;
 }
 .btn-primary:hover:not(:disabled) {
-  background: #3a3b3e;
+  background: #38383d;
 }
 .btn-ghost {
   border-color: transparent;

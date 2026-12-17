@@ -28,4 +28,4 @@ Then open:
 
 ## Style
 
-The look is meant to sit comfortably next to the Klaviyo web app: charcoal text and primary buttons, warm-gray neutrals, Instrument Sans, thin borders, small status tags, and a left sidebar. Design tokens live at the top of `assets/styles.css`. They are approximations from public sources, not an official Klaviyo design system, and Demand Radar keeps its own name and mark.
+The look is meant to sit comfortably next to the Klaviyo web app: white panels on a cool near-white page, charcoal text and primary buttons, neutral grays, blue links, the system font, thin borders, small status tags, and a left sidebar. Design tokens live at the top of `assets/styles.css`. They were sampled from product screenshots in Klaviyo's help center; this is not an official Klaviyo design system, and Demand Radar keeps its own name and mark.

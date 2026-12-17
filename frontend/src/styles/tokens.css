@@ -1,38 +1,39 @@
 /*
-  Design tokens. They approximate the Klaviyo web app look (charcoal text
-  and primary buttons, warm-gray neutrals, Instrument Sans, status tags) and
-  match mockups/assets/styles.css. Chart colors live in src/lib/chart.ts
-  because canvas cannot read CSS variables.
+  Design tokens matched to the Klaviyo web app: white panels on a cool
+  near-white page, charcoal text and primary buttons, neutral grays, blue
+  links and the system font. Values were sampled from product screenshots in
+  Klaviyo's help center, and match mockups/assets/styles.css. Chart colors
+  live in src/lib/chart.ts because canvas cannot read CSS variables.
 */
 :root {
-  --font: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
-  --mono: "DM Mono", ui-monospace, Menlo, monospace;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ink: #1d1e20;
-  --ink-2: #605d5a;
-  --ink-3: #8a8784;
-  --line: #e4e2df;
-  --line-strong: #cbc8c4;
-  --page: #f6f5f3;
+  --ink: #1e1e21;
+  --ink-2: #5c5c61;
+  --ink-3: #8b8b90;
+  --line: #e3e3e5;
+  --line-strong: #c4c4c8;
+  --page: #f7f7f8;
   --panel: #ffffff;
-  --panel-2: #fbfaf9;
-  --hover: #f1efec;
-  --selected: #ebe9e5;
+  --panel-2: #fafafa;
+  --hover: #f2f2f3;
+  --selected: #ebebed;
 
-  --brand: #ff4b33;
-  --link: #155fea;
-  --focus: #155fea;
+  --brand: #1e1e21;
+  --link: #2f6fb7;
+  --focus: #2f6fb7;
 
-  --ok-ink: #17663f;
-  --ok-bg: #e2f3e9;
-  --warn-ink: #8a5300;
-  --warn-bg: #fff0d1;
-  --bad-ink: #b42318;
-  --bad-bg: #fde7e4;
-  --info-ink: #1849a9;
-  --info-bg: #e4edfd;
-  --idle-ink: #4d4b48;
-  --idle-bg: #ecebe8;
+  --ok-ink: #3d7a1a;
+  --ok-bg: #e8f7d4;
+  --warn-ink: #8a5a00;
+  --warn-bg: #fff1cc;
+  --bad-ink: #c0262d;
+  --bad-bg: #fde8e8;
+  --info-ink: #1f5f99;
+  --info-bg: #e3eefa;
+  --idle-ink: #4a4a4f;
+  --idle-bg: #eeeeef;
 
   --r-sm: 4px;
   --r: 6px;

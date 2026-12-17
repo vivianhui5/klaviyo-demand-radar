@@ -16,21 +16,25 @@ import {
   type ChartType,
 } from "chart.js";
 
+/** The system font stack, as in tokens.css (Klaviyo's app uses the system font). */
+export const FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
 Chart.register(BarElement, CategoryScale, Filler, LinearScale, LineElement, PointElement, Tooltip);
-Chart.defaults.font.family = '"Instrument Sans", "Helvetica Neue", Arial, sans-serif';
-Chart.defaults.color = "#8a8784";
+Chart.defaults.font.family = FONT_FAMILY;
+Chart.defaults.color = "#8b8b90";
 
 export const palette = {
-  ink: "#1d1e20",
-  inkFill: "rgba(29, 30, 32, 0.06)",
-  grid: "#ecebe8",
-  axis: "#8a8784",
-  radar: "#ff4b33",
-  baseline: "#a3a09c",
-  blue: "#155fea",
-  green: "#1f9d55",
-  stockout: "rgba(180, 35, 24, 0.08)",
-  stockoutSwatch: "rgba(180, 35, 24, 0.22)",
+  ink: "#1e1e21",
+  inkFill: "rgba(30, 30, 33, 0.06)",
+  grid: "#ededef",
+  axis: "#8b8b90",
+  radar: "#2f6fb7",
+  baseline: "#a6a6ab",
+  blue: "#2f6fb7",
+  green: "#3d7a1a",
+  stockout: "rgba(192, 38, 45, 0.07)",
+  stockoutSwatch: "rgba(192, 38, 45, 0.2)",
 } as const;
 
 /** Axis styling from the mockups: no vertical grid, quiet ticks. */
