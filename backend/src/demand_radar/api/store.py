@@ -1,0 +1,116 @@
+"""Load a store once and serve its analysis, backtest and action runs."""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import pandas as pd
+
+from demand_radar.config import Settings
+from demand_radar.data.klaviyo_ingest import catalog_from_klaviyo, events_from_klaviyo
+from demand_radar.data.panel import build_daily_panel
+from demand_radar.data.simulate import panel_to_events, simulate_store
+from demand_radar.decisions import PlannedAction, StoreAnalysis, analyze_store
+from demand_radar.execution import Audiences, AuditLog, DryRunWriter, Executor, RunResult
+from demand_radar.execution.executor import KlaviyoWriter
+from demand_radar.forecast import BacktestResult, run_backtest
+from demand_radar.klaviyo import KlaviyoClient
+
+
+@dataclass(frozen=True)
+class StoreData:
+    source: str  # "demo" or "klaviyo"
+    panel: pd.DataFrame
+    catalog: pd.DataFrame
+    events: pd.DataFrame
+    true_demand: pd.DataFrame | None = None
+
+
+def load_demo(seed: int = 7, n_skus: int = 24, days: int = 240) -> StoreData:
+    store = simulate_store(n_skus=n_skus, days=days, seed=seed)
+    events = panel_to_events(store.panel, seed=seed)
+    return StoreData("demo", store.panel, store.catalog, events, store.true_demand)
+
+
+def load_klaviyo(client: KlaviyoClient, history_days: int = 180) -> StoreData:
+    until = datetime.now(UTC)
+    since = until - timedelta(days=history_days)
+    events, _ = events_from_klaviyo(client, since, until)
+    as_of = pd.Timestamp(until.date())
+    catalog, inventory = catalog_from_klaviyo(client, as_of)
+    panel = build_daily_panel(events, inventory, start=pd.Timestamp(since.date()), end=as_of)
+    return StoreData("klaviyo", panel, catalog, events)
+
+
+class LiveRunsUnavailable(RuntimeError):
+    """Raised when a live run is asked for but no Klaviyo account is connected."""
+
+
+class StoreService:
+    """Holds one store's data and caches everything derived from it.
+
+    The analysis is cheap (well under a second) and computed on first use;
+    the backtest takes a few seconds and is computed only when asked for.
+    A lock keeps concurrent requests from computing the same thing twice.
+    """
+
+    def __init__(
+        self, data: StoreData, audit: AuditLog, writer: KlaviyoWriter | None = None
+    ) -> None:
+        self.data = data
+        self.audit = audit
+        self._writer = writer
+        self._lock = threading.Lock()
+        self._analysis: StoreAnalysis | None = None
+        self._backtest: BacktestResult | None = None
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> StoreService:
+        audit = AuditLog(settings.audit_db_path)
+        if settings.data_source == "klaviyo":
+            client = KlaviyoClient.from_settings(settings)
+            return cls(load_klaviyo(client, settings.history_days), audit, writer=client)
+        return cls(load_demo(settings.demo_seed), audit)
+
+    @property
+    def live_enabled(self) -> bool:
+        return self._writer is not None
+
+    @property
+    def analysis(self) -> StoreAnalysis:
+        with self._lock:
+            if self._analysis is None:
+                self._analysis = analyze_store(self.data.panel, self.data.catalog)
+            return self._analysis
+
+    @property
+    def backtest(self) -> BacktestResult:
+        with self._lock:
+            if self._backtest is None:
+                groups = dict(
+                    zip(self.data.catalog["sku"], self.data.catalog["category"], strict=True)
+                )
+                self._backtest = run_backtest(
+                    self.data.panel, true_demand=self.data.true_demand, groups=groups
+                )
+            return self._backtest
+
+    def actions_by_key(self) -> dict[str, PlannedAction]:
+        return {a.key: a for acts in self.analysis.actions.values() for a in acts}
+
+    def run(self, keys: list[str], *, dry_run: bool = True) -> list[RunResult]:
+        """Run the named planned actions. Unknown keys raise ``KeyError``."""
+        if not dry_run and not self.live_enabled:
+            raise LiveRunsUnavailable("live runs need a connected Klaviyo account")
+        planned = self.actions_by_key()
+        missing = [k for k in keys if k not in planned]
+        if missing:
+            raise KeyError(", ".join(missing))
+        writer = DryRunWriter() if dry_run else self._writer
+        assert writer is not None
+        executor = Executor(
+            writer, self.audit, Audiences(self.data.events, self.analysis.as_of), dry_run=dry_run
+        )
+        return executor.execute_all([planned[k] for k in keys])

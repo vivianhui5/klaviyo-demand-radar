@@ -18,3 +18,100 @@ def test_settings_read_prefixed_env_and_hide_secret(monkeypatch):
     assert settings.klaviyo_api_key is not None
     assert settings.klaviyo_api_key.get_secret_value() == "pk_live_secret"
     assert "pk_live_secret" not in repr(settings)
+
+
+# ---------- store endpoints ----------
+
+import pytest  # noqa: E402
+
+from demand_radar.api.app import create_app  # noqa: E402
+from demand_radar.api.store import StoreService, load_demo  # noqa: E402
+from demand_radar.execution import AuditLog, DryRunWriter  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def demo_data():
+    return load_demo(seed=7, n_skus=12, days=200)
+
+
+@pytest.fixture
+def api(demo_data):
+    return TestClient(create_app(StoreService(demo_data, AuditLog())))
+
+
+def test_overview_ranks_products_by_money_at_stake(api):
+    body = api.get("/api/overview").json()
+    assert body["source"] == "demo" and body["live_enabled"] is False
+    products = body["products"]
+    assert len(products) == body["summary"]["products"] == 12
+    stakes = [p["revenue_at_risk"] + p["excess_capital"] for p in products]
+    assert stakes == sorted(stakes, reverse=True)
+    assert sum(p["status"] == "short" for p in products) == body["summary"]["short"]
+
+
+def test_product_detail_has_history_forecast_and_explanation(api):
+    sku = api.get("/api/overview").json()["products"][0]["sku"]
+    body = api.get(f"/api/products/{sku}").json()
+    assert len(body["history"]["dates"]) == 120
+    assert len(body["forecast"]["radar"]) == len(body["forecast"]["dates"]) >= 30
+    assert body["product"]["sku"] == sku
+    if body["model"]:
+        assert all(0 <= s["strength"] <= 1 for s in body["model"]["signals"])
+    assert api.get("/api/products/NOPE").status_code == 404
+
+
+def test_actions_filter_by_mode(api):
+    calm = api.get("/api/actions", params={"mode": "calm"}).json()
+    assert calm and {a["mode"] for a in calm} == {"calm"}
+
+
+def test_dry_run_is_logged_and_shown_on_the_action(api):
+    key = api.get("/api/actions").json()[0]["key"]
+    (run,) = api.post("/api/actions/run", json={"keys": [key]}).json()
+    assert run["status"] == "succeeded" and run["dry_run"] is True
+    assert api.get("/api/activity").json()[0]["action_key"] == key
+    action = next(a for a in api.get("/api/actions").json() if a["key"] == key)
+    assert action["last_status"] == "dry_run"
+
+
+def test_live_runs_need_a_connected_account(api):
+    key = api.get("/api/actions").json()[0]["key"]
+    response = api.post("/api/actions/run", json={"keys": [key], "dry_run": False})
+    assert response.status_code == 409
+    assert api.post("/api/actions/run", json={"keys": ["nope"]}).status_code == 404
+
+
+def test_live_runs_are_idempotent_when_connected(demo_data):
+    api = TestClient(create_app(StoreService(demo_data, AuditLog(), writer=DryRunWriter())))
+    key = api.get("/api/actions").json()[0]["key"]
+    first = api.post("/api/actions/run", json={"keys": [key], "dry_run": False}).json()
+    again = api.post("/api/actions/run", json={"keys": [key], "dry_run": False}).json()
+    assert first[0]["status"] == "succeeded" and again[0]["status"] == "skipped"
+
+
+def test_purchase_orders_group_reorders_by_supplier(api):
+    orders = api.get("/api/purchase-orders").json()
+    assert orders
+    for po in orders:
+        assert po["total"] == pytest.approx(sum(line["total"] for line in po["lines"]), abs=0.05)
+        assert all(line["quantity"] > 0 for line in po["lines"])
+
+
+def test_backtest_scores_against_true_demand(api):
+    body = api.get("/api/backtest").json()
+    assert body["scored_against"] == "true demand"
+    assert body["overall"]["radar"] < body["overall"]["baseline"]
+    assert {"views", "carts"} <= set(body["leads"])
+
+
+def test_cors_allows_only_the_local_frontend(api):
+    ok = api.options(
+        "/api/overview",
+        headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "GET"},
+    )
+    assert ok.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    bad = api.options(
+        "/api/overview",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+    )
+    assert "access-control-allow-origin" not in bad.headers

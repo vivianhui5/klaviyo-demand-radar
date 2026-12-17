@@ -1,0 +1,210 @@
+"""Response models. They define the API contract the frontend is built against."""
+
+from __future__ import annotations
+
+import math
+from datetime import date
+from typing import Any
+
+from pydantic import BaseModel
+
+from demand_radar.decisions import InventoryDecision, PlannedAction
+from demand_radar.decisions.service import StoreSummary
+
+
+def _finite(x: float) -> float | None:
+    """JSON has no infinity; a runway that never ends is sent as null."""
+    return None if math.isinf(x) or math.isnan(x) else round(float(x), 2)
+
+
+class Summary(BaseModel):
+    products: int
+    short: int
+    sold_out: int
+    overstock: int
+    revenue_at_risk: float
+    excess_capital: float
+    lost_units_30d: float
+    recoverable_revenue: float
+
+    @classmethod
+    def of(cls, s: StoreSummary) -> Summary:
+        return cls(**s.__dict__)
+
+
+class ActionOut(BaseModel):
+    key: str
+    kind: str
+    mode: str
+    sku: str
+    title: str
+    rationale: str
+    expected_units: float
+    expected_revenue: float
+    params: dict[str, Any]
+    last_status: str | None = None
+
+    @classmethod
+    def of(cls, a: PlannedAction, last_status: str | None = None) -> ActionOut:
+        return cls(
+            key=a.key,
+            kind=a.kind,
+            mode=a.mode,
+            sku=a.sku,
+            title=a.title,
+            rationale=a.rationale,
+            expected_units=a.expected_units,
+            expected_revenue=a.expected_revenue,
+            params=a.params,
+            last_status=last_status,
+        )
+
+
+class ProductRow(BaseModel):
+    sku: str
+    name: str
+    category: str
+    price: float
+    status: str
+    on_hand: float
+    runway_days: float | None
+    stockout_date: date | None
+    earliest_restock: date
+    gap_days: int
+    units_short: float
+    reorder_units: int
+    excess_units: float
+    surge_ratio: float
+    revenue_at_risk: float
+    excess_capital: float
+    lost_units_30d: float
+    next_action: str | None
+
+    @classmethod
+    def of(
+        cls,
+        d: InventoryDecision,
+        info: dict[str, Any],
+        on_hand: float,
+        actions: list[PlannedAction],
+    ) -> ProductRow:
+        return cls(
+            sku=d.sku,
+            name=str(info.get("name", d.sku)),
+            category=str(info.get("category", "")),
+            price=float(info.get("price", 0.0)),
+            status=d.status,
+            on_hand=on_hand,
+            runway_days=_finite(d.runway_days),
+            stockout_date=d.stockout_date.date() if d.stockout_date is not None else None,
+            earliest_restock=d.earliest_restock.date(),
+            gap_days=d.gap_days,
+            units_short=round(d.units_short, 1),
+            reorder_units=d.reorder_units,
+            excess_units=round(d.excess_units, 1),
+            surge_ratio=round(d.surge_ratio, 3),
+            revenue_at_risk=round(d.revenue_at_risk, 2),
+            excess_capital=round(d.excess_capital, 2),
+            lost_units_30d=round(d.lost_units_30d, 1),
+            next_action=actions[0].title if actions else None,
+        )
+
+
+class Overview(BaseModel):
+    as_of: date
+    source: str
+    live_enabled: bool
+    summary: Summary
+    products: list[ProductRow]
+
+
+class SignalOut(BaseModel):
+    signal: str
+    lead_days: int
+    conversion: float
+    strength: float
+
+
+class ModelOut(BaseModel):
+    intent_weight: float
+    signals: list[SignalOut]
+
+
+class History(BaseModel):
+    dates: list[date]
+    orders: list[float]
+    in_stock: list[bool]
+    on_hand: list[float | None]
+    signals: dict[str, list[float]]
+
+
+class ForecastOut(BaseModel):
+    dates: list[date]
+    radar: list[float]
+    baseline: list[float]
+    contributions: dict[str, list[float]]
+
+
+class ProductDetail(BaseModel):
+    product: ProductRow
+    model: ModelOut | None
+    history: History
+    forecast: ForecastOut
+    actions: list[ActionOut]
+
+
+class RunRequest(BaseModel):
+    keys: list[str]
+    dry_run: bool = True
+
+
+class RunOut(BaseModel):
+    action_key: str
+    status: str
+    dry_run: bool
+    steps: list[dict[str, Any]]
+    error: str | None
+
+
+class ActivityOut(BaseModel):
+    id: int
+    action_key: str
+    kind: str
+    sku: str
+    status: str
+    dry_run: bool
+    steps: list[dict[str, Any]]
+    error: str | None
+    created_at: str
+
+
+class Score(BaseModel):
+    group: str
+    radar: float
+    baseline: float
+    improvement: float
+
+
+class BacktestOut(BaseModel):
+    horizon_days: int
+    origins: int
+    scored_against: str  # "true demand" or "in-stock orders"
+    overall: Score
+    by_category: list[Score]
+    leads: dict[str, float]
+
+
+class PurchaseOrderLine(BaseModel):
+    sku: str
+    name: str
+    quantity: int
+    unit_cost: float
+    total: float
+    expedite: bool
+    arrives: date
+
+
+class PurchaseOrder(BaseModel):
+    supplier: str
+    lines: list[PurchaseOrderLine]
+    total: float
