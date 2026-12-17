@@ -59,6 +59,14 @@ class KlaviyoError(Exception):
         super().__init__(f"Klaviyo API returned {status_code}: {detail}")
 
 
+LIST_BATCH = 1000  # profiles per add-to-list call, the API's maximum
+
+
+def catalog_item_id(external_id: str) -> str:
+    """Klaviyo's compound id for an item in the custom default catalog."""
+    return f"$custom:::$default:::{external_id}"
+
+
 def _iso(dt: datetime) -> str:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
@@ -262,7 +270,7 @@ class KlaviyoClient:
         Klaviyo ids custom catalog items as ``$custom:::$default:::<external_id>``.
         A 409 means it already exists, so we update it instead.
         """
-        item_id = f"$custom:::$default:::{external_id}"
+        item_id = catalog_item_id(external_id)
         item_attrs = {
             "title": title,
             "description": description,
@@ -325,7 +333,7 @@ class KlaviyoClient:
                             "item": {
                                 "data": {
                                     "type": "catalog-item",
-                                    "id": f"$custom:::$default:::{external_id}",
+                                    "id": catalog_item_id(external_id),
                                 }
                             }
                         },
@@ -345,6 +353,62 @@ class KlaviyoClient:
                     }
                 },
             )
+
+    def get_catalog_item(self, external_id: str) -> dict[str, Any] | None:
+        try:
+            body = self.get(f"catalog-items/{catalog_item_id(external_id)}")
+        except KlaviyoError as err:
+            if err.status_code == 404:
+                return None
+            raise
+        return body.get("data")
+
+    def merge_catalog_metadata(self, external_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        """Merge ``updates`` into an item's ``custom_metadata`` and write it back.
+
+        Klaviyo doesn't document whether a PATCH merges or replaces the blob, so
+        read-modify-write keeps fields other tools (or the merchant) set.
+        """
+        item = self.get_catalog_item(external_id)
+        if item is None:
+            raise KlaviyoError(404, [{"detail": f"catalog item {external_id} not found"}])
+        merged = {**(item.get("attributes", {}).get("custom_metadata") or {}), **updates}
+        item_id = catalog_item_id(external_id)
+        self.patch(
+            f"catalog-items/{item_id}",
+            {
+                "data": {
+                    "type": "catalog-item",
+                    "id": item_id,
+                    "attributes": {"custom_metadata": merged},
+                }
+            },
+        )
+        return merged
+
+    def find_list(self, name: str) -> str | None:
+        escaped = name.replace('"', '\\"')
+        for item in self.paginate("lists", {"filter": f'equals(name,"{escaped}")'}):
+            return item["id"]
+        return None
+
+    def create_list(self, name: str) -> str:
+        body = self.post("lists", {"data": {"type": "list", "attributes": {"name": name}}})
+        return body["data"]["id"]
+
+    def ensure_list(self, name: str) -> str:
+        """Return the list with this name, creating it if needed, so retries don't duplicate."""
+        return self.find_list(name) or self.create_list(name)
+
+    def add_profiles_to_list(self, list_id: str, profile_ids: list[str]) -> int:
+        """Add profiles in batches of the API's 1,000-per-call limit. Re-adding is a no-op."""
+        for start in range(0, len(profile_ids), LIST_BATCH):
+            batch = profile_ids[start : start + LIST_BATCH]
+            self.post(
+                f"lists/{list_id}/relationships/profiles",
+                {"data": [{"type": "profile", "id": pid} for pid in batch]},
+            )
+        return len(profile_ids)
 
     # ---------- Helpers ----------
 

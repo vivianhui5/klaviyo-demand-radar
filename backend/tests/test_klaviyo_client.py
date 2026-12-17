@@ -133,3 +133,63 @@ def test_iter_events_filters_by_metric_and_window(client):
         "less-than(datetime,2026-02-01T00:00:00Z))"
     )
     assert params["sort"] == "datetime"
+
+
+ITEM = "$custom:::$default:::SKU-1"
+
+
+@respx.mock
+def test_merge_catalog_metadata_keeps_existing_fields(client):
+    respx.get(f"{BASE}/catalog-items/{ITEM}").mock(
+        return_value=httpx.Response(
+            200,
+            json={"data": {"id": ITEM, "attributes": {"custom_metadata": {"category": "Bags"}}}},
+        )
+    )
+    patch = respx.patch(f"{BASE}/catalog-items/{ITEM}").mock(
+        return_value=httpx.Response(200, json={"data": {}})
+    )
+    merged = client.merge_catalog_metadata("SKU-1", {"radar_promote": False})
+    assert merged == {"category": "Bags", "radar_promote": False}
+    sent = json.loads(patch.calls.last.request.content)
+    assert sent["data"]["attributes"] == {"custom_metadata": merged}
+
+
+@respx.mock
+def test_merge_catalog_metadata_raises_for_unknown_item(client):
+    respx.get(f"{BASE}/catalog-items/{ITEM}").mock(return_value=httpx.Response(404, json={}))
+    with pytest.raises(KlaviyoError) as err:
+        client.merge_catalog_metadata("SKU-1", {"radar_promote": False})
+    assert err.value.status_code == 404
+
+
+@respx.mock
+def test_ensure_list_reuses_a_list_with_the_same_name(client):
+    respx.get(f"{BASE}/lists").mock(
+        return_value=httpx.Response(200, json={"data": [{"id": "L1"}], "links": {}})
+    )
+    create = respx.post(f"{BASE}/lists")
+    assert client.ensure_list('Radar | "SKU-1"') == "L1"
+    assert not create.called
+
+
+@respx.mock
+def test_ensure_list_creates_when_missing(client):
+    respx.get(f"{BASE}/lists").mock(return_value=httpx.Response(200, json={"data": []}))
+    create = respx.post(f"{BASE}/lists").mock(
+        return_value=httpx.Response(201, json={"data": {"id": "L2"}})
+    )
+    assert client.ensure_list("Radar | SKU-1") == "L2"
+    assert json.loads(create.calls.last.request.content)["data"]["attributes"] == {
+        "name": "Radar | SKU-1"
+    }
+
+
+@respx.mock
+def test_add_profiles_to_list_batches_by_api_limit(client):
+    route = respx.post(f"{BASE}/lists/L1/relationships/profiles").mock(
+        return_value=httpx.Response(204)
+    )
+    assert client.add_profiles_to_list("L1", [f"p{i}" for i in range(2500)]) == 2500
+    sizes = [len(json.loads(c.request.content)["data"]) for c in route.calls]
+    assert sizes == [1000, 1000, 500]
