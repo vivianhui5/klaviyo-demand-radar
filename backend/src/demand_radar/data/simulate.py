@@ -43,6 +43,7 @@ CATEGORIES = {
     "Layers": {"price": (40, 90), "lead": 30, "icon": "hanger"},
     "Camp": {"price": (15, 45), "lead": 21, "icon": "mug"},
 }
+FADING_EVERY = 6  # every sixth product is an end-of-season item with falling demand
 COLORS = ["olive", "beige", "navy", "khaki", "slate", "rust", "black", "cream"]
 PRODUCTS = {
     "Outerwear": "Field jacket",
@@ -92,8 +93,9 @@ def simulate_store(
             }
         )
 
-        demand = _latent_demand(rng, t)
-        on_hand, orders, bis, in_stock = _run_inventory(rng, demand[:days], spec["lead"])
+        demand = _latent_demand(rng, t, fading=i % FADING_EVERY == FADING_EVERY - 1)
+        on_hand, orders, bis, in_stock, on_order = _run_inventory(rng, demand[:days], spec["lead"])
+        catalog_rows[-1]["on_order"] = on_order
 
         signals = {}
         for signal, lead in SIGNAL_LEAD_DAYS.items():
@@ -119,11 +121,17 @@ def simulate_store(
     )
 
 
-def _latent_demand(rng: np.random.Generator, t: np.ndarray) -> np.ndarray:
-    """Expected units per day: base level, weekly rhythm, slow drift, a few spikes."""
+def _latent_demand(rng: np.random.Generator, t: np.ndarray, fading: bool = False) -> np.ndarray:
+    """Expected units per day: base level, weekly rhythm, slow drift, a few spikes.
+
+    A fading product (an end-of-season item) loses most of its demand over the
+    period, which leaves a sales-based reorder policy holding too much stock.
+    """
     base = rng.lognormal(mean=np.log(6), sigma=0.5)
     weekly = 1 + 0.15 * np.sin(2 * np.pi * t / 7 + rng.uniform(0, 2 * np.pi))
     drift = 1 + rng.normal(0, 0.15) * (t / t.max())
+    if fading:
+        drift *= np.clip(1.6 - 1.4 * t / t.max(), 0.2, None)
     spikes = np.zeros_like(t, dtype=float)
     for _ in range(rng.integers(1, 4)):
         center = rng.uniform(20, t.max() - 10)
@@ -135,7 +143,7 @@ def _latent_demand(rng: np.random.Generator, t: np.ndarray) -> np.ndarray:
 
 def _run_inventory(
     rng: np.random.Generator, demand: np.ndarray, lead_time: int
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
     """A store using a naive sales-based reorder policy, which is what Radar replaces.
 
     It reorders when stock drops below trailing sales over the lead time, so it
@@ -169,7 +177,7 @@ def _run_inventory(
             qty = float(np.ceil(trailing * (lead_time + 30)))
             arrivals[d + lead_time] = arrivals.get(d + lead_time, 0.0) + qty
             on_order += qty
-    return on_hand, orders, bis, in_stock
+    return on_hand, orders, bis, in_stock, float(sum(arrivals.values()))
 
 
 def panel_to_events(
