@@ -72,6 +72,23 @@ Planning is separated from execution. The planner returns `PlannedAction`s (kind
 
 **Response rates are placeholders.** Substitute take rate (35%), pre-order take rate (30%) and boost response (4%) size the expected impact. They're conservative guesses in one place, meant to be replaced by conversions measured from the Klaviyo flows once actions run.
 
+## Executing plans in Klaviyo
+
+Every action becomes writes to two documented, stable Klaviyo resources:
+
+- **Catalog `custom_metadata`** carries the product's Radar state: `radar_promote`, `radar_substitutes`, `radar_preorder_cap`, `radar_early_access`. Email templates and product feeds read these through Klaviyo's catalog lookup. A paused product drops out of promotional blocks, and a short product's email shows its substitutes.
+- **A list per action** (for example `Radar | SKU-1001 | Substitutes | 2026-12-01`) holds its audience: recent viewers who didn't buy, the back-in-stock waitlist, or top customers. A flow triggered by joining the list sends the message.
+
+The merchant designs the messages in Klaviyo's editor and Radar decides who gets which one and when. That split is deliberate. Brand voice and creative stay with the merchant, and the integration relies only on endpoints whose request shapes are documented. Creating campaigns directly via the Campaigns API was considered. Its message schema has changed across API revisions, and a list plus a flow covers the same need, so campaign drafts are deferred until they can be verified against a live account.
+
+**Idempotency at two levels.** Each planned action has a stable key (kind, product, date). A SQLite audit log records every run, and a partial unique index allows only one successful live run per key, so re-running a plan is a no-op. Within an action, lists are looked up by name before being created, so a retry after a partial failure doesn't make a duplicate list. Adding a profile that's already on a list is harmless.
+
+**Metadata is merged, not overwritten.** Klaviyo doesn't document whether a catalog PATCH merges or replaces `custom_metadata`. Radar reads the item, merges in only its `radar_*` keys and writes the result back, so fields set by the merchant or other apps survive. This is a read-modify-write, not atomic. That's acceptable because Radar is the only writer of its own keys and runs as one process.
+
+**Dry runs use the same code path.** A recording writer stands in for the Klaviyo client, so a preview shows exactly the writes a live run would make. Dry runs are logged but never block a later live run.
+
+**Purchase orders don't touch Klaviyo.** They go to suppliers, so they're recorded in the audit log for the purchase-order screen only.
+
 ## Klaviyo integration
 
 - **Thin httpx client instead of the official SDK.** One place handles retries (429 and 5xx, honoring `Retry-After`), cursor pagination and auth. The same code path serves private API keys and OAuth tokens, and every call is mockable in tests.
