@@ -27,6 +27,17 @@ class Settings(BaseSettings):
     klaviyo_max_retries: int = 4
     klaviyo_timeout_seconds: float = 30.0
 
+    # OAuth app credentials (Klaviyo > Manage apps). All three must be set to enable "Connect".
+    klaviyo_client_id: str | None = None
+    klaviyo_client_secret: SecretStr | None = None
+    # Fernet key that encrypts stored tokens. Generate one with:
+    #   uv run python -m demand_radar.oauth.keygen
+    token_encryption_key: SecretStr | None = None
+    oauth_redirect_uri: str = "http://127.0.0.1:8000/oauth/callback"
+    token_db_path: str = "tokens.sqlite"
+    # Where the browser lands after connecting. Fixed here, never taken from the request.
+    frontend_url: str = "http://localhost:3000"
+
     # Where store data comes from: a simulated demo store, or the Klaviyo account above.
     data_source: Literal["demo", "klaviyo"] = "demo"
     demo_seed: int = 7
@@ -35,6 +46,12 @@ class Settings(BaseSettings):
     audit_db_path: str = "audit.sqlite"
     # Browser origins allowed to call the API (the local frontend).
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @property
+    def oauth_configured(self) -> bool:
+        return bool(
+            self.klaviyo_client_id and self.klaviyo_client_secret and self.token_encryption_key
+        )
 
 
 @lru_cache

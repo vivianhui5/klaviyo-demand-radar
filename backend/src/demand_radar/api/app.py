@@ -7,12 +7,15 @@ import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from demand_radar import __version__
 from demand_radar.api.schemas import (
     ActionOut,
     ActivityOut,
     BacktestOut,
+    ConnectionOut,
+    DisconnectRequest,
     ForecastOut,
     History,
     ModelOut,
@@ -28,14 +31,29 @@ from demand_radar.api.schemas import (
     Summary,
 )
 from demand_radar.api.store import LiveRunsUnavailable, StoreService
-from demand_radar.config import get_settings
+from demand_radar.config import Settings, get_settings
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
 from demand_radar.decisions import ActionKind
+from demand_radar.oauth import Connection, OAuthApp, OAuthClient, OAuthError, TokenStore
 
 HISTORY_DAYS = 120
 
 
-def create_app(service: StoreService | None = None) -> FastAPI:
+def connection_from_settings(settings: Settings) -> Connection | None:
+    if not settings.oauth_configured:
+        return None
+    assert settings.klaviyo_client_id and settings.klaviyo_client_secret
+    assert settings.token_encryption_key
+    app = OAuthApp(
+        settings.klaviyo_client_id, settings.klaviyo_client_secret, settings.oauth_redirect_uri
+    )
+    store = TokenStore(settings.token_db_path, settings.token_encryption_key)
+    return Connection(settings, OAuthClient(app), store)
+
+
+def create_app(
+    service: StoreService | None = None, connection: Connection | None = None
+) -> FastAPI:
     """Build the app. Pass ``service`` to serve a given store (tests do);
     otherwise one is loaded from settings on the first request that needs it.
 
@@ -45,6 +63,9 @@ def create_app(service: StoreService | None = None) -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="Demand Radar", version=__version__)
     app.state.service = service
+    app.state.connection = (
+        connection if connection is not None else connection_from_settings(settings)
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -54,8 +75,18 @@ def create_app(service: StoreService | None = None) -> FastAPI:
 
     def get_service(request: Request) -> StoreService:
         if request.app.state.service is None:
-            request.app.state.service = StoreService.from_settings(get_settings())
+            conn: Connection | None = request.app.state.connection
+            client = conn.client() if conn is not None and conn.status().connected else None
+            request.app.state.service = StoreService.from_settings(get_settings(), client)
         return request.app.state.service
+
+    def get_connection(request: Request) -> Connection:
+        conn = request.app.state.connection
+        if conn is None:
+            raise HTTPException(503, "OAuth is not configured on this server")
+        return conn
+
+    Conn = Annotated[Connection, Depends(get_connection)]
 
     Service = Annotated[StoreService, Depends(get_service)]
 
@@ -84,6 +115,48 @@ def create_app(service: StoreService | None = None) -> FastAPI:
             "klaviyo_configured": s.klaviyo_api_key is not None,
             "data_source": s.data_source,
         }
+
+    @app.get("/oauth/start")
+    def oauth_start(conn: Conn) -> RedirectResponse:
+        return RedirectResponse(conn.start(), status_code=302)
+
+    @app.get("/oauth/callback")
+    def oauth_callback(
+        request: Request,
+        conn: Conn,
+        code: str | None = None,
+        state: str | None = None,
+        error: str | None = None,
+    ) -> RedirectResponse:
+        target = f"{get_settings().frontend_url.rstrip('/')}/connect"
+        if error or not code or not state:
+            return RedirectResponse(f"{target}?error={error or 'missing_code'}", status_code=302)
+        try:
+            conn.finish(code, state)
+        except ValueError:
+            return RedirectResponse(f"{target}?error=invalid_state", status_code=302)
+        except OAuthError as err:
+            return RedirectResponse(f"{target}?error={err.error}", status_code=302)
+        request.app.state.service = None  # next request loads the connected account
+        return RedirectResponse(f"{target}?connected=1", status_code=302)
+
+    @app.get("/api/connection", response_model=ConnectionOut)
+    def connection_status(request: Request) -> ConnectionOut:
+        conn: Connection | None = request.app.state.connection
+        if conn is None:
+            return ConnectionOut(oauth_configured=False, connected=False)
+        return ConnectionOut(**conn.status().__dict__)
+
+    @app.post("/api/connection/disconnect", response_model=ConnectionOut)
+    def disconnect(body: DisconnectRequest, request: Request, conn: Conn) -> ConnectionOut:
+        # The JSON body is required on purpose: a cross-site form can't send one
+        # without a CORS preflight, which the origin allowlist blocks.
+        try:
+            conn.disconnect()
+        except OAuthError as err:
+            raise HTTPException(502, f"Klaviyo refused the revoke: {err.error}") from err
+        request.app.state.service = None
+        return ConnectionOut(**conn.status().__dict__)
 
     @app.get("/api/overview", response_model=Overview)
     def overview(svc: Service) -> Overview:
