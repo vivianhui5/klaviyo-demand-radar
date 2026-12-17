@@ -51,11 +51,37 @@ Each product's forecast and stock position become one status, using only arithme
 - **Runway**: days until on-hand stock runs out at forecast demand, interpolated within the day. Past the forecast horizon the last day's rate continues.
 - **Short vs reorder**: a product is *short* when it runs out before a purchase order placed today could arrive. Some demand is then unavoidably unmet, so the job becomes shaping it. It needs a *reorder* when the restock can still land in time.
 - **Reorder quantity**: order-up-to policy. Cover forecast demand over lead time plus a 14-day review period, add safety stock, subtract on-hand and open orders, then round up to the case pack.
-- **Safety stock**: 1.65 × daily volatility × √(cover days), for roughly a 95% service level. Volatility is measured from recent in-stock sales around their weekly mean, not from the model's own error estimate, so a model can't make itself look safe by being overconfident.
+- **Safety stock**: z × √(σ² · L + (e · D)²) with z = 1.65 (about a 95% service level). It combines two independent uncertainties over the L-day cover period. Day-to-day noise σ is measured from recent in-stock sales around their weekly mean, not from the model's own error estimate. The forecast's level can also be off by e, about 25% of cover demand D (the backtested error). The first version used only the noise term. The policy replay below showed that it under-protects: over a 74-day cover the forecast's level error doesn't average out the way daily noise does.
 - **Overstock**: stock plus open orders beyond twice the cover target. Excess is reported in units and in capital tied up at unit cost.
 - **Unknown stock is skipped.** Datasets with no inventory (REES46) get forecasts but no decisions; treating missing stock as zero would flag every product as sold out.
 
 The forecast horizon for decisions is the longest lead time plus the review period (74 days for 60-day Outerwear), not the 30 days used for scoring.
+
+## Policy replay: what better decisions are worth
+
+The backtest scores forecasts. The replay scores *decisions*. It runs the same simulated store three times, with identical shopper demand (the same random draws), intent signals and supplier lead times. Only the purchasing policy changes:
+
+- **naive**: the sales-based reorder rule the simulated store uses (reorder below 28-day average sales × lead time).
+- **baseline**: Radar's inventory decisions fed the sales-only forecast.
+- **radar**: Radar's inventory decisions fed the intent forecast.
+
+Every policy runs the naive rule for the first 90 days, so the models have history. The next 150 days are scored. Back-in-stock signups are drawn by inverting a shared uniform, so equal unmet demand produces equal signups under every policy.
+
+| Store | Policy | Lost revenue | Stockout days | Avg stock value | Fill rate |
+|---|---|---|---|---|---|
+| seed 7 | naive | $165.6k | 228 | $291k | 92.9% |
+| | baseline | $71.5k | 116 | $264k | 97.0% |
+| | radar | **$69.6k** | **114** | **$259k** | **97.1%** |
+| seed 11 | naive | $146.9k | 225 | $293k | 92.2% |
+| | baseline | $76.6k | 117 | $284k | 95.2% |
+| | radar | **$60.0k** | **103** | **$280k** | **96.1%** |
+
+Two separate effects show up:
+
+1. **Decision logic** (naive → baseline): planning around lead time plus a review period, counting open orders and sizing safety stock for forecast error roughly halves lost revenue *and* carries less stock.
+2. **Klaviyo intent signals** (baseline → radar): with identical decision logic, the intent forecast loses less revenue while carrying less stock on both stores. The gain is 3% on seed 7 and 22% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
+
+Sweeping the service level (z from 0.5 to 2.33) traces each policy's tradeoff between lost revenue and stock. Radar's curve sits at or below the baseline's at every point, so the advantage isn't an artifact of carrying more stock.
 
 ## Demand-shaping plans
 
@@ -102,6 +128,7 @@ FastAPI with typed response models, which double as the contract the frontend is
 | `GET /api/activity` | The audit log |
 | `GET /api/backtest` | WMAPE overall and per category, and recovered leads |
 | `GET /api/purchase-orders` | Draft orders grouped by supplier |
+| `GET /api/impact` | Policy replay totals: lost revenue saved, stockout days avoided, stock value freed (simulated stores only; about 12s cold, then cached) |
 
 - **Load once, cache derived results.** The store is loaded on the first request. The analysis is computed once (about 0.2s cold, then about 5ms per request), and the backtest only when the backtest page asks for it (about 1.5s cold, then cached). A lock keeps concurrent first requests from doing the same work twice.
 - **Live writes are opt-in twice.** A run is a dry run unless the request says otherwise, and live runs are refused (409) unless a Klaviyo account is connected. The demo store can preview every action but never writes.

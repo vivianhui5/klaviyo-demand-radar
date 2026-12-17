@@ -221,3 +221,22 @@ class ConnectionOut(BaseModel):
 
 class DisconnectRequest(BaseModel):
     confirm: bool = True
+
+
+class PolicyTotals(BaseModel):
+    policy: str
+    fill_rate: float
+    lost_units: float
+    lost_revenue: float
+    stockout_days: int
+    avg_stock_value: float
+
+
+class ImpactOut(BaseModel):
+    """Same demand replayed under each purchasing policy."""
+
+    policies: list[PolicyTotals]
+    lost_revenue_saved: float  # naive minus radar
+    stockout_days_avoided: int
+    stock_value_freed: float
+    intent_revenue_saved: float  # baseline minus radar: the value of intent signals alone

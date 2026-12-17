@@ -18,6 +18,9 @@ from demand_radar.data.panel import Signal
 from demand_radar.forecast.model import Forecast
 
 SERVICE_Z = 1.65  # safety stock for roughly a 95% chance of not stocking out during a lead time
+# Relative error of the forecast's total over a cover period, from the backtest (~23-26%
+# WMAPE). Level errors persist across days, so they don't average out like daily noise.
+FORECAST_ERROR = 0.25
 REVIEW_DAYS = 14  # how often purchase orders are placed; cover until the next review
 OVERSTOCK_COVER = 2.0  # days of cover beyond this multiple of (lead + review) counts as excess
 SURGE_RATIO = 1.25  # radar this far above the sales trend counts as a surge
@@ -108,6 +111,7 @@ def decide(
     *,
     review_days: int = REVIEW_DAYS,
     service_z: float = SERVICE_Z,
+    forecast_error: float = FORECAST_ERROR,
 ) -> InventoryDecision:
     """Classify one product and size its reorder.
 
@@ -133,11 +137,17 @@ def decide(
     sigma = demand_volatility(
         sku_frame[Signal.ORDER].to_numpy(float), sku_frame["in_stock"].to_numpy(bool)
     )
-    safety = service_z * sigma * math.sqrt(cover_days)
-    target = float(daily[:cover_days].sum()) + safety
+    cover_demand = float(daily[:cover_days].sum())
+    # Two independent sources of uncertainty over the cover period: day-to-day noise,
+    # which grows with the square root of time, and the forecast's level being off,
+    # which grows with total demand.
+    noise_var = sigma**2 * cover_days
+    level_var = (forecast_error * cover_demand) ** 2
+    safety = service_z * math.sqrt(noise_var + level_var)
+    target = cover_demand + safety
     reorder = _round_up(target - position.on_hand - position.on_order, position.case_pack)
 
-    overstock_line = OVERSTOCK_COVER * (float(daily[:cover_days].sum()) + safety)
+    overstock_line = OVERSTOCK_COVER * (cover_demand + safety)
     excess = max(0.0, position.on_hand + position.on_order - overstock_line)
 
     base14 = float(forecast.baseline[:14].sum())

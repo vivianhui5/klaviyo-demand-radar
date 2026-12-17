@@ -11,8 +11,9 @@ import pandas as pd
 from demand_radar.config import Settings
 from demand_radar.data.klaviyo_ingest import catalog_from_klaviyo, events_from_klaviyo
 from demand_radar.data.panel import build_daily_panel
-from demand_radar.data.simulate import panel_to_events, simulate_store
+from demand_radar.data.simulate import SimulatedStore, panel_to_events, simulate_store
 from demand_radar.decisions import PlannedAction, StoreAnalysis, analyze_store
+from demand_radar.evaluate.replay import compare
 from demand_radar.execution import Audiences, AuditLog, DryRunWriter, Executor, RunResult
 from demand_radar.execution.executor import KlaviyoWriter
 from demand_radar.forecast import BacktestResult, run_backtest
@@ -65,6 +66,7 @@ class StoreService:
         self._lock = threading.Lock()
         self._analysis: StoreAnalysis | None = None
         self._backtest: BacktestResult | None = None
+        self._impact: pd.DataFrame | None = None
 
     @classmethod
     def from_settings(
@@ -102,6 +104,17 @@ class StoreService:
                     self.data.panel, true_demand=self.data.true_demand, groups=groups
                 )
             return self._backtest
+
+    @property
+    def impact(self) -> pd.DataFrame:
+        """Policy replay totals. Needs a simulated store, where true demand is known."""
+        if self.data.true_demand is None:
+            raise LookupError("policy replay needs a simulated store with known demand")
+        with self._lock:
+            if self._impact is None:
+                store = SimulatedStore(self.data.panel, self.data.catalog, self.data.true_demand)
+                self._impact = compare(store)
+            return self._impact
 
     def actions_by_key(self) -> dict[str, PlannedAction]:
         return {a.key: a for acts in self.analysis.actions.values() for a in acts}
