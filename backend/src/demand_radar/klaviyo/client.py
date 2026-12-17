@@ -1,0 +1,233 @@
+"""A small, typed client for the Klaviyo REST API.
+
+Klaviyo's API follows JSON:API: resources live under ``data``, pagination is
+cursor-based through ``links.next``, and every request carries a dated
+``revision`` header. This client handles auth, retries on rate limits and
+transient server errors, and pagination, so the rest of the app works with
+plain resource dicts.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from typing import Any, Protocol
+
+import httpx
+from pydantic import SecretStr
+
+from demand_radar.config import Settings
+
+JSONAPI = "application/vnd.api+json"
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+class KlaviyoAuth(Protocol):
+    def headers(self) -> dict[str, str]: ...
+
+
+class ApiKeyAuth:
+    """Private API key auth, for a single account during development."""
+
+    def __init__(self, api_key: SecretStr) -> None:
+        self._api_key = api_key
+
+    def headers(self) -> dict[str, str]:
+        return {"Authorization": f"Klaviyo-API-Key {self._api_key.get_secret_value()}"}
+
+
+class OAuthTokenAuth:
+    """OAuth access token auth, for accounts connected through the app."""
+
+    def __init__(self, access_token: SecretStr) -> None:
+        self._token = access_token
+
+    def headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._token.get_secret_value()}"}
+
+
+class KlaviyoError(Exception):
+    """A non-retryable error response, or a retryable one that kept failing."""
+
+    def __init__(self, status_code: int, errors: list[dict[str, Any]] | None = None) -> None:
+        self.status_code = status_code
+        self.errors = errors or []
+        detail = (
+            "; ".join(e.get("detail") or e.get("title", "") for e in self.errors) or "no detail"
+        )
+        super().__init__(f"Klaviyo API returned {status_code}: {detail}")
+
+
+def _iso(dt: datetime) -> str:
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class KlaviyoClient:
+    def __init__(
+        self,
+        auth: KlaviyoAuth,
+        *,
+        base_url: str = "https://a.klaviyo.com/api",
+        revision: str = "2025-07-15",
+        max_retries: int = 4,
+        timeout: float = 30.0,
+        transport: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._auth = auth
+        self._max_retries = max_retries
+        self._sleep = sleep
+        self._http = httpx.Client(
+            base_url=base_url.rstrip("/") + "/",
+            timeout=timeout,
+            transport=transport,
+            headers={"accept": JSONAPI, "content-type": JSONAPI, "revision": revision},
+        )
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> KlaviyoClient:
+        if settings.klaviyo_api_key is None:
+            raise ValueError("DEMAND_RADAR_KLAVIYO_API_KEY is not set")
+        return cls(
+            ApiKeyAuth(settings.klaviyo_api_key),
+            base_url=settings.klaviyo_base_url,
+            revision=settings.klaviyo_revision,
+            max_retries=settings.klaviyo_max_retries,
+            timeout=settings.klaviyo_timeout_seconds,
+        )
+
+    # ---------- Low-level ----------
+
+    def request(
+        self,
+        method: str,
+        path_or_url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Send a request, retrying rate limits and transient errors with backoff."""
+        url = path_or_url if path_or_url.startswith("http") else path_or_url.lstrip("/")
+        for attempt in range(self._max_retries + 1):
+            response = self._http.request(
+                method, url, params=params, json=json, headers=self._auth.headers()
+            )
+            if response.status_code in RETRYABLE_STATUS and attempt < self._max_retries:
+                self._sleep(self._backoff_seconds(response, attempt))
+                continue
+            if response.is_error:
+                raise KlaviyoError(response.status_code, self._errors(response))
+            if response.status_code == 204 or not response.content:
+                return {}
+            return response.json()
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self.request("GET", path, params=params)
+
+    def post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.request("POST", path, json=payload)
+
+    def patch(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self.request("PATCH", path, json=payload)
+
+    def paginate(self, path: str, params: dict[str, Any] | None = None) -> Iterator[dict[str, Any]]:
+        """Yield every resource across pages by following ``links.next``.
+
+        Stops if a cursor repeats, so a misbehaving response can't loop forever.
+        """
+        page = self.get(path, params)
+        seen: set[str] = set()
+        while True:
+            yield from page.get("data", [])
+            next_url = (page.get("links") or {}).get("next")
+            if not next_url or next_url in seen:
+                return
+            seen.add(next_url)
+            page = self.request("GET", next_url)
+
+    # ---------- Resources ----------
+
+    def list_metrics(self) -> list[dict[str, Any]]:
+        return list(self.paginate("metrics"))
+
+    def metric_ids_by_name(self) -> dict[str, str]:
+        return {m["attributes"]["name"]: m["id"] for m in self.list_metrics()}
+
+    def iter_events(
+        self,
+        metric_id: str,
+        *,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        """Yield events for one metric, oldest first, optionally within a time window."""
+        conditions = [f'equals(metric_id,"{metric_id}")']
+        if since:
+            conditions.append(f"greater-or-equal(datetime,{_iso(since)})")
+        if until:
+            conditions.append(f"less-than(datetime,{_iso(until)})")
+        flt = conditions[0] if len(conditions) == 1 else f"and({','.join(conditions)})"
+        yield from self.paginate("events", {"filter": flt, "sort": "datetime"})
+
+    def create_event(
+        self,
+        metric_name: str,
+        profile: dict[str, Any],
+        properties: dict[str, Any] | None = None,
+        *,
+        time: datetime | None = None,
+        value: float | None = None,
+        unique_id: str | None = None,
+    ) -> None:
+        """Track an event on a profile. ``profile`` holds identifiers such as email or id.
+
+        Pass ``unique_id`` to make retries idempotent: Klaviyo deduplicates on it.
+        """
+        attributes: dict[str, Any] = {
+            "properties": properties or {},
+            "metric": {"data": {"type": "metric", "attributes": {"name": metric_name}}},
+            "profile": {"data": {"type": "profile", "attributes": profile}},
+        }
+        if time is not None:
+            attributes["time"] = _iso(time)
+        if value is not None:
+            attributes["value"] = value
+        if unique_id is not None:
+            attributes["unique_id"] = unique_id
+        self.post("events", {"data": {"type": "event", "attributes": attributes}})
+
+    def iter_catalog_items(self) -> Iterator[dict[str, Any]]:
+        yield from self.paginate("catalog-items")
+
+    # ---------- Helpers ----------
+
+    @staticmethod
+    def _backoff_seconds(response: httpx.Response, attempt: int) -> float:
+        retry_after = response.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(float(retry_after), 0.0)
+            except ValueError:
+                pass
+        return min(2.0**attempt, 30.0)
+
+    @staticmethod
+    def _errors(response: httpx.Response) -> list[dict[str, Any]]:
+        try:
+            body = response.json()
+        except ValueError:
+            return [{"detail": response.text[:200]}]
+        return body.get("errors", []) if isinstance(body, dict) else []
+
+    def close(self) -> None:
+        self._http.close()
+
+    def __enter__(self) -> KlaviyoClient:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
