@@ -1,0 +1,31 @@
+# Mockups
+
+Static HTML mockups of the Demand Radar UI. They use simulated data and make no network calls besides loading fonts, icons, and Chart.js from public CDNs.
+
+## Viewing
+
+The board loads each screen into a frame, which browsers block for `file://` pages, so serve the folder locally:
+
+```bash
+python3 -m http.server 8765 --directory mockups
+```
+
+Then open:
+
+- `http://localhost:8765/board.html`: a Figma-style canvas with every screen as a frame and the main user flow drawn between them. Drag to pan, Ctrl+scroll to zoom, Shift+1 to fit, double-click a frame to open it.
+- `http://localhost:8765/index.html`: a simple list of screens.
+
+| Screen | File |
+|---|---|
+| Board: all screens on one canvas | `board.html` |
+| Overview: products ranked by supply risk | `overview.html` |
+| Product, supply short (calm mode) | `sku-calm.html` |
+| Product, overstocked (boost mode) | `sku-boost.html` |
+| Forecast accuracy (backtest) | `backtest.html` |
+| Actions log | `activity.html` |
+| Purchase order | `purchase-order.html` |
+| Klaviyo connection (OAuth setup) | `connect.html` |
+
+## Style
+
+The look is meant to sit comfortably next to the Klaviyo web app: charcoal text and primary buttons, warm-gray neutrals, Instrument Sans, thin borders, small status tags, and a left sidebar. Design tokens live at the top of `assets/styles.css`. They are approximations from public sources, not an official Klaviyo design system, and Demand Radar keeps its own name and mark.

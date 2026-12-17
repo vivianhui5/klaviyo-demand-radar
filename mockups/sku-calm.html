@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Field jacket, olive · Demand Radar</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="products">
+<div class="app">
+  <aside class="sidebar" data-sidebar></aside>
+  <main class="main"><div class="page">
+
+    <div class="crumbs"><a href="overview.html">Overview</a><i class="ti ti-chevron-right" aria-hidden="true"></i>Outerwear<i class="ti ti-chevron-right" aria-hidden="true"></i>SKU-4471</div>
+    <div class="page-head">
+      <div style="display:flex;gap:14px;align-items:center">
+        <span class="thumb" style="width:52px;height:52px;font-size:26px"><i class="ti ti-shirt" aria-hidden="true"></i></span>
+        <div>
+          <div class="title-row"><h1>Field jacket, olive, M</h1><span class="tag tag-bad"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Supply short</span></div>
+          <p class="desc">$148 · Hanbit Textiles · 60-day lead time · Earliest restock Feb 16</p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button class="btn"><i class="ti ti-external-link" aria-hidden="true"></i>View in Klaviyo catalog</button>
+        <button class="btn btn-primary" data-toast="Draft PO-0192 created for Hanbit Textiles" data-done="PO drafted"><i class="ti ti-file-invoice" aria-hidden="true"></i>Reorder 1,200</button>
+      </div>
+    </div>
+
+    <div class="callout callout-bad" style="margin-bottom:16px">
+      <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+      <div><strong>Demand will outrun stock in 19 days.</strong> <span class="muted">The earliest restock lands Feb 16, about 6 weeks after sellout, so promoting this item now spends money on sales you can't fill. Calm mode is recommended.</span></div>
+    </div>
+
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card metric"><div class="label">Days to stockout</div><div class="value alert-ink">19</div><div class="delta">Sales-only forecast said 41</div></div>
+      <div class="card metric"><div class="label">On hand</div><div class="value">340</div><div class="delta">+1,200 on order after PO</div></div>
+      <div class="card metric"><div class="label">30-day forecast</div><div class="value">780</div><div class="delta"><span class="up">+3.4x</span> vs last 30 days</div></div>
+      <div class="card metric"><div class="label">Demand at risk</div><div class="value">$64,380</div><div class="delta">435 units beyond stock</div></div>
+    </div>
+
+    <div class="grid g-main">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><div><h2>Daily demand</h2><div class="sub">Intent-based forecast vs a forecast that only uses past sales</div></div><span class="sim-note">Simulated data</span></div>
+          <div class="card-body">
+            <div class="legend">
+              <span><span class="sw" style="background:#1d1e20"></span>Actual orders</span>
+              <span><span class="sw-line" style="border-color:#ff4b33"></span>Radar forecast</span>
+              <span><span class="sw-line" style="border-color:#a3a09c;border-top-style:dotted"></span>Sales-only forecast</span>
+            </div>
+            <div class="chart"><canvas id="demand" role="img" aria-label="Line chart: actual orders rise to about 14 per day; the radar forecast projects 26 to 34 per day while the sales-only forecast stays near 13.">Radar forecast projects about 3x higher demand than the sales-only forecast.</canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h2>Why Radar thinks so</h2><div class="sub">Signals from Klaviyo over the last 14 days, deduplicated by profile</div></div></div>
+          <div class="card-body">
+            <p style="margin-bottom:14px">Demand is up 3.4x, led by back-in-stock signups and cart adds from repeat buyers. In Outerwear, signals like these lead orders by about 9 days.</p>
+            <div class="bar-row"><span>Back-in-stock</span><div class="track"><div class="fill" style="width:92%"></div></div><span class="r num">612</span></div>
+            <div class="bar-row"><span>Viewed product</span><div class="track"><div class="fill" style="width:78%"></div></div><span class="r num">4,018</span></div>
+            <div class="bar-row"><span>Added to cart</span><div class="track"><div class="fill" style="width:55%"></div></div><span class="r num">389</span></div>
+            <div class="bar-row"><span>Started checkout</span><div class="track"><div class="fill" style="width:30%"></div></div><span class="r num">142</span></div>
+            <div class="bar-row"><span>Clicked email</span><div class="track"><div class="fill" style="width:34%"></div></div><span class="r num">271</span></div>
+            <div class="divider"></div>
+            <p class="subtle">41 shoppers removed: they bought a substitute during the last stockout. Censored demand during Dec 2–9 rebuilt from waitlist signups.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="align-self:start">
+        <div class="card-head">
+          <div><h2>Shape demand to match supply</h2><div class="sub">Each action runs through Klaviyo</div></div>
+          <span class="tag tag-warn">Calm mode</span>
+        </div>
+        <div class="card-body">
+          <div class="action">
+            <span class="step">1</span>
+            <div><div class="t">Stop promoting this item</div><div class="d">Remove from 2 scheduled campaigns and recommendation blocks.</div><div class="k"><span class="kbadge">Catalog</span><span class="kbadge">Campaigns</span></div></div>
+            <button class="btn btn-sm" data-toast="Removed from 2 campaigns and recommendation feeds" data-done="Paused">Pause</button>
+          </div>
+          <div class="action">
+            <span class="step">2</span>
+            <div><div class="t">Redirect to in-stock alternatives</div><div class="d">2,140 browsers get navy and khaki instead (1,900 units on hand).</div><div class="k"><span class="kbadge">Events</span><span class="kbadge">Flow</span></div></div>
+            <button class="btn btn-sm" data-toast="Substitute flow triggered for 2,140 profiles" data-done="Sent">Redirect</button>
+          </div>
+          <div class="action">
+            <span class="step">3</span>
+            <div><div class="t">Save the last 340 for best customers</div><div class="d">Early access for 186 repeat buyers who showed intent.</div><div class="k"><span class="kbadge">Segment</span><span class="kbadge">Campaign</span></div></div>
+            <button class="btn btn-sm" data-toast="VIP early-access campaign scheduled for 186 profiles" data-done="Scheduled">Schedule</button>
+          </div>
+          <div class="action">
+            <span class="step">4</span>
+            <div><div class="t">Take pre-orders after sellout</div><div class="d">Starts automatically at 0 units. 612 waitlisters, ships Feb 16.</div><div class="k"><span class="kbadge">Back in stock</span><span class="kbadge">Flow</span></div></div>
+            <button class="btn btn-sm" data-toast="Pre-order flow armed. It starts when stock hits 0" data-done="Armed">Arm</button>
+          </div>
+          <div class="divider"></div>
+          <dl class="kv">
+            <dt>Expected demand cut before restock</dt><dd>-38%</dd>
+            <dt>Sales kept via substitutes and pre-orders</dt><dd>$41,700</dd>
+            <dt>Promo spend avoided</dt><dd>$3,200</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+  </div></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/shell.js"></script>
+<script>
+  (function () {
+    const labels = DR.days(61, -30), actual = [], radar = [], sales = [];
+    for (let i = -30; i <= 30; i++) {
+      if (i <= 0) {
+        const v = 8 + Math.max(0, i + 12) * 0.5 + Math.sin(i * 1.3) * 1.5;
+        actual.push(+v.toFixed(1)); radar.push(i === 0 ? +v.toFixed(1) : null); sales.push(i === 0 ? +v.toFixed(1) : null);
+      } else {
+        actual.push(null);
+        radar.push(+(14 + Math.min(i, 12) * 1.6 + Math.sin(i) * 1.2).toFixed(1));
+        sales.push(+(13 + Math.sin(i * 0.7) * 0.6).toFixed(1));
+      }
+    }
+    new Chart(document.getElementById("demand"), {
+      type: "line",
+      data: { labels, datasets: [
+        { label: "Actual", data: actual, borderColor: DR.ink, backgroundColor: "rgba(29,30,32,.06)", fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: "Radar forecast", data: radar, borderColor: DR.orange, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: "Sales-only forecast", data: sales, borderColor: DR.gray, borderDash: [2, 3], borderWidth: 2, pointRadius: 0, tension: 0.3 },
+      ] },
+      options: DR.baseOptions("Units per day"),
+    });
+  })();
+</script>
+</body>
+</html>
