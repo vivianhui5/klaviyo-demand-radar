@@ -130,3 +130,24 @@ def test_impact_needs_known_demand(demo_data):
     live_like = replace(demo_data, source="klaviyo", true_demand=None)
     api = TestClient(create_app(StoreService(live_like, AuditLog())))
     assert api.get("/api/impact").status_code == 422
+
+
+def test_slow_replay_does_not_block_other_results(demo_data):
+    import threading
+    import time
+
+    svc = StoreService(demo_data, AuditLog())
+    started = threading.Event()
+
+    def slow_impact():
+        with svc._impact_lock:
+            started.set()
+            time.sleep(1.0)
+
+    worker = threading.Thread(target=slow_impact)
+    worker.start()
+    started.wait()
+    t0 = time.monotonic()
+    _ = svc.analysis
+    assert time.monotonic() - t0 < 1.0
+    worker.join()
