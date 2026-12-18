@@ -252,12 +252,13 @@ export const STEPS: TourStep[] = [
     target: ["first-action", "action-tabs"],
     place: "below",
     where: "Klaviyo actions",
-    title: "Preview, then run",
+    title: "One product, its actions stacked",
     body: () => (
       <p>
-        Each suggestion says what it changes in Klaviyo and the sales it should keep. Preview shows
-        it without touching Klaviyo. Run creates the list, catalog fields and email flow in your
-        account, with the flow as a <b>draft</b> until you set it live.
+        Each product shows its stock situation once, with its Klaviyo actions underneath and the
+        sales they should keep. Open an action to see each step. Preview shows it without touching
+        Klaviyo; Run creates the list, catalog fields and email flow, with the flow as a{" "}
+        <b>draft</b> until you set it live.
       </p>
     ),
   },

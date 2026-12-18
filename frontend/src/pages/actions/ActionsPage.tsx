@@ -7,7 +7,7 @@ import {
   useSkipActions,
 } from "../../api/hooks";
 import type { Action, ActivityEntry, ProductRow } from "../../api/types";
-import { ActionCard } from "../../components/actions/ActionCard";
+import { ProductActions } from "../../components/actions/ProductActions";
 import { DoneList, LogEmpty, SkippedList } from "../../components/actions/ActionLog";
 import { LiveRunNote } from "../../components/actions/LiveRunNote";
 import { RunResultDrawer } from "../../components/actions/RunResultDrawer";
@@ -17,7 +17,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
 import { Tabs } from "../../components/ui/Tabs";
-import { GOALS, type GoalId, byState } from "../../lib/actionState";
+import { GOALS, type GoalId, byState, groupByProduct } from "../../lib/actionState";
 import { formatCurrency } from "../../lib/format";
 import "../../components/actions/ActionCard.css";
 
@@ -82,16 +82,16 @@ function GoalTab({
           </EmptyState>
         </Card>
       ) : (
-        actions.map((action, i) => (
-          <ActionCard
-            key={action.key}
-            tour={i === 0 ? "first-action" : undefined}
-            action={action}
-            product={products.get(action.sku)}
+        groupByProduct(actions).map((group, i) => (
+          <ProductActions
+            key={group.sku}
+            group={group}
+            product={products.get(group.sku)}
             liveEnabled={liveEnabled}
             busy={busy}
             onRun={onRun}
             onSkip={onSkip}
+            tour={i === 0 ? "first-action" : undefined}
           />
         ))
       )}

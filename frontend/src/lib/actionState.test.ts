@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action } from "../api/types";
-import { GOALS, actionState, byState } from "./actionState";
+import { GOALS, actionState, byState, groupByProduct } from "./actionState";
 
 const base = {
   key: "k",
@@ -45,5 +45,20 @@ describe("GOALS", () => {
   it("gives each Klaviyo planning mode one tab and leaves purchase orders out", () => {
     expect(GOALS.map((g) => g.mode)).toEqual(["calm", "boost", "recover"]);
     expect(GOALS.map((g) => g.label)).toEqual(["Slow down", "Sell more", "Win back"]);
+  });
+});
+
+describe("groupByProduct", () => {
+  it("stacks actions by product, biggest product and biggest action first", () => {
+    const groups = groupByProduct([
+      { ...base, key: "a1", sku: "A", expected_revenue: 10 },
+      { ...base, key: "b1", sku: "B", expected_revenue: 30 },
+      { ...base, key: "a2", sku: "A", expected_revenue: 25 },
+    ]);
+    expect(groups.map((g) => [g.sku, g.expectedRevenue])).toEqual([
+      ["A", 35],
+      ["B", 30],
+    ]);
+    expect(groups[0]?.actions.map((a) => a.key)).toEqual(["a2", "a1"]);
   });
 });
