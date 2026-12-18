@@ -39,6 +39,7 @@ from demand_radar.api.store import LiveRunsUnavailable, StoreService
 from demand_radar.config import Settings, get_settings
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
 from demand_radar.decisions import ActionKind
+from demand_radar.forecast.backtest import HORIZON_DAYS, MIN_HISTORY_DAYS, WARMUP_DAYS
 from demand_radar.oauth import Connection, OAuthApp, OAuthClient, OAuthError, TokenStore
 
 HISTORY_DAYS = 120
@@ -249,7 +250,12 @@ def create_app(
     def backtest(svc: Service) -> BacktestOut:
         bt = svc.backtest
         if bt.errors.empty:
-            raise HTTPException(422, "not enough history to backtest")
+            have = svc.data.panel["date"].nunique()
+            raise HTTPException(
+                422,
+                f"The backtest needs {MIN_HISTORY_DAYS} days of history "
+                f"({WARMUP_DAYS} to learn from, {HORIZON_DAYS} to score); this store has {have}.",
+            )
 
         def scores(frame: pd.DataFrame, group: str) -> Score:
             return Score(

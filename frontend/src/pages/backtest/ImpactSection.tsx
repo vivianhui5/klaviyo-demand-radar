@@ -87,7 +87,11 @@ export function ImpactSection() {
       <h2 id="impact-title" className="section-title">
         What better decisions are worth
       </h2>
-      <QueryState query={impact} loadingLabel="Replaying the store under each policy">
+      <QueryState
+        query={impact}
+        loadingLabel="Replaying the store under each policy"
+        unavailableTitle="Demo store only"
+      >
         {(data) => <ImpactContent data={data} />}
       </QueryState>
     </section>
