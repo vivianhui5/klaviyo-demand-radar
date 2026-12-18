@@ -17,10 +17,31 @@ export function byState(actions: Action[]): Record<ActionState, Action[]> {
   return out;
 }
 
-/** What a product's situation is called on the action filters, by planning mode. */
-export const SITUATION: Record<Mode, { label: string; icon: string }> = {
-  calm: { label: "Running low", icon: "alert-triangle" },
-  recover: { label: "Sold out", icon: "circle-x" },
-  boost: { label: "Too much stock", icon: "stack-2" },
-  supply: { label: "Restock", icon: "truck" },
-};
+/**
+ * The Klaviyo actions page groups suggestions by what they do to demand, one group
+ * per planning mode that acts through Klaviyo (purchase orders have their own page).
+ */
+export const GOALS = [
+  {
+    id: "slow",
+    mode: "calm",
+    label: "Slow down",
+    blurb:
+      "Products that will sell out before new stock arrives. Steer shoppers to alternatives and save what's left for your best customers.",
+  },
+  {
+    id: "sell",
+    mode: "boost",
+    label: "Sell more",
+    blurb:
+      "Products with more stock than demand. Feature them to shoppers who already looked, instead of a sitewide sale.",
+  },
+  {
+    id: "win",
+    mode: "recover",
+    label: "Win back",
+    blurb: "Products that are sold out. Let the shoppers waiting for them pre-order now.",
+  },
+] as const satisfies readonly { id: string; mode: Mode; label: string; blurb: string }[];
+
+export type GoalId = (typeof GOALS)[number]["id"];
