@@ -143,7 +143,13 @@ def events_from_klaviyo(
     return frame, report
 
 
-CATALOG_DEFAULTS = {"category": "Uncategorized", "lead_time_days": 30, "unit_cost": 0.0}
+UNASSIGNED_SUPPLIER = "No supplier set"
+CATALOG_DEFAULTS = {
+    "category": "Uncategorized",
+    "supplier": UNASSIGNED_SUPPLIER,
+    "lead_time_days": 30,
+    "unit_cost": 0.0,
+}
 
 
 def catalog_from_klaviyo(
@@ -152,7 +158,7 @@ def catalog_from_klaviyo(
     """Read the catalog and today's stock from Klaviyo.
 
     Returns a catalog table (``sku``, ``name``, ``price``, ``category``,
-    ``lead_time_days``, ``unit_cost``) and an inventory table with one
+    ``supplier``, ``lead_time_days``, ``unit_cost``) and an inventory table with one
     ``on_hand`` row per product at ``as_of``. Supply terms come from item
     ``custom_metadata`` when present. Klaviyo only holds current inventory, so
     past stockouts can't be reconstructed from it.

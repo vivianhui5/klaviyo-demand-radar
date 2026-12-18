@@ -245,6 +245,7 @@ class BacktestOut(BaseModel):
 class PurchaseOrderLine(BaseModel):
     sku: str
     name: str
+    category: str = ""
     image_url: str | None = None
     quantity: int
     unit_cost: float

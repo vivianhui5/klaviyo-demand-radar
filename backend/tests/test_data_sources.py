@@ -127,7 +127,11 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
                     "title": "Margaux Blazer in Onyx",
                     "image_full_url": "https://shop.example/blazer.png",
                     "price": 180,
-                    "custom_metadata": {"category": "Blazers", "lead_time_days": 60},
+                    "custom_metadata": {
+                        "category": "Blazers",
+                        "supplier": "Atelier Ruiz Tailoring",
+                        "lead_time_days": 60,
+                    },
                 },
             }
             yield {"id": "$custom:::$default:::SKU-2", "attributes": {"title": "Mug"}}
@@ -141,6 +145,8 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
     assert rows.loc["SKU-1", "lead_time_days"] == 60
     assert rows.loc["SKU-1", "unit_cost"] == 0.0  # default when the merchant hasn't set it
     assert rows.loc["SKU-2", "category"] == "Uncategorized"
+    assert rows.loc["SKU-1", "supplier"] == "Atelier Ruiz Tailoring"
+    assert rows.loc["SKU-2", "supplier"] == "No supplier set"
     assert rows.loc["SKU-1", "image_url"] == "https://shop.example/blazer.png"
     assert pd.isna(rows.loc["SKU-2", "image_url"])
     assert inventory.to_dict("records") == [

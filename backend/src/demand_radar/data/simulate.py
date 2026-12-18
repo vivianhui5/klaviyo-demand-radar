@@ -46,6 +46,29 @@ CATEGORIES = {
     "Tops": {"lead": 30, "icon": "shirt"},
     "Shoes & accessories": {"lead": 21, "icon": "shoe"},
 }
+# Who makes each piece, by illustration shape. Suppliers cross categories (the
+# silk house makes tops and satin skirts), and each one's lead time matches the
+# categories it supplies, so the simulated history is unchanged.
+SUPPLIER_BY_SHAPE = {
+    **dict.fromkeys(
+        ("blazer", "double_blazer", "longline_blazer", "tweed_jacket"), "Atelier Ruiz Tailoring"
+    ),
+    "trench": "Harlow & Finch Outerwear",
+    **dict.fromkeys(("wrap_dress", "slip_dress", "puff_dress", "flare_dress"), "Maison Lune"),
+    **dict.fromkeys(
+        ("sheath_dress", "shirt_dress", "knit_dress", "pleated_dress"), "Studio Ferrante"
+    ),
+    **dict.fromkeys(
+        ("wide_leg", "cigarette", "pleated_trousers", "culottes", "pencil_skirt", "button_down"),
+        "Northbound Garment Co.",
+    ),
+    **dict.fromkeys(
+        ("midi_skirt", "pleated_skirt", "shell", "bow_blouse", "camisole"), "Seta Silk House"
+    ),
+    **dict.fromkeys(("cardigan", "mock_neck"), "Fil d'Or Knitwear"),
+    **dict.fromkeys(("flats", "bow_pump", "pump", "loafer", "ankle_boot"), "Calzature Bellini"),
+    **dict.fromkeys(("tote", "earrings", "marble_scarf"), "Opaline Accessories"),
+}
 FADING_EVERY = 6  # every sixth product is a seasonal item with falling demand
 
 
@@ -166,6 +189,7 @@ def simulate_store(
                 "sku": sku,
                 "name": product.name,
                 "category": cat,
+                "supplier": SUPPLIER_BY_SHAPE[product.shape],
                 "price": price,
                 "unit_cost": round(price * rng.uniform(0.25, 0.4), 2),
                 "lead_time_days": spec["lead"],

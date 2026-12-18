@@ -122,9 +122,12 @@ def test_overview_names_the_store(api):
     assert api.get("/api/overview").json()["store_name"] == "Monday's Best"
 
 
-def test_purchase_orders_group_reorders_by_supplier(api):
+def test_purchase_orders_group_reorders_by_supplier(api, demo_data):
     orders = api.get("/api/purchase-orders").json()
     assert orders
+    supplier = dict(zip(demo_data.catalog["sku"], demo_data.catalog["supplier"], strict=True))
+    for po in orders:
+        assert {supplier[line["sku"]] for line in po["lines"]} == {po["supplier"]}
     for po in orders:
         assert po["total"] == pytest.approx(sum(line["total"] for line in po["lines"]), abs=0.05)
         assert all(line["quantity"] > 0 for line in po["lines"])
