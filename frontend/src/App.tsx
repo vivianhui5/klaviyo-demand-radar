@@ -26,8 +26,8 @@ const queryClient = new QueryClient({
 const ProductPage = lazy(() =>
   import("./pages/product/ProductPage").then((m) => ({ default: m.ProductPage })),
 );
-const BacktestPage = lazy(() =>
-  import("./pages/backtest/BacktestPage").then((m) => ({ default: m.BacktestPage })),
+const ForecastingPage = lazy(() =>
+  import("./pages/forecasting/ForecastingPage").then((m) => ({ default: m.ForecastingPage })),
 );
 
 const router = createBrowserRouter([
@@ -37,7 +37,9 @@ const router = createBrowserRouter([
       { index: true, element: <OverviewPage /> },
       { path: "products/:sku", element: <ProductPage /> },
       { path: "actions", element: <ActionsPage /> },
-      { path: "backtest", element: <BacktestPage /> },
+      { path: "forecasting", element: <ForecastingPage /> },
+      // Accuracy and impact became the Forecasting page.
+      { path: "backtest", element: <Navigate to="/forecasting" replace /> },
       { path: "purchase-orders", element: <PurchaseOrdersPage /> },
       { path: "purchase-orders/:supplier", element: <PurchaseOrderPage /> },
       // The actions log merged into Actions; keep old links working.
