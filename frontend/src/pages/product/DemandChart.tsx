@@ -28,7 +28,7 @@ function summary(series: DemandSeries): string {
   const baseline = meanOf(series.baseline.slice(future), SUMMARY_DAYS);
   return (
     `Orders averaged ${formatNumber(past)} a day over the last ${SUMMARY_DAYS} days. ` +
-    `Radar forecasts ${formatNumber(radar)} a day for the next ${SUMMARY_DAYS} days; ` +
+    `k:inventory forecasts ${formatNumber(radar)} a day for the next ${SUMMARY_DAYS} days; ` +
     `a sales-only forecast expects ${formatNumber(baseline)}.`
   );
 }
@@ -59,7 +59,7 @@ export function DemandChart({ product, history, forecast }: DemandChartProps) {
         tension: 0.3,
       },
       {
-        label: "Radar forecast",
+        label: "k:inventory forecast",
         data: series.radar,
         borderColor: palette.radar,
         borderDash: [6, 4],
@@ -87,7 +87,7 @@ export function DemandChart({ product, history, forecast }: DemandChartProps) {
 
   const legend: LegendItem[] = [
     { label: "Actual orders", color: palette.ink, kind: "box" },
-    { label: "Radar forecast", color: palette.radar, kind: "dashed" },
+    { label: "k:inventory forecast", color: palette.radar, kind: "dashed" },
     { label: "Sales-only forecast", color: palette.baseline, kind: "dotted" },
   ];
   if (marks.bands?.length) {

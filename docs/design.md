@@ -1,6 +1,6 @@
 # Design notes
 
-How Demand Radar is built, and the tradeoffs behind each choice.
+How k:inventory is built, and the tradeoffs behind each choice.
 
 ## Data model: one daily panel
 
@@ -37,7 +37,7 @@ Rolling-origin backtest: fit on data up to each origin, forecast 30 days, score 
 
 On two simulated stores (24 products including four end-of-season items with fading demand, 240 days, 30-day horizon, origins every 15 days):
 
-| Store | Radar error | Sales-only error | Improvement |
+| Store | k:inventory error | Sales-only error | Improvement |
 |---|---|---|---|
 | seed 7 | 23.5% | 29.8% | 21% |
 | seed 11 | 25.7% | 31.3% | 18% |
@@ -62,8 +62,8 @@ The forecast horizon for decisions is the longest lead time plus the review peri
 The backtest scores forecasts. The replay scores *decisions*. It runs the same simulated store three times, with identical shopper demand (the same random draws), intent signals and supplier lead times. Only the purchasing policy changes:
 
 - **naive**: the sales-based reorder rule the simulated store uses (reorder below 28-day average sales × lead time).
-- **baseline**: Radar's inventory decisions fed the sales-only forecast.
-- **radar**: Radar's inventory decisions fed the intent forecast.
+- **baseline**: k:inventory's inventory decisions fed the sales-only forecast.
+- **k:inventory**: k:inventory's inventory decisions fed the intent forecast.
 
 Every policy runs the naive rule for the first 90 days, so the models have history. The next 150 days are scored. Back-in-stock signups are drawn by inverting a shared uniform, so equal unmet demand produces equal signups under every policy.
 
@@ -71,17 +71,17 @@ Every policy runs the naive rule for the first 90 days, so the models have histo
 |---|---|---|---|---|---|
 | seed 7 | naive | $48.4k | 228 | $81.8k | 92.9% |
 | | baseline | $22.5k | 116 | $74.3k | 97.0% |
-| | radar | **$21.4k** | **114** | **$73.0k** | **97.1%** |
+| | k:inventory | **$21.4k** | **114** | **$73.0k** | **97.1%** |
 | seed 11 | naive | $55.2k | 225 | $90.2k | 92.2% |
 | | baseline | $40.8k | 117 | **$84.2k** | 95.2% |
-| | radar | **$28.3k** | **103** | $84.6k | **96.1%** |
+| | k:inventory | **$28.3k** | **103** | $84.6k | **96.1%** |
 
 Two separate effects show up:
 
 1. **Decision logic** (naive → baseline): planning around lead time plus a review period, counting open orders and sizing safety stock for forecast error cuts lost revenue by 26–54% *and* carries less stock.
-2. **Klaviyo intent signals** (baseline → radar): with identical decision logic, the intent forecast loses less revenue on both stores while carrying about the same stock (within 2%). The gain is 5% on seed 7 and 31% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
+2. **Klaviyo intent signals** (baseline → k:inventory): with identical decision logic, the intent forecast loses less revenue on both stores while carrying about the same stock (within 2%). The gain is 5% on seed 7 and 31% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
 
-Sweeping the service level (z from 0.5 to 2.33) traces each policy's tradeoff between lost revenue and stock. Radar's curve sits at or below the baseline's at every point, so the advantage isn't an artifact of carrying more stock.
+Sweeping the service level (z from 0.5 to 2.33) traces each policy's tradeoff between lost revenue and stock. k:inventory's curve sits at or below the baseline's at every point, so the advantage isn't an artifact of carrying more stock.
 
 ## Demand-shaping plans
 
@@ -102,14 +102,14 @@ Planning is separated from execution. The planner returns `PlannedAction`s (kind
 
 Every action becomes writes to two documented, stable Klaviyo resources:
 
-- **Catalog `custom_metadata`** carries the product's Radar state: `radar_promote`, `radar_substitutes` (comma-separated SKUs, since Klaviyo only accepts strings, numbers and booleans here), `radar_preorder_cap`, `radar_early_access`. Dry runs apply the same rule, so they fail where a live run would. Email templates and product feeds read these through Klaviyo's catalog lookup. A paused product drops out of promotional blocks, and a short product's email shows its substitutes.
-- **A list per action** (for example `Radar | SKU-1001 | Substitutes | 2026-12-01`) holds its audience: recent viewers who didn't buy, the back-in-stock waitlist, or top customers. A flow triggered by joining the list sends the message.
+- **Catalog `custom_metadata`** carries the product's k:inventory state: `radar_promote`, `radar_substitutes` (comma-separated SKUs, since Klaviyo only accepts strings, numbers and booleans here), `radar_preorder_cap`, `radar_early_access`. Dry runs apply the same rule, so they fail where a live run would. Email templates and product feeds read these through Klaviyo's catalog lookup. A paused product drops out of promotional blocks, and a short product's email shows its substitutes.
+- **A list per action** (for example `k:inventory | SKU-1001 | Substitutes | 2026-12-01`) holds its audience: recent viewers who didn't buy, the back-in-stock waitlist, or top customers. A flow triggered by joining the list sends the message.
 
-The merchant designs the messages in Klaviyo's editor and Radar decides who gets which one and when. That split is deliberate. Brand voice and creative stay with the merchant, and the integration relies only on endpoints whose request shapes are documented. Creating campaigns directly via the Campaigns API was considered. Its message schema has changed across API revisions, and a list plus a flow covers the same need, so campaign drafts are deferred until they can be verified against a live account.
+The merchant designs the messages in Klaviyo's editor and k:inventory decides who gets which one and when. That split is deliberate. Brand voice and creative stay with the merchant, and the integration relies only on endpoints whose request shapes are documented. Creating campaigns directly via the Campaigns API was considered. Its message schema has changed across API revisions, and a list plus a flow covers the same need, so campaign drafts are deferred until they can be verified against a live account.
 
 **Idempotency at two levels.** Each planned action has a stable key (kind, product, date). A SQLite audit log records every run, and a partial unique index allows only one successful live run per key, so re-running a plan is a no-op. Within an action, lists are looked up by name before being created, so a retry after a partial failure doesn't make a duplicate list. Adding a profile that's already on a list is harmless.
 
-**Metadata is merged, not overwritten.** Klaviyo doesn't document whether a catalog PATCH merges or replaces `custom_metadata`. Radar reads the item, merges in only its `radar_*` keys and writes the result back, so fields set by the merchant or other apps survive. This is a read-modify-write, not atomic. That's acceptable because Radar is the only writer of its own keys and runs as one process.
+**Metadata is merged, not overwritten.** Klaviyo doesn't document whether a catalog PATCH merges or replaces `custom_metadata`. k:inventory reads the item, merges in only its `radar_*` keys and writes the result back, so fields set by the merchant or other apps survive. This is a read-modify-write, not atomic. That's acceptable because k:inventory is the only writer of its own keys and runs as one process.
 
 **Dry runs use the same code path.** A recording writer stands in for the Klaviyo client, so a preview shows exactly the writes a live run would make. Dry runs are logged but never block a later live run.
 
@@ -140,7 +140,7 @@ FastAPI with typed response models, which double as the contract the frontend is
 Merchants connect through Klaviyo's OAuth flow. A private key remains available for local development.
 
 - **Authorization code with PKCE (S256)**, which Klaviyo requires for every client. Each authorization gets a fresh verifier and a random `state`. The verifier is stored encrypted under that state, can be used once, and expires after 10 minutes. A forged or replayed callback finds no state and is rejected.
-- **Least-privilege scopes**: accounts, catalogs, events (read), lists, metrics (read), profiles. Nothing for campaigns, flows or coupons, because Radar doesn't write them.
+- **Least-privilege scopes**: accounts, catalogs, events (read), lists, metrics (read), profiles. Nothing for campaigns, flows or coupons, because k:inventory doesn't write them.
 - **Tokens are encrypted at rest** with Fernet (authenticated encryption). The key lives only in the environment, so a copied database file is useless on its own, and a key change reads as "not connected" rather than a crash.
 - **Refresh lives in the auth object.** The Klaviyo client asks its auth for headers on every request, so a `RefreshingTokenAuth` renews the access token two minutes before expiry and persists it. No caller has to think about expiry. Klaviyo doesn't document whether refresh tokens rotate, so a new one is kept if sent, otherwise the current one is reused. An `invalid_grant` on refresh means the merchant uninstalled the app, and the stored connection is cleared.
 - **Disconnect revokes at Klaviyo** (which uninstalls the app) before forgetting the tokens locally.

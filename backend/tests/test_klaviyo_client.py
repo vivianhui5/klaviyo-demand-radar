@@ -193,7 +193,7 @@ def test_ensure_list_reuses_a_list_with_the_same_name(client):
         return_value=httpx.Response(200, json={"data": [{"id": "L1"}], "links": {}})
     )
     create = respx.post(f"{BASE}/lists")
-    assert client.ensure_list('Radar | "SKU-1"') == "L1"
+    assert client.ensure_list('k:inventory | "SKU-1"') == "L1"
     assert not create.called
 
 
@@ -203,9 +203,9 @@ def test_ensure_list_creates_when_missing(client):
     create = respx.post(f"{BASE}/lists").mock(
         return_value=httpx.Response(201, json={"data": {"id": "L2"}})
     )
-    assert client.ensure_list("Radar | SKU-1") == "L2"
+    assert client.ensure_list("k:inventory | SKU-1") == "L2"
     assert json.loads(create.calls.last.request.content)["data"]["attributes"] == {
-        "name": "Radar | SKU-1"
+        "name": "k:inventory | SKU-1"
     }
 
 

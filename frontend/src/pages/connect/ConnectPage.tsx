@@ -16,8 +16,8 @@ const STEPS = ["Connect Klaviyo", "Import history", "Set lead times", "Turn on f
 
 // Mirrors backend/src/demand_radar/oauth/flow.py SCOPES: least privilege, nothing unused.
 const SCOPES = [
-  { icon: "package", name: "Catalogs", use: "Read items and stock; write Radar fields to items", access: "read, write" },
-  { icon: "activity", name: "Events and metrics", use: "Read the intent signals Radar forecasts from", access: "read" },
+  { icon: "package", name: "Catalogs", use: "Read items and stock; write k:inventory fields to items", access: "read, write" },
+  { icon: "activity", name: "Events and metrics", use: "Read the intent signals k:inventory forecasts from", access: "read" },
   { icon: "users-group", name: "Lists and profiles", use: "Put each action's audience in a list for your flows", access: "read, write" },
   { icon: "building-store", name: "Account", use: "Show which account is connected", access: "read" },
 ];
@@ -61,7 +61,7 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
   const demo = health.data_source === "demo" && !connection?.connected;
   const liveEnabled = useLiveEnabled();
   const footnote = connection?.connected
-    ? "Disconnecting revokes Demand Radar's access in Klaviyo."
+    ? "Disconnecting revokes k:inventory's access in Klaviyo."
     : connection?.oauth_configured
       ? "You'll approve the permissions on Klaviyo's own consent screen."
       : "Set the OAuth client id, secret and token key in backend/.env to enable sign-in.";
@@ -124,7 +124,7 @@ export function ConnectPage() {
     <>
       <PageHeader
         title="Klaviyo connection"
-        description="Demand Radar connects with OAuth. It reads your catalog and events, and only writes catalog fields and lists for the actions you approve."
+        description="k:inventory connects with OAuth. It reads your catalog and events, and only writes catalog fields and lists for the actions you approve."
       />
       <ol className="stepper" aria-label="How connecting works">
         {STEPS.map((step, i) => (
@@ -143,7 +143,7 @@ export function ConnectPage() {
               <>
                 {params.get("connected") && (
                   <Callout tone="ok" icon="circle-check" title="Klaviyo connected.">
-                    Radar is now reading your account. The first analysis can take a minute.
+                    k:inventory is now reading your account. The first analysis can take a minute.
                   </Callout>
                 )}
                 {error && (
@@ -157,7 +157,7 @@ export function ConnectPage() {
           </QueryState>
         </div>
         <Card className="align-start">
-          <CardHead title="Permissions" sub="OAuth scopes Demand Radar will ask for" />
+          <CardHead title="Permissions" sub="OAuth scopes k:inventory will ask for" />
           <CardBody>
             <ul className="scopes">
               {SCOPES.map((scope) => (

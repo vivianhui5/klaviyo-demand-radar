@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forecast accuracy · Demand Radar</title>
+  <title>Forecast accuracy · k:inventory</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body data-page="backtest">
@@ -23,7 +23,7 @@
     </div>
 
     <div class="grid g-4" style="margin-bottom:16px">
-      <div class="card metric"><div class="label">Forecast error, Radar</div><div class="value">14.2%</div><div class="delta">Weighted MAPE, 30-day horizon</div></div>
+      <div class="card metric"><div class="label">Forecast error, k:inventory</div><div class="value">14.2%</div><div class="delta">Weighted MAPE, 30-day horizon</div></div>
       <div class="card metric"><div class="label">Forecast error, sales-only</div><div class="value">22.9%</div><div class="delta">Seasonal moving average</div></div>
       <div class="card metric"><div class="label">Spike detected earlier by</div><div class="value">8.6 days</div><div class="delta">Median across 41 demand spikes</div></div>
       <div class="card metric"><div class="label">Stockouts it would have prevented</div><div class="value">27 of 34</div><div class="delta">Given each product's lead time</div></div>
@@ -35,7 +35,7 @@
         <div class="card-body">
           <div class="legend">
             <span><span class="sw" style="background:#1d1e20"></span>Actual orders</span>
-            <span><span class="sw-line" style="border-color:#155fea"></span>Radar forecast</span>
+            <span><span class="sw-line" style="border-color:#155fea"></span>k:inventory forecast</span>
             <span><span class="sw-line" style="border-color:#a3a09c;border-top-style:dotted"></span>Sales-only forecast</span>
           </div>
           <div class="chart"><canvas id="replay" role="img" aria-label="Line chart: actual orders spike around day 12; the radar forecast starts rising around day 3, while the sales-only forecast only reacts after day 14.">The radar forecast anticipates the spike about 9 days before the sales-only forecast reacts.</canvas></div>
@@ -53,7 +53,7 @@
     <div class="card" style="overflow:hidden">
       <div class="card-head"><div><h2>Accuracy by category</h2><div class="sub">Rolling backtest, 8 windows of 30 days</div></div></div>
       <table class="table">
-        <thead><tr><th>Category</th><th class="r">Products</th><th class="r">Radar error</th><th class="r">Sales-only error</th><th class="r">Improvement</th><th>Strongest signal</th></tr></thead>
+        <thead><tr><th>Category</th><th class="r">Products</th><th class="r">k:inventory error</th><th class="r">Sales-only error</th><th class="r">Improvement</th><th>Strongest signal</th></tr></thead>
         <tbody>
           <tr><td>Matcha</td><td class="r">38</td><td class="r">12.1%</td><td class="r">24.8%</td><td class="r up">-51%</td><td class="muted">Back-in-stock</td></tr>
           <tr><td>Single origin</td><td class="r">52</td><td class="r">13.7%</td><td class="r">21.3%</td><td class="r up">-36%</td><td class="muted">Added to cart</td></tr>
@@ -66,7 +66,7 @@
 
     <div class="callout" style="margin-top:16px">
       <i class="ti ti-flask" aria-hidden="true"></i>
-      <div><strong>Method.</strong> <span class="muted">For each product, Radar learns how much each Klaviyo signal converts to orders and how many days later, rebuilds demand hidden by stockouts from waitlist signups, and falls back to the sales-only baseline when signals are weak. Windows are scored out of sample.</span></div>
+      <div><strong>Method.</strong> <span class="muted">For each product, k:inventory learns how much each Klaviyo signal converts to orders and how many days later, rebuilds demand hidden by stockouts from waitlist signups, and falls back to the sales-only baseline when signals are weak. Windows are scored out of sample.</span></div>
     </div>
 
   </div></main>

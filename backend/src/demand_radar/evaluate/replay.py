@@ -9,8 +9,8 @@ come from the policy alone.
 Policies:
 
 * ``naive``: the sales-based reorder rule the simulator's store uses.
-* ``baseline``: Radar's inventory decisions fed the sales-only forecast.
-* ``radar``: Radar's inventory decisions fed the intent forecast.
+* ``baseline``: k:inventory's inventory decisions fed the sales-only forecast.
+* ``radar``: k:inventory's inventory decisions fed the intent forecast.
 
 ``baseline`` against ``radar`` isolates the value of Klaviyo intent signals,
 because everything else about the decision logic is identical.

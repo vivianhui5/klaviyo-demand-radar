@@ -7,7 +7,7 @@ import { formatChange, formatCurrency, formatNumber, formatShortDate } from "../
 import { statusMeta } from "../../lib/labels";
 import "../../components/ui/Table.css";
 
-/** Radar this far above or below the sales trend gets colored. */
+/** k:inventory this far above or below the sales trend gets colored. */
 const NOTABLE_CHANGE = 0.1;
 
 function DemandChange({ ratio }: { ratio: number }) {

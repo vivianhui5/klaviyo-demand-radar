@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Actions log · Demand Radar</title>
+  <title>Actions log · k:inventory</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body data-page="actions">
@@ -14,7 +14,7 @@
     <div class="page-head">
       <div>
         <div class="title-row"><h1>Actions log</h1></div>
-        <p class="desc">Everything Demand Radar has done in your Klaviyo account, and what it changed.</p>
+        <p class="desc">Everything k:inventory has done in your Klaviyo account, and what it changed.</p>
       </div>
       <div class="head-actions">
         <button class="btn"><i class="ti ti-download" aria-hidden="true"></i>Export CSV</button>
@@ -42,13 +42,13 @@
           <tr>
             <td><div style="font-weight:500">Pre-order flow armed</div><div class="subtle">Starts at 0 units</div></td>
             <td>Ceremonial matcha, 30 g</td><td><span class="tag tag-warn">Calm</span></td>
-            <td><span class="kbadge">Flow</span> Pre-order · Radar</td><td class="r">612</td>
+            <td><span class="kbadge">Flow</span> Pre-order · k:inventory</td><td class="r">612</td>
             <td><span class="tag tag-idle"><i class="ti ti-clock" aria-hidden="true"></i>Waiting</span></td><td class="r muted">-</td><td class="muted">Today, 10:42</td>
           </tr>
           <tr>
             <td><div style="font-weight:500">Redirect to alternatives</div><div class="subtle">Navy, khaki</div></td>
             <td>Ceremonial matcha, 30 g</td><td><span class="tag tag-warn">Calm</span></td>
-            <td><span class="kbadge">Event</span> Radar Substitute Suggested</td><td class="r">2,140</td>
+            <td><span class="kbadge">Event</span> k:inventory Substitute Suggested</td><td class="r">2,140</td>
             <td><span class="tag tag-ok"><i class="ti ti-player-play" aria-hidden="true"></i>Live</span></td><td class="r">$12,580</td><td class="muted">Today, 10:41</td>
           </tr>
           <tr>
@@ -81,13 +81,13 @@
 
     <div class="grid g-2" style="margin-top:16px">
       <div class="card">
-        <div class="card-head"><div><h2>Flows Demand Radar triggers</h2><div class="sub">Built once in Klaviyo; triggered by Radar's custom events</div></div></div>
+        <div class="card-head"><div><h2>Flows k:inventory triggers</h2><div class="sub">Built once in Klaviyo; triggered by k:inventory's custom events</div></div></div>
         <table class="table">
           <thead><tr><th>Flow</th><th>Trigger metric</th><th>Status</th></tr></thead>
           <tbody>
-            <tr><td>Radar · Suggest a substitute</td><td><span class="kbadge">Radar Substitute Suggested</span></td><td><span class="tag tag-ok">Live</span></td></tr>
-            <tr><td>Radar · Pre-order open</td><td><span class="kbadge">Radar Preorder Opened</span></td><td><span class="tag tag-ok">Live</span></td></tr>
-            <tr><td>Radar · VIP early access</td><td><span class="kbadge">Radar Early Access</span></td><td><span class="tag tag-warn">Manual</span></td></tr>
+            <tr><td>k:inventory · Suggest a substitute</td><td><span class="kbadge">k:inventory Substitute Suggested</span></td><td><span class="tag tag-ok">Live</span></td></tr>
+            <tr><td>k:inventory · Pre-order open</td><td><span class="kbadge">k:inventory Preorder Opened</span></td><td><span class="tag tag-ok">Live</span></td></tr>
+            <tr><td>k:inventory · VIP early access</td><td><span class="kbadge">k:inventory Early Access</span></td><td><span class="tag tag-warn">Manual</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -96,7 +96,7 @@
         <div class="card-body">
 <div class="code">POST /api/events
 {
-  "metric": "Radar Substitute Suggested",
+  "metric": "k:inventory Substitute Suggested",
   "profile": { "id": "01JF…" },
   "properties": {
     "unavailable_sku": "SKU-4471",

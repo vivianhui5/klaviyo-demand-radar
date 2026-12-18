@@ -180,7 +180,7 @@ def initial_stock(demand: np.ndarray, lead_time: int) -> float:
 
 
 def naive_reorder(orders: np.ndarray, position: float, lead_time: int, *, fallback: float) -> float:
-    """The sales-based rule many stores use, and what Radar replaces.
+    """The sales-based rule many stores use, and what k:inventory replaces.
 
     Reorder when stock plus open orders drops below the last 28 days' average
     sales times the lead time, ordering lead time plus 30 days of that average.
@@ -196,7 +196,7 @@ def naive_reorder(orders: np.ndarray, position: float, lead_time: int, *, fallba
 def _run_inventory(
     rng: np.random.Generator, demand: np.ndarray, lead_time: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
-    """A store using a naive sales-based reorder policy, which is what Radar replaces.
+    """A store using a naive sales-based reorder policy, which is what k:inventory replaces.
 
     It reorders when stock drops below trailing sales over the lead time, so it
     reacts late to spikes and runs out: exactly the censored-demand situation.

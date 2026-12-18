@@ -1,6 +1,6 @@
 # Mockups
 
-Static HTML mockups of the Demand Radar UI. They use simulated data and make no network calls besides loading fonts, icons, and Chart.js from public CDNs.
+Static HTML mockups of the k:inventory UI. They use simulated data and make no network calls besides loading fonts, icons, and Chart.js from public CDNs.
 
 ## Viewing
 
@@ -28,4 +28,4 @@ Then open:
 
 ## Style
 
-The look is meant to sit comfortably next to the Klaviyo web app: white panels on a cool near-white page, charcoal text and primary buttons, neutral grays, blue links, the system font, thin borders, small status tags, and a left sidebar. Design tokens live at the top of `assets/styles.css`. They were sampled from product screenshots in Klaviyo's help center; this is not an official Klaviyo design system, and Demand Radar keeps its own name and mark.
+The look is meant to sit comfortably next to the Klaviyo web app: white panels on a cool near-white page, charcoal text and primary buttons, neutral grays, blue links, the system font, thin borders, small status tags, and a left sidebar. Design tokens live at the top of `assets/styles.css`. They were sampled from product screenshots in Klaviyo's help center; this is not an official Klaviyo design system, and k:inventory keeps its own name and mark.

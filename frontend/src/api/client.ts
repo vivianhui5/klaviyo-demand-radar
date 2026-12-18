@@ -1,4 +1,4 @@
-/** Typed fetch client for the Demand Radar API. */
+/** Typed fetch client for the k:inventory API. */
 import type {
   Action,
   ActivityEntry,

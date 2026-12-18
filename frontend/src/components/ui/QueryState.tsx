@@ -32,7 +32,7 @@ export function EmptyState({ icon = "inbox", title, children }: EmptyStateProps)
 
 function errorMessage(error: Error): string {
   if (error instanceof ApiError) return error.detail;
-  if (error instanceof TypeError) return "Can't reach the Demand Radar API. Is the backend running?";
+  if (error instanceof TypeError) return "Can't reach the k:inventory API. Is the backend running?";
   return error.message;
 }
 

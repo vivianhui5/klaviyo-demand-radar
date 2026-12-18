@@ -1,6 +1,6 @@
-# Demand Radar
+# k:inventory
 
-Klaviyo knows what customers want before they buy it. Demand Radar turns that signal into inventory decisions, then acts on them through Klaviyo.
+Klaviyo knows what customers want before they buy it. k:inventory turns that signal into inventory decisions, then acts on them through Klaviyo.
 
 - **Forecast**: per-product demand from Klaviyo intent events (product views, cart adds, checkouts, back-in-stock signups, email clicks), not just past sales.
 - **Decide**: compare the forecast with stock on hand and supplier lead time, and flag products that will sell out or sit on the shelf.

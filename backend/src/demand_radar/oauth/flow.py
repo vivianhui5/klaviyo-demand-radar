@@ -20,7 +20,7 @@ AUTHORIZE_URL = "https://www.klaviyo.com/oauth/authorize"
 TOKEN_URL = "https://a.klaviyo.com/oauth/token"
 REVOKE_URL = "https://a.klaviyo.com/oauth/revoke"
 
-# Least privilege: only what Radar reads and writes. accounts:read is required by Klaviyo.
+# Least privilege: only what k:inventory reads and writes. accounts:read is required by Klaviyo.
 SCOPES = (
     "accounts:read",
     "catalogs:read",

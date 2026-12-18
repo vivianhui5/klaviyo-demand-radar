@@ -75,7 +75,7 @@ def test_dry_run_records_writes_without_blocking_a_real_run(audiences):
         "add_profiles_to_list",
     ]
     assert writer.calls[0][1][1]["radar_substitutes"] == "B"
-    assert writer.calls[1][1][0] == "Radar | A | Substitutes | 2026-12-01"
+    assert writer.calls[1][1][0] == "k:inventory | A | Substitutes | 2026-12-01"
     assert not log.succeeded(result.action_key)
 
 
@@ -105,7 +105,7 @@ def test_vip_audience_scales_with_reserved_units(audiences):
     )
     assert writer.calls[-1] == (
         "add_profiles_to_list",
-        ("dry-run:Radar | A | VIP early access | 2026-12-01", 3),  # 3 per reserved unit
+        ("dry-run:k:inventory | A | VIP early access | 2026-12-01", 3),  # 3 per reserved unit
     )
 
 
