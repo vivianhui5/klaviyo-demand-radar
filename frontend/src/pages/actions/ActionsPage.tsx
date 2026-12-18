@@ -8,21 +8,20 @@ import {
 } from "../../api/hooks";
 import type { Action, ActivityEntry, ProductRow } from "../../api/types";
 import { ActionCard } from "../../components/actions/ActionCard";
-import { DoneList, LogEmpty, PreviewedList, SkippedList } from "../../components/actions/ActionLog";
+import { DoneList, LogEmpty, SkippedList } from "../../components/actions/ActionLog";
 import { LiveRunNote } from "../../components/actions/LiveRunNote";
 import { RunResultDrawer } from "../../components/actions/RunResultDrawer";
 import { useActionRunner } from "../../components/actions/useActionRunner";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { Icon } from "../../components/ui/Icon";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
 import { Tabs } from "../../components/ui/Tabs";
 import { GOALS, type GoalId, byState } from "../../lib/actionState";
 import { formatCurrency } from "../../lib/format";
 import "../../components/actions/ActionCard.css";
 
-const LOG_TABS = ["previewed", "done", "skipped"] as const;
+const LOG_TABS = ["done", "skipped"] as const;
 type LogTab = (typeof LOG_TABS)[number];
 type Tab = GoalId | LogTab;
 
@@ -32,8 +31,6 @@ const isTab = (value: string | null): value is Tab => value !== null && TAB_IDS.
 interface GoalProps {
   goal: (typeof GOALS)[number];
   actions: Action[];
-  /** How many of this goal's suggestions were previewed and wait under Previewed. */
-  previewed: number;
   products: Map<string, ProductRow>;
   liveEnabled: boolean;
   busy: boolean;
@@ -45,7 +42,6 @@ interface GoalProps {
 function GoalTab({
   goal,
   actions,
-  previewed,
   products,
   liveEnabled,
   busy,
@@ -82,11 +78,7 @@ function GoalTab({
       {actions.length === 0 ? (
         <Card>
           <EmptyState icon="circle-check" title="All caught up">
-            {previewed === 0
-              ? "Nothing to review here. New suggestions appear as stock and demand change."
-              : previewed === 1
-                ? "The suggestion here was previewed and waits under Previewed, ready to run."
-                : `All ${previewed} suggestions here were previewed and wait under Previewed, ready to run.`}
+            Nothing to do here. New suggestions appear as stock and demand change.
           </EmptyState>
         </Card>
       ) : (
@@ -133,7 +125,6 @@ export function ActionsPage() {
         <GoalTab
           goal={goal}
           actions={groups.to_review.filter((a) => a.mode === goal.mode)}
-          previewed={groups.previewed.filter((a) => a.mode === goal.mode).length}
           products={products}
           liveEnabled={liveEnabled}
           busy={busy}
@@ -143,31 +134,6 @@ export function ActionsPage() {
       );
     }
     switch (tab) {
-      case "previewed":
-        return (
-          <>
-            <p className="log-note">
-              <Icon name="info-circle" /> A preview changes nothing in Klaviyo. Each row says what
-              Run would do.
-            </p>
-            <Card>
-              {groups.previewed.length === 0 ? (
-                <LogEmpty title="Nothing previewed">
-                  Preview a suggestion and it waits here until you run or skip it.
-                </LogEmpty>
-              ) : (
-                <PreviewedList
-                  actions={groups.previewed}
-                  products={products}
-                  busy={busy}
-                  liveEnabled={liveEnabled}
-                  onRun={runner.run}
-                  onSkip={onSkip}
-                />
-              )}
-            </Card>
-          </>
-        );
       case "done":
         return (
           <Card>
@@ -228,13 +194,7 @@ export function ActionsPage() {
               label: g.label,
               count: groups.to_review.filter((a) => a.mode === g.mode).length,
             })),
-            {
-              id: "previewed",
-              label: "Previewed",
-              count: groups.previewed.length,
-              divider: true,
-            },
-            { id: "done", label: "Done", count: runs.length },
+            { id: "done", label: "Done", count: runs.length, divider: true },
             { id: "skipped", label: "Skipped", count: groups.skipped.length },
           ]}
         />

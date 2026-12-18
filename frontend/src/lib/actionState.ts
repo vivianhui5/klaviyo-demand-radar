@@ -1,18 +1,20 @@
 import type { Action, Mode } from "../api/types";
 
-/** Where a suggestion stands: not looked at, previewed, done in Klaviyo, or set aside. */
-export type ActionState = "to_review" | "previewed" | "done" | "skipped";
+/**
+ * Where a suggestion stands: still open, done in Klaviyo, or set aside. A preview
+ * changes nothing in Klaviyo, so a previewed suggestion is still open.
+ */
+export type ActionState = "to_review" | "done" | "skipped";
 
 export function actionState(action: Action): ActionState {
   if (action.skipped_at) return "skipped";
   // A live run that was refused as "already done" still means it's done.
   if (action.last_status === "succeeded" || action.last_status === "skipped") return "done";
-  if (action.last_status === "dry_run") return "previewed";
-  return "to_review"; // never run, or the last live run failed
+  return "to_review"; // never run, only previewed, or the last live run failed
 }
 
 export function byState(actions: Action[]): Record<ActionState, Action[]> {
-  const out: Record<ActionState, Action[]> = { to_review: [], previewed: [], done: [], skipped: [] };
+  const out: Record<ActionState, Action[]> = { to_review: [], done: [], skipped: [] };
   for (const action of actions) out[actionState(action)].push(action);
   return out;
 }

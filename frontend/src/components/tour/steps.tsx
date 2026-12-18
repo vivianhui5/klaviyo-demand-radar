@@ -241,8 +241,8 @@ export const STEPS: TourStep[] = [
     body: () => (
       <p>
         <b>Slow down</b>: products about to sell out. <b>Sell more</b>: products with too much
-        stock. <b>Win back</b>: products already sold out. Previewed, Done and Skipped keep track
-        of what you've handled.
+        stock. <b>Win back</b>: products already sold out. Done and Skipped keep track of what
+        you've handled.
       </p>
     ),
   },

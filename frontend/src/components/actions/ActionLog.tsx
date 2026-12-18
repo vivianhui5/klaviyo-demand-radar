@@ -67,73 +67,6 @@ interface ListProps {
   busy: boolean;
 }
 
-/** Previewed suggestions: nothing changed yet, so each can be run or skipped. */
-export function PreviewedList({
-  actions,
-  products,
-  busy,
-  liveEnabled,
-  onRun,
-  onSkip,
-}: ListProps & {
-  liveEnabled: boolean;
-  onRun: (actions: Action[], dryRun: boolean) => void;
-  onSkip: (action: Action, skip: boolean) => void;
-}) {
-  return (
-    <ul className="log-list">
-      {actions.map((a) => (
-        <LogRow
-          key={a.key}
-          sku={a.sku}
-          product={products.get(a.sku)}
-          what={headline(a)}
-          detail={a.brief?.email_subject && `Email: “${a.brief.email_subject}”`}
-          links={<Tag meta={runStatusMeta("succeeded", true)} />}
-          side={
-            <>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => {
-                  onSkip(a, true);
-                }}
-              >
-                Skip
-              </Button>
-              {liveEnabled ? (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={busy}
-                  aria-label={`Run in Klaviyo: ${headline(a)}`}
-                  onClick={() => {
-                    onRun([a], false);
-                  }}
-                >
-                  Run now
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  icon="eye"
-                  disabled={busy}
-                  onClick={() => {
-                    onRun([a], true);
-                  }}
-                >
-                  Preview again
-                </Button>
-              )}
-            </>
-          }
-        />
-      ))}
-    </ul>
-  );
-}
-
 /** Live runs, newest first, with links to what they made in Klaviyo. */
 export function DoneList({
   runs,
@@ -185,7 +118,7 @@ export function SkippedList({
           sku={a.sku}
           product={products.get(a.sku)}
           what={headline(a)}
-          detail="Skipped. It stays out of To review until you restore it"
+          detail="Skipped. It stays out of your suggestions until you restore it"
           side={
             <>
               {a.skipped_at && <span className="subtle">{formatDateTime(a.skipped_at)}</span>}

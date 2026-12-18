@@ -18,7 +18,10 @@ export function ActionMeta({ action }: { action: Action }) {
           units
         </span>
       )}
-      {action.last_status && <Tag meta={runStatusMeta(action.last_status)} />}
+      {/* A preview changed nothing, so only a real run's outcome (e.g. failed) is shown. */}
+      {action.last_status && action.last_status !== "dry_run" && (
+        <Tag meta={runStatusMeta(action.last_status)} />
+      )}
     </div>
   );
 }
