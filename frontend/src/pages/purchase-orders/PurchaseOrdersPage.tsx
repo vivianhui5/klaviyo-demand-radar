@@ -7,9 +7,11 @@ import { Icon } from "../../components/ui/Icon";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { ProductThumb } from "../../components/ui/ProductThumb";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
+import { SortHeader } from "../../components/ui/SortHeader";
 import { Tag } from "../../components/ui/Tag";
 import { formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
 import { orderPath } from "../../lib/purchaseOrder";
+import { useSort, type Columns } from "../../lib/sort";
 import "../../components/ui/Table.css";
 import "./PurchaseOrders.css";
 
@@ -33,11 +35,57 @@ function Totals({ orders }: { orders: PurchaseOrder[] }) {
   );
 }
 
+const unitsOf = (order: PurchaseOrder) => order.lines.reduce((sum, line) => sum + line.quantity, 0);
+const arrivesOf = (order: PurchaseOrder) => order.lines.map((line) => line.arrives).sort()[0];
+
+const COLUMNS = {
+  supplier: (o) => o.supplier,
+  units: unitsOf,
+  total: (o) => o.total,
+  arrives: arrivesOf,
+} satisfies Columns<PurchaseOrder, string>;
+
+/** Draft orders, one row per supplier, sortable by any column. */
+function OrdersTable({ orders }: { orders: PurchaseOrder[] }) {
+  const { rows, sort } = useSort(orders, COLUMNS);
+  return (
+    <div className="table-scroll">
+      <table className="table">
+        <caption className="sr-only">Draft purchase orders by supplier</caption>
+        <thead>
+          <tr>
+            <SortHeader column="supplier" sort={sort}>
+              Supplier
+            </SortHeader>
+            <SortHeader column="units" sort={sort} className="r">
+              Units
+            </SortHeader>
+            <SortHeader column="total" sort={sort} className="r">
+              Total
+            </SortHeader>
+            <SortHeader column="arrives" sort={sort}>
+              Arrives
+            </SortHeader>
+            <th scope="col">
+              <span className="sr-only">Open</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((order) => (
+            <OrderRow key={order.supplier} order={order} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** One row per supplier: what to order and when it lands. The order itself is a click away. */
 function OrderRow({ order }: { order: PurchaseOrder }) {
-  const units = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const units = unitsOf(order);
   const rush = order.lines.filter((line) => line.expedite).length;
-  const arrives = order.lines.map((line) => line.arrives).sort()[0];
+  const arrives = arrivesOf(order);
   const names = order.lines.map((line) => line.name);
   return (
     <tr className="po-row">
@@ -92,31 +140,7 @@ export function PurchaseOrdersPage() {
           <>
             <Totals orders={data} />
             <div className="section">
-              <div className="table-scroll">
-                <table className="table">
-                  <caption className="sr-only">Draft purchase orders by supplier</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Supplier</th>
-                      <th scope="col" className="r">
-                        Units
-                      </th>
-                      <th scope="col" className="r">
-                        Total
-                      </th>
-                      <th scope="col">Arrives</th>
-                      <th scope="col">
-                        <span className="sr-only">Open</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.map((order) => (
-                      <OrderRow key={order.supplier} order={order} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <OrdersTable orders={data} />
             </div>
           </>
         )}

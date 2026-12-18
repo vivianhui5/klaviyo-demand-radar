@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ProductRow } from "../../api/types";
 import { ProductTable } from "./ProductTable";
@@ -82,5 +82,25 @@ describe("ProductTable", () => {
     renderTable([healthy]);
     expect(screen.getByText("Never runs out")).toBeInTheDocument();
     expect(screen.getByText("No action")).toBeInTheDocument();
+  });
+
+  it("sorts by a column when its header is clicked, and reverses on a second click", () => {
+    renderTable([{ ...healthy, on_hand: 40 }, base]);
+    const names = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.querySelector(".prod-name")?.textContent);
+    const header = screen.getByRole("button", { name: "On hand" });
+
+    fireEvent.click(header);
+    expect(names()).toEqual(["Seraphine Wrap Dress in Bordeaux", "Pearl stud earrings"]);
+    expect(screen.getByRole("columnheader", { name: "On hand" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+
+    fireEvent.click(header);
+    expect(names()).toEqual(["Pearl stud earrings", "Seraphine Wrap Dress in Bordeaux"]);
   });
 });

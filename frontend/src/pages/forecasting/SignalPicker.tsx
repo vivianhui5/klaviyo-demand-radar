@@ -5,9 +5,11 @@ import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
 import { Card, CardHead } from "../../components/ui/Card";
 import { SearchInput } from "../../components/ui/SearchInput";
+import { SortHeader } from "../../components/ui/SortHeader";
 import { Tag } from "../../components/ui/Tag";
 import { formatNumber, formatPercent } from "../../lib/format";
 import { leadRange, listLabels, normalize, sameSelection, strength, verdict } from "../../lib/signals";
+import { useSort, type Columns } from "../../lib/sort";
 import "../../components/ui/Table.css";
 import "./Forecasting.css";
 
@@ -44,6 +46,14 @@ function Recommendation({
   );
 }
 
+const COLUMNS = {
+  event: (s) => s.label,
+  shopperDays: (s) => s.shoppers,
+  products: (s) => s.products,
+  lead: (s) => s.lead_days,
+  link: (s) => s.correlation,
+} satisfies Columns<ForecastSignal, string>;
+
 function SignalTable({
   signals,
   selected,
@@ -53,6 +63,7 @@ function SignalTable({
   selected: Set<string>;
   onToggle: (key: string) => void;
 }) {
+  const { rows, sort } = useSort(signals, COLUMNS);
   return (
     <div className="table-scroll">
       <table className="table signal-table">
@@ -62,17 +73,21 @@ function SignalTable({
             <th scope="col" className="col-check">
               <span className="sr-only">Use</span>
             </th>
-            <th scope="col">Klaviyo event</th>
-            <th scope="col" className="r">
+            <SortHeader column="event" sort={sort}>
+              Klaviyo event
+            </SortHeader>
+            <SortHeader column="shopperDays" sort={sort} className="r">
               Shopper-days
-            </th>
-            <th scope="col" className="r">
+            </SortHeader>
+            <SortHeader column="products" sort={sort} className="r">
               Products
-            </th>
-            <th scope="col" className="r">
+            </SortHeader>
+            <SortHeader column="lead" sort={sort} className="r">
               Leads orders by
-            </th>
-            <th scope="col">Link to orders</th>
+            </SortHeader>
+            <SortHeader column="link" sort={sort}>
+              Link to orders
+            </SortHeader>
             <th scope="col">What we found</th>
           </tr>
         </thead>
@@ -84,7 +99,7 @@ function SignalTable({
               </td>
             </tr>
           )}
-          {signals.map((s) => {
+          {rows.map((s) => {
             const id = `signal-${s.key}`;
             return (
               <tr key={s.key} className={selected.has(s.key) ? "is-selected" : undefined}>
