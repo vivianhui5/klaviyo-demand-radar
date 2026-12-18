@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { usePurchaseOrders } from "../../api/hooks";
 import type { PurchaseOrder } from "../../api/types";
 import { PageHeader } from "../../components/layout/PageHeader";
-import { Callout } from "../../components/ui/Callout";
 import { Card } from "../../components/ui/Card";
 import { Icon } from "../../components/ui/Icon";
 import { MetricCard } from "../../components/ui/MetricCard";
@@ -119,11 +118,6 @@ export function PurchaseOrdersPage() {
                 </table>
               </div>
             </Card>
-            <Callout icon="info-circle" title="Where suppliers come from.">
-              Each product's supplier is read from its Klaviyo catalog item (the{" "}
-              <code>supplier</code> field, next to lead time and unit cost). Products without one
-              are grouped under "No supplier set". Orders stay drafts until you send them.
-            </Callout>
           </>
         )}
       </QueryState>
