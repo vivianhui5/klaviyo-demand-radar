@@ -5,7 +5,7 @@ import { ProductTable } from "./ProductTable";
 
 const base: ProductRow = {
   sku: "SKU-1001",
-  name: "Wrap midi dress, emerald",
+  name: "Seraphine Wrap Dress in Bordeaux",
   category: "Dresses",
   price: 141,
   image_url: "/products/sku-1001.svg",
@@ -51,7 +51,7 @@ describe("ProductTable", () => {
     renderTable([base, healthy]);
     const [, first, second, ...rest] = screen.getAllByRole("row");
     expect(rest).toHaveLength(0);
-    expect(first && within(first).getByText("Wrap midi dress, emerald")).toBeInTheDocument();
+    expect(first && within(first).getByText("Seraphine Wrap Dress in Bordeaux")).toBeInTheDocument();
     expect(second && within(second).getByText("Pearl stud earrings")).toBeInTheDocument();
   });
 

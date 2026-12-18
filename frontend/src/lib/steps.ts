@@ -36,7 +36,7 @@ function entries(record: Record<string, unknown>, skip: string[] = []): [string,
     .map(([key, value]) => [humanize(key.replace(/^radar_/, "")), formatValue(value)]);
 }
 
-/** "Slip dress, navy (SKU-1011)" for each SKU in a comma-separated list, when names are known. */
+/** "Audrey Sheath Dress in Onyx (SKU-1011)" for each SKU in a comma-separated list, when names are known. */
 function withNames(skus: string, names: Record<string, unknown>): string {
   return skus
     .split(",")

@@ -5,15 +5,15 @@ describe("describeStep", () => {
     const step = {
       step: "catalog_metadata",
       sku: "SKU-1001",
-      product: "Wrap midi dress, emerald",
+      product: "Seraphine Wrap Dress in Bordeaux",
       fields: { radar_promote: false, radar_substitutes: "SKU-1011,SKU-1016" },
-      names: { "SKU-1011": "Slip dress, navy" },
+      names: { "SKU-1011": "Audrey Sheath Dress in Onyx" },
     };
     expect(describeStep(step)).toEqual({
-      title: "Update Wrap midi dress, emerald in the Klaviyo catalog",
+      title: "Update Seraphine Wrap Dress in Bordeaux in the Klaviyo catalog",
       details: [
         ["Promote", "No"],
-        ["Substitutes", "Slip dress, navy (SKU-1011), SKU-1016"],
+        ["Substitutes", "Audrey Sheath Dress in Onyx (SKU-1011), SKU-1016"],
       ],
     });
   });
@@ -22,13 +22,13 @@ describe("describeStep", () => {
     const step = {
       step: "list",
       label: "Substitutes",
-      audience: "shoppers who viewed Wrap midi dress, emerald but didn't buy",
+      audience: "shoppers who viewed Seraphine Wrap Dress in Bordeaux but didn't buy",
       list_id: "RDZ7gK",
       profiles: 1470,
     };
     const { title, details, link } = describeStep(step);
     expect(title).toBe(
-      "Show substitutes to shoppers who viewed Wrap midi dress, emerald but didn't buy",
+      "Show substitutes to shoppers who viewed Seraphine Wrap Dress in Bordeaux but didn't buy",
     );
     expect(details).toContainEqual(["Profiles", "1,470"]);
     expect(link).toEqual({
@@ -46,12 +46,12 @@ describe("describeStep", () => {
   it("describes draft flows", () => {
     const step = {
       step: "flow",
-      product: "Wrap midi dress, emerald",
+      product: "Seraphine Wrap Dress in Bordeaux",
       flow_id: "F1",
       subject: "Still thinking about it?",
     };
     const { title, details, link } = describeStep(step);
-    expect(title).toBe("Draft an email flow for Wrap midi dress, emerald");
+    expect(title).toBe("Draft an email flow for Seraphine Wrap Dress in Bordeaux");
     expect(details).toContainEqual(["Subject", "Still thinking about it?"]);
     expect(link?.href).toBe("https://www.klaviyo.com/flow/F1/edit");
   });

@@ -124,7 +124,7 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
                 "id": "$custom:::$default:::SKU-1",
                 "attributes": {
                     "external_id": "SKU-1",
-                    "title": "Everyday blazer",
+                    "title": "Margaux Blazer in Onyx",
                     "image_full_url": "https://shop.example/blazer.png",
                     "price": 180,
                     "custom_metadata": {"category": "Blazers", "lead_time_days": 60},
@@ -229,14 +229,15 @@ def test_parallel_ingest_keeps_metric_and_time_order():
 def test_every_simulated_product_has_a_drawable_illustration():
     import xml.etree.ElementTree as ET
 
-    from demand_radar.data.illustrations import draw
+    from demand_radar.data.illustrations import _mix, draw
     from demand_radar.data.simulate import PRODUCTS
 
     for products in PRODUCTS.values():
         for product in products:
             svg = ET.fromstring(draw(product.shape, product.color, title=product.name))
             assert svg.tag.endswith("svg")
-            assert product.color in ET.tostring(svg, encoding="unicode")
+            text = ET.tostring(svg, encoding="unicode")
+            assert _mix(product.color, "#ffffff", 0.1) in text  # fabric built from its color
 
 
 def test_seed_sends_absolute_image_urls():

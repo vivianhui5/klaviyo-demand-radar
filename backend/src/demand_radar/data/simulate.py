@@ -57,44 +57,48 @@ class Product:
     color: str  # hex fill for the illustration
 
 
-BLACK, CAMEL, IVORY, NAVY, BLUSH = "#2f2e33", "#c49a6c", "#eee4d3", "#2f3a56", "#e9b8ae"
-OATMEAL, COGNAC = "#d8c8ae", "#9b5a35"
+# A muted workwear palette: neutrals, plus a few deep accents.
+ONYX, CAMEL, IVORY, NAVY = "#26262a", "#b08d68", "#ece5d8", "#2b3448"
+CHARCOAL, OAT, BONE, MAUVE = "#46474c", "#d6c8b2", "#efe9de", "#b39893"
+OLIVE, BORDEAUX, SLATE, COGNAC, CHAMPAGNE = "#5c6150", "#5a2a33", "#6f7d8f", "#8a5434", "#d8c6a5"
 
-# Products per category, assigned in order.
+# Products per category, assigned in order. Prices sit around contemporary
+# workwear (think Aritzia's Babaton line): blazers in the $300s, silk tops
+# just over $100.
 PRODUCTS = {
     "Blazers": [
-        Product("Everyday blazer, black", (158, 188), "blazer", BLACK),
-        Product("Double-breasted blazer, camel", (178, 218), "double_blazer", CAMEL),
-        Product("Cropped tweed jacket, ivory", (168, 198), "tweed_jacket", IVORY),
-        Product("Relaxed linen blazer, sage", (148, 178), "blazer", "#a9b8a1"),
-        Product("Longline blazer, navy", (168, 198), "longline_blazer", NAVY),
+        Product("Margaux Blazer in Onyx", (298, 348), "blazer", ONYX),
+        Product("Celeste Double-Breasted Blazer in Camel", (348, 398), "double_blazer", CAMEL),
+        Product("Juliette Boucle Jacket in Ivory", (328, 378), "tweed_jacket", IVORY),
+        Product("Elodie Linen Blazer in Olive", (268, 318), "blazer", OLIVE),
+        Product("Vivienne Longline Blazer in Navy", (328, 378), "longline_blazer", NAVY),
     ],
     "Dresses": [
-        Product("Wrap midi dress, emerald", (118, 148), "wrap_dress", "#2f6b56"),
-        Product("Sheath dress, black", (108, 138), "sheath_dress", BLACK),
-        Product("Shirt dress, sky blue", (98, 128), "shirt_dress", "#a9c7e6"),
-        Product("Knit midi dress, oatmeal", (118, 148), "knit_dress", OATMEAL),
-        Product("Pleated midi dress, blush", (108, 138), "pleated_dress", BLUSH),
+        Product("Seraphine Wrap Dress in Bordeaux", (228, 268), "wrap_dress", BORDEAUX),
+        Product("Audrey Sheath Dress in Onyx", (198, 248), "sheath_dress", ONYX),
+        Product("Clara Shirt Dress in Slate", (178, 218), "shirt_dress", SLATE),
+        Product("Ines Knit Midi Dress in Oat", (208, 248), "knit_dress", OAT),
+        Product("Delphine Pleated Midi Dress in Mauve", (218, 258), "pleated_dress", MAUVE),
     ],
     "Trousers & skirts": [
-        Product("Wide-leg trousers, black", (88, 118), "wide_leg", BLACK),
-        Product("Cigarette pants, charcoal", (84, 108), "cigarette", "#4b4b52"),
-        Product("Pleated trousers, camel", (92, 118), "pleated_trousers", CAMEL),
-        Product("Pencil skirt, navy", (68, 88), "pencil_skirt", NAVY),
-        Product("Wide culottes, cream", (78, 98), "culottes", "#efe3cb"),
+        Product("Sloane Wide-Leg Trouser in Onyx", (168, 198), "wide_leg", ONYX),
+        Product("Harper Cigarette Pant in Charcoal", (148, 178), "cigarette", CHARCOAL),
+        Product("Camille Pleated Trouser in Camel", (168, 198), "pleated_trousers", CAMEL),
+        Product("Beatrice Pencil Skirt in Navy", (138, 168), "pencil_skirt", NAVY),
+        Product("Odette Culotte in Bone", (148, 178), "culottes", BONE),
     ],
     "Tops": [
-        Product("Silk shell blouse, ivory", (68, 88), "shell", IVORY),
-        Product("Bow-neck blouse, blush", (72, 92), "bow_blouse", BLUSH),
-        Product("Fine-knit cardigan, oatmeal", (78, 98), "cardigan", OATMEAL),
-        Product("Poplin button-down, white", (64, 84), "button_down", "#f8f6f1"),
-        Product("Ribbed mock neck, black", (48, 64), "mock_neck", BLACK),
+        Product("Colette Silk Shell in Ivory", (118, 148), "shell", IVORY),
+        Product("Genevieve Bow Blouse in Mauve", (138, 168), "bow_blouse", MAUVE),
+        Product("Lucienne Cashmere Cardigan in Oat", (198, 248), "cardigan", OAT),
+        Product("Hollis Poplin Shirt in White", (108, 138), "button_down", "#f6f4ef"),
+        Product("Noor Ribbed Mock Neck in Onyx", (78, 98), "mock_neck", ONYX),
     ],
     "Accessories": [
-        Product("Leather work tote, cognac", (128, 168), "tote", COGNAC),
-        Product("Silk scarf, rose", (38, 52), "scarf", "#d98e93"),
-        Product("Pearl stud earrings", (28, 42), "earrings", "#f4eee4"),
-        Product("Pointed flats, black", (98, 128), "flats", BLACK),
+        Product("Florence Leather Tote in Cognac", (348, 398), "tote", COGNAC),
+        Product("Rosalind Silk Scarf in Champagne", (108, 128), "scarf", CHAMPAGNE),
+        Product("Aurelie Pearl Drop Earrings", (88, 108), "earrings", "#f2ece2"),
+        Product("Josephine Pointed Flat in Onyx", (228, 268), "flats", ONYX),
     ],
 }
 

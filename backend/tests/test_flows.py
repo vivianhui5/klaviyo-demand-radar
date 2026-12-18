@@ -6,7 +6,7 @@ def action(kind):
     return PlannedAction(kind=kind, sku="A", title="t", rationale="r", params={"as_of": "x"})
 
 
-DRESS = Product("SKU-1001", "Wrap midi dress, emerald", 141.0, "https://img/1001.svg")
+DRESS = Product("SKU-1001", "Seraphine Wrap Dress in Bordeaux", 248.0, "https://img/1001.svg")
 
 
 def test_every_audience_action_has_an_email_and_others_do_not():
@@ -21,11 +21,11 @@ def test_every_audience_action_has_an_email_and_others_do_not():
 
 
 def test_substitute_email_shows_the_substitutes_not_the_sold_out_product():
-    sub = Product("SKU-1011", "Slip dress, navy", 128.0)
+    sub = Product("SKU-1011", "Audrey Sheath Dress in Onyx", 218.0)
     email = email_for(action(ActionKind.REDIRECT_TO_SUBSTITUTES), DRESS, [sub])
     assert email.products == (sub,)
     html = render_html(email)
-    assert "Slip dress, navy" in html and "$128" in html
+    assert "Audrey Sheath Dress in Onyx" in html and "$218" in html
     assert "/products/sku-1011" in html
 
 

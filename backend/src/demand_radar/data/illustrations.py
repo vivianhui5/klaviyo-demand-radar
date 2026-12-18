@@ -2,8 +2,9 @@
 
 Each simulated product names a garment shape and a color. ``draw`` turns that
 into a small, self-contained SVG, so every demo product has an image that
-matches its name without stock photos or licensing. Shapes share a 120x120
-canvas, a soft cream backdrop and an outline a shade darker than the fill.
+matches its name without stock photos or licensing. The look is a fashion flat:
+a 120x120 stone backdrop, a soft gradient on the fabric and hairline seams a
+tone off the fabric color rather than dark outlines.
 """
 
 from __future__ import annotations
@@ -11,8 +12,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from html import escape
 
-BACKDROP = "#f6f0ea"
-GOLD = "#c9a45c"
+BACKDROP_TOP, BACKDROP_BOTTOM = "#f3efe9", "#e6e0d7"
+GOLD = "#b89a5e"
+LINING = "#f5f1ea"  # shirt and lining peeking out from under lapels
+FABRIC = "url(#fabric)"  # the gradient each drawing defines in its <defs>
 
 
 def _mix(hex_color: str, other: str, amount: float) -> str:
@@ -32,20 +35,29 @@ class _Pen:
 
     def __init__(self, color: str) -> None:
         self.fill = color
-        self.line = (
-            _mix(color, "#000000", 0.35) if _is_dark(color) else _mix(color, "#1d1e20", 0.45)
-        )
-        self.shade = _mix(color, "#1d1e20", 0.18)
-        self.light = _mix(color, "#ffffff", 0.35)
+        # Seams: on dark fabric a lighter tone reads; on light fabric a darker one.
+        self.line = _mix(color, "#ffffff", 0.22) if _is_dark(color) else _mix(color, "#1d1e20", 0.3)
+        self.shade = _mix(color, "#1d1e20", 0.12)
+        self.light = _mix(color, "#ffffff", 0.14)
         self.parts: list[str] = []
 
-    def path(self, d: str, fill: str | None = None, width: float = 1.6) -> None:
+    @property
+    def defs(self) -> str:
+        """A top-lit gradient for the main fabric, so garments don't look flat."""
+        top, bottom = _mix(self.fill, "#ffffff", 0.1), _mix(self.fill, "#1d1e20", 0.08)
+        return (
+            '<linearGradient id="fabric" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/>'
+            "</linearGradient>"
+        )
+
+    def path(self, d: str, fill: str | None = None, width: float = 0.9) -> None:
         self.parts.append(
-            f'<path d="{d}" fill="{fill or self.fill}" stroke="{self.line}" '
+            f'<path d="{d}" fill="{fill or FABRIC}" stroke="{self.line}" '
             f'stroke-width="{width}" stroke-linejoin="round" stroke-linecap="round"/>'
         )
 
-    def stroke(self, d: str, color: str | None = None, width: float = 1.2) -> None:
+    def stroke(self, d: str, color: str | None = None, width: float = 0.7) -> None:
         self.parts.append(
             f'<path d="{d}" fill="none" stroke="{color or self.line}" '
             f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -54,7 +66,7 @@ class _Pen:
     def dot(self, x: float, y: float, r: float = 1.6, fill: str | None = None) -> None:
         self.parts.append(
             f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill or self.line}" '
-            f'stroke="{self.line}" stroke-width="0.8"/>'
+            f'stroke="{self.line}" stroke-width="0.5"/>'
         )
 
 
@@ -65,7 +77,7 @@ def _jacket(p: _Pen, hem: float, double: bool = False) -> None:
     p.path(f"M40 27 Q29 31 26 45 L20 {hem - 8} L30 {hem - 6} L35 53 Z", p.shade)
     p.path(f"M80 27 Q91 31 94 45 L100 {hem - 8} L90 {hem - 6} L85 53 Z", p.shade)
     p.path(f"M40 27 L50 21 L60 35 L70 21 L80 27 L86 52 L88 {hem} L32 {hem} L34 52 Z")
-    p.path("M50 21 L60 35 L70 21 Q60 25 50 21 Z", "#fbf8f3", 1.2)
+    p.path("M50 21 L60 35 L70 21 Q60 25 50 21 Z", LINING, 1.2)
     p.path("M50 21 L45 36 L51 40 L57 60 L60 35 Z", p.light, 1.2)
     p.path("M70 21 L75 36 L69 40 L63 60 L60 35 Z", p.light, 1.2)
     p.stroke(f"M60 60 L60 {hem}")
@@ -133,7 +145,7 @@ def shirt_dress(p: _Pen) -> None:
     p.path("M68 20 L60 26 L64 32 Z", p.light, 1.2)
     p.stroke("M60 26 L60 104")
     for y in (36, 46, 66, 78, 90):
-        p.dot(62.5, y, 1.3, "#fbf8f3")
+        p.dot(62.5, y, 1.3, LINING)
     p.path("M42 52 L78 52 L78 57 L42 57 Z", p.shade, 1.2)
 
 
@@ -222,7 +234,7 @@ def bow_blouse(p: _Pen) -> None:
 def cardigan(p: _Pen) -> None:
     _sleeves(p, 88)
     p.path("M44 24 L60 58 L76 24 L80 50 L82 94 L38 94 L40 50 Z")
-    p.path("M44 24 Q60 30 76 24 L60 58 Z", "#fbf8f3", 1.2)
+    p.path("M44 24 Q60 30 76 24 L60 58 Z", LINING, 1.2)
     p.stroke("M60 58 L60 94")
     for y in (64, 74, 84):
         p.dot(63, y, 1.5, p.light)
@@ -264,7 +276,7 @@ def scarf(p: _Pen) -> None:
     p.path("M60 18 L100 58 L60 98 L20 58 Z")
     p.path("M60 26 L92 58 L60 90 L28 58 Z", p.light, 1.0)
     for x, y in ((60, 40), (44, 58), (76, 58), (60, 76), (60, 58)):
-        p.dot(x, y, 3.0, "#fbf8f3")
+        p.dot(x, y, 3.0, LINING)
     p.stroke("M60 98 L54 110 M60 98 L60 112 M60 98 L66 110", p.line, 1.2)
 
 
@@ -286,7 +298,7 @@ def flats(p: _Pen) -> None:
         )
         p.path(
             f"M{28 + dx} {52 + dy} Q{44 + dx} {58 + dy} {60 + dx} {52 + dy}",
-            "#fbf8f3",
+            LINING,
             1.0,
         )
 
@@ -327,7 +339,15 @@ def draw(shape: str, color: str, *, title: str = "") -> str:
     SHAPES[shape](pen)
     label = f"<title>{escape(title)}</title>" if title else ""
     body = "".join(pen.parts)
+    backdrop = (
+        '<linearGradient id="backdrop" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="{BACKDROP_TOP}"/>'
+        f'<stop offset="1" stop-color="{BACKDROP_BOTTOM}"/></linearGradient>'
+    )
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">'
-        f'{label}<rect width="120" height="120" rx="16" fill="{BACKDROP}"/>{body}</svg>\n'
+        f"{label}<defs>{backdrop}{pen.defs}</defs>"
+        '<rect width="120" height="120" rx="16" fill="url(#backdrop)"/>'
+        '<ellipse cx="60" cy="111" rx="36" ry="3.5" fill="#1d1e20" opacity="0.07"/>'
+        f"{body}</svg>\n"
     )
