@@ -48,14 +48,16 @@ def email_for(
     if action.kind is ActionKind.REDIRECT_TO_SUBSTITUTES:
         picks = tuple(substitutes or ()) or (product,)
         return FlowEmail(
-            subject=f"The {name} is almost gone. Here's what we'd pick instead",
-            preview="Pieces with the same feel, in stock now.",
-            heading="Almost gone, but not out of options",
+            # Framed as recommendations, not scarcity: the goal is to move
+            # interest to products with stock, not to rush the last few units.
+            subject=f"Since you liked the {name}, we think you'll love these",
+            preview="A few picks in the same spirit, ready to ship.",
+            heading="Picked for you",
             body=(
-                f"You had your eye on the {name}, and it's nearly sold out. "
-                "These have the same cut and polish, and they're ready to ship."
+                f"You had your eye on the {name}, so we found a few pieces we think "
+                "you'll like just as much. Same cut and polish, in stock now."
             ),
-            button="Shop the alternatives",
+            button="See your picks",
             products=picks,
         )
     if action.kind is ActionKind.VIP_EARLY_ACCESS:
