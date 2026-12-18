@@ -26,11 +26,15 @@ SCOPES = (
     "catalogs:read",
     "catalogs:write",
     "events:read",
+    "flows:read",
+    "flows:write",
     "lists:read",
     "lists:write",
     "metrics:read",
     "profiles:read",
     "profiles:write",
+    "templates:read",
+    "templates:write",
 )
 
 

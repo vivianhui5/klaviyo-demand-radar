@@ -12,13 +12,15 @@ import { QueryState } from "../../components/ui/QueryState";
 import { Tag } from "../../components/ui/Tag";
 import "./ConnectPage.css";
 
-const STEPS = ["Connect Klaviyo", "Import history", "Set lead times", "Turn on flows"];
+// What happens after connecting, in order. The last step stays with the merchant on purpose.
+const STEPS = ["Connect Klaviyo", "Read your data", "Review actions", "Switch on emails in Klaviyo"];
 
 // Mirrors backend/src/demand_radar/oauth/flow.py SCOPES: least privilege, nothing unused.
 const SCOPES = [
   { icon: "package", name: "Catalogs", use: "Read items and stock; write k:inventory fields to items", access: "read, write" },
   { icon: "activity", name: "Events and metrics", use: "Read the intent signals k:inventory forecasts from", access: "read" },
   { icon: "users-group", name: "Lists and profiles", use: "Put each action's audience in a list for your flows", access: "read, write" },
+  { icon: "mail", name: "Flows and templates", use: "Create each action's email as a draft flow you switch on", access: "read, write" },
   { icon: "building-store", name: "Account", use: "Show which account is connected", access: "read" },
 ];
 
@@ -124,7 +126,7 @@ export function ConnectPage() {
     <>
       <PageHeader
         title="Klaviyo connection"
-        description="k:inventory connects with OAuth. It reads your catalog and events, and only writes catalog fields and lists for the actions you approve."
+        description="k:inventory connects with OAuth. It reads your catalog and events. For the actions you approve, it writes catalog fields and lists, and creates emails as draft flows that stay off until you switch them on in Klaviyo."
       />
       <ol className="stepper" aria-label="How connecting works">
         {STEPS.map((step, i) => (
