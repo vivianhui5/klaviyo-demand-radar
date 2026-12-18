@@ -1,15 +1,17 @@
 .btn {
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  line-height: 20px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: var(--r);
   border: 1px solid var(--line-strong);
   background: var(--panel);
+  box-shadow: var(--shadow);
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
@@ -25,19 +27,20 @@
   font-size: 16px;
 }
 .btn-primary {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
 }
 .btn-primary:hover:not(:disabled) {
-  background: #38383d;
+  background: var(--brand-hover);
 }
 .btn-ghost {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
 .btn-sm {
-  height: 30px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 8px;
   font-size: 13px;
 }

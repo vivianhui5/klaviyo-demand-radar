@@ -34,8 +34,8 @@
         <div class="card-head"><div><h2>A demand spike, replayed</h2><div class="sub">Trail runner, slate. Forecast made on day 0 of each window.</div></div><span class="sim-note">Simulated data</span></div>
         <div class="card-body">
           <div class="legend">
-            <span><span class="sw" style="background:#1e1e21"></span>Actual orders</span>
-            <span><span class="sw-line" style="border-color:#2f6fb7"></span>Radar forecast</span>
+            <span><span class="sw" style="background:#1d1e20"></span>Actual orders</span>
+            <span><span class="sw-line" style="border-color:#155fea"></span>Radar forecast</span>
             <span><span class="sw-line" style="border-color:#a3a09c;border-top-style:dotted"></span>Sales-only forecast</span>
           </div>
           <div class="chart"><canvas id="replay" role="img" aria-label="Line chart: actual orders spike around day 12; the radar forecast starts rising around day 3, while the sales-only forecast only reacts after day 14.">The radar forecast anticipates the spike about 9 days before the sales-only forecast reacts.</canvas></div>
@@ -98,7 +98,7 @@
     const lo = DR.baseOptions("");
     lo.indexAxis = "y";
     lo.scales.x = { grid: { color: DR.grid }, border: { display: false }, ticks: { color: "#8a8784" }, title: { display: true, text: "Days ahead of orders", color: "#8a8784" } };
-    lo.scales.y = { grid: { display: false }, ticks: { color: "#1e1e21", font: { family: "-apple-system, BlinkMacSystemFont, sans-serif" } } };
+    lo.scales.y = { grid: { display: false }, ticks: { color: "#1d1e20", font: { family: "-apple-system, BlinkMacSystemFont, sans-serif" } } };
     new Chart(document.getElementById("lead"), {
       type: "bar",
       data: {

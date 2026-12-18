@@ -1,38 +1,38 @@
 /*
   Demand Radar mockups: shared styles.
-  Tokens match the Klaviyo web app: white panels on a cool near-white page,
+  Tokens match the Klaviyo web app: white 16px cards on a cool near-white page,
   charcoal text and primary buttons, neutral grays, blue links, system font.
-  Values were sampled from product screenshots in Klaviyo's help center.
+  Values were measured from computed styles in the live Klaviyo app.
 */
 @import url("https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css");
 
 :root {
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ink: #1e1e21;
-  --ink-2: #5c5c61;
-  --ink-3: #8b8b90;
-  --line: #e3e3e5;
-  --line-strong: #c4c4c8;
-  --page: #f7f7f8;
+  --ink: #1d1e20;
+  --ink-2: #4b4d4e;
+  --ink-3: #747576;
+  --line: #eaedef;
+  --line-strong: #c4c9cf;
+  --page: #f9fafb;
   --panel: #ffffff;
-  --hover: #f2f2f3;
-  --selected: #ebebed;
+  --hover: #eef1f3;
+  --selected: #e5e9ec;
 
-  --brand: #1e1e21;
-  --link: #2f6fb7;
+  --brand: #1d1e20;
+  --link: #155fea;
 
-  --ok-ink: #3d7a1a;   --ok-bg: #e8f7d4;
-  --warn-ink: #8a5a00; --warn-bg: #fff1cc;
-  --bad-ink: #c0262d;  --bad-bg: #fde8e8;
-  --info-ink: #1f5f99; --info-bg: #e3eefa;
-  --idle-ink: #4a4a4f; --idle-bg: #eeeeef;
+  --ok-ink: #2f6a12;   --ok-bg: #e6f6d8;
+  --warn-ink: #7a4f00; --warn-bg: #fff0c7;
+  --bad-ink: #b4232a;  --bad-bg: #fde7e7;
+  --info-ink: #0b4bcb; --info-bg: #e0f2ff;
+  --idle-ink: #1d1e20; --idle-bg: #eaedef;
 
   --r-sm: 4px;
-  --r: 6px;
-  --r-lg: 8px;
-  --sidebar: 236px;
+  --r: 8px;
+  --r-lg: 16px;
+  --sidebar: 240px;
 }
 
 * { box-sizing: border-box; }

@@ -4,26 +4,33 @@
 }
 .table th {
   text-align: left;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink-2);
-  padding: 10px 16px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel-2);
+  background: var(--panel);
   white-space: nowrap;
 }
 .table tbody th {
   background: none;
   font-size: 14px;
   color: var(--ink);
-  padding: 12px 16px;
+  padding: 12px 10px;
+}
+/* Inside a card, line the outer columns up with the card's heading. */
+.card .table tr > :first-child {
+  padding-left: 24px;
+}
+.card .table tr > :last-child {
+  padding-right: 24px;
 }
 .table th.r,
 .table td.r {
   text-align: right;
 }
 .table td {
-  padding: 12px 16px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
