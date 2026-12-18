@@ -289,3 +289,33 @@ def test_short_history_without_empty_lead_in_recovers_signal_leads():
     true_lead = SIGNAL_LEAD_DAYS[Signal.VIEW]
     assert abs(view_lead(trimmed) - true_lead) <= 2
     assert view_lead(padded) < view_lead(trimmed)
+
+
+def test_seed_before_sends_only_older_days(tmp_path, monkeypatch):
+    from demand_radar import cli
+
+    store = simulate_store(n_skus=3, days=40, seed=1)
+    store.panel.to_csv(tmp_path / "panel.csv", index=False)
+    store.catalog.to_csv(tmp_path / "catalog.csv", index=False)
+    sent = {}
+
+    def fake_seed(client, catalog, events, stock, image_base=None):
+        sent["events"] = events
+        return type("Report", (), {"catalog_items": 3, "events": len(events), "jobs": 1})()
+
+    monkeypatch.setattr(cli, "seed_account", fake_seed)
+    monkeypatch.setattr(cli.KlaviyoClient, "from_settings", lambda s: _NullClient())
+    cutoff = store.panel["date"].max() - pd.Timedelta(days=9)
+    cli.main(["seed", "--sim", str(tmp_path), "--days", "30", "--before", str(cutoff.date())])
+
+    days = pd.to_datetime(sent["events"]["timestamp"]).dt.tz_localize(None).dt.normalize()
+    assert days.max() < cutoff
+    assert days.min() >= store.panel["date"].max() - pd.Timedelta(days=29)
+
+
+class _NullClient:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
