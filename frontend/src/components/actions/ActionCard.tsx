@@ -16,6 +16,8 @@ interface ActionCardProps {
   onSkip: (action: Action, skip: boolean) => void;
   /** Anchor for the guided tour's spotlight. */
   tour?: string;
+  /** Inside a product's stack: the product is shown once above, so leave it out here. */
+  compact?: boolean;
 }
 
 /** The product's stock situation as a short pill. */
@@ -59,6 +61,7 @@ export function ActionCard({
   onRun,
   onSkip,
   tour,
+  compact = false,
 }: ActionCardProps) {
   const brief = action.brief;
   const name = product?.name ?? action.sku;
@@ -67,7 +70,9 @@ export function ActionCard({
   const detailsId = useId();
   return (
     <article
-      className={open ? "action-card is-open" : "action-card"}
+      className={["action-card", open && "is-open", compact && "is-compact"]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={headline}
       data-tour={tour}
     >
@@ -84,12 +89,16 @@ export function ActionCard({
         >
           <Icon name="chevron-right" />
         </button>
-        <ProductThumb category={product?.category ?? ""} imageUrl={product?.image_url} />
+        {!compact && (
+          <ProductThumb category={product?.category ?? ""} imageUrl={product?.image_url} />
+        )}
         <div className="ac-summary">
-          <div className="ac-kicker">
-            <Link to={`/products/${encodeURIComponent(action.sku)}`}>{name}</Link>
-            <StockPill product={product} />
-          </div>
+          {!compact && (
+            <div className="ac-kicker">
+              <Link to={`/products/${encodeURIComponent(action.sku)}`}>{name}</Link>
+              <StockPill product={product} />
+            </div>
+          )}
           <h3 className="ac-headline">
             <button
               type="button"

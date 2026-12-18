@@ -220,3 +220,66 @@
   gap: 10px;
   align-items: center;
 }
+
+/* A product and the stack of actions suggested for it. */
+.product-actions {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+.product-actions + .product-actions {
+  margin-top: 12px;
+}
+.pa-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+}
+.pa-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pa-title h3 a {
+  color: var(--ink);
+}
+.pa-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.pa-stack {
+  border-top: 1px solid var(--line);
+}
+.action-card.is-compact {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  padding: 10px 16px;
+}
+.action-card.is-compact + .action-card.is-compact {
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+}
+.action-card.is-compact .ac-top {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.action-card.is-compact .ac-headline {
+  font-weight: 500;
+}
+@media (max-width: 1000px) {
+  .pa-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .action-card.is-compact .ac-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}

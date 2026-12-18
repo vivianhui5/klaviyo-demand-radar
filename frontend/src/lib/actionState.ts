@@ -13,6 +13,30 @@ export function actionState(action: Action): ActionState {
   return "to_review"; // never run, only previewed, or the last live run failed
 }
 
+/** One product's open suggestions, with what they should bring in together. */
+export interface ProductGroup {
+  sku: string;
+  actions: Action[];
+  expectedRevenue: number;
+}
+
+/**
+ * Stack suggestions by product: products with the most expected sales first, and
+ * within a product its biggest action first. Ties keep the order they came in.
+ */
+export function groupByProduct(actions: Action[]): ProductGroup[] {
+  const groups = new Map<string, ProductGroup>();
+  for (const action of actions) {
+    const group = groups.get(action.sku) ?? { sku: action.sku, actions: [], expectedRevenue: 0 };
+    group.actions.push(action);
+    group.expectedRevenue += action.expected_revenue;
+    groups.set(action.sku, group);
+  }
+  const out = [...groups.values()];
+  for (const group of out) group.actions.sort((a, b) => b.expected_revenue - a.expected_revenue);
+  return out.sort((a, b) => b.expectedRevenue - a.expectedRevenue);
+}
+
 export function byState(actions: Action[]): Record<ActionState, Action[]> {
   const out: Record<ActionState, Action[]> = { to_review: [], done: [], skipped: [] };
   for (const action of actions) out[actionState(action)].push(action);
