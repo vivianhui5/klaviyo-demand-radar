@@ -14,7 +14,7 @@ from typing import Any
 
 import pandas as pd
 
-from demand_radar.data.klaviyo_ingest import DEFAULT_MAPPINGS
+from demand_radar.data.klaviyo_ingest import DEFAULT_MAPPINGS, UNASSIGNED_SUPPLIER
 from demand_radar.data.panel import Signal
 from demand_radar.klaviyo import KlaviyoClient
 
@@ -93,6 +93,7 @@ def seed_account(
             inventory_quantity=int(on_hand.get(item.sku, 0)),
             custom_metadata={
                 "category": item.category,
+                "supplier": getattr(item, "supplier", None) or UNASSIGNED_SUPPLIER,
                 "lead_time_days": int(item.lead_time_days),
                 "unit_cost": float(item.unit_cost),
             },

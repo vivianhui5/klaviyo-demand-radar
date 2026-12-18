@@ -39,6 +39,7 @@ from demand_radar.api.schemas import (
 )
 from demand_radar.api.store import LiveRunsUnavailable, StoreService
 from demand_radar.config import Settings, get_settings
+from demand_radar.data.klaviyo_ingest import UNASSIGNED_SUPPLIER
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
 from demand_radar.decisions import ActionKind, PlannedAction
 from demand_radar.forecast.backtest import HORIZON_DAYS, MIN_HISTORY_DAYS, WARMUP_DAYS
@@ -330,9 +331,13 @@ def create_app(
             intent_revenue_saved=round(float(base["lost_revenue"] - radar["lost_revenue"]), 2),
         )
 
+    def supplier_of(meta: dict) -> str:
+        supplier = meta.get("supplier")
+        return supplier if isinstance(supplier, str) and supplier else UNASSIGNED_SUPPLIER
+
     @app.get("/api/purchase-orders", response_model=list[PurchaseOrder])
     def purchase_orders(svc: Service) -> list[PurchaseOrder]:
-        """Draft purchase orders, one per category (standing in for a supplier)."""
+        """Draft purchase orders, one per supplier (the catalog item's ``supplier``)."""
         a = svc.analysis
         info = svc.data.catalog.set_index("sku").to_dict("index")
         lines: dict[str, list[PurchaseOrderLine]] = defaultdict(list)
@@ -343,10 +348,11 @@ def create_app(
                     continue
                 meta = info.get(sku, {})
                 cost = float(meta.get("unit_cost", 0.0))
-                lines[str(meta.get("category", "Other"))].append(
+                lines[supplier_of(meta)].append(
                     PurchaseOrderLine(
                         sku=sku,
                         name=str(meta.get("name", sku)),
+                        category=str(meta.get("category", "")),
                         image_url=optional_text(meta.get("image_url")),
                         quantity=qty,
                         unit_cost=cost,
