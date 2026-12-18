@@ -152,6 +152,7 @@ class ProductRow(BaseModel):
 class Overview(BaseModel):
     as_of: date
     source: str
+    store_name: str
     live_enabled: bool
     summary: Summary
     products: list[ProductRow]

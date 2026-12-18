@@ -189,6 +189,7 @@ def create_app(
         return Overview(
             as_of=a.as_of.date(),
             source=svc.data.source,
+            store_name=svc.data.name,
             live_enabled=svc.live_enabled,
             summary=Summary.of(a.summary),
             products=ranked,

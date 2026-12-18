@@ -118,6 +118,10 @@ def test_skip_sets_an_action_aside_until_restored(api):
     assert api.post("/api/actions/skip", json={"keys": ["nope"]}).status_code == 404
 
 
+def test_overview_names_the_store(api):
+    assert api.get("/api/overview").json()["store_name"] == "Monday's Best"
+
+
 def test_purchase_orders_group_reorders_by_supplier(api):
     orders = api.get("/api/purchase-orders").json()
     assert orders

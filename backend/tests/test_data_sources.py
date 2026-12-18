@@ -176,8 +176,14 @@ def test_load_klaviyo_builds_store_from_account_data():
         def iter_catalog_variants(self):
             yield {"attributes": {"sku": "SKU-1", "inventory_quantity": 4}}
 
+        def get(self, path):
+            assert path == "accounts"
+            org = {"organization_name": "Monday's Best"}
+            return {"data": [{"attributes": {"contact_information": org}}]}
+
     data = load_klaviyo(FakeClient(), history_days=30)
     assert data.source == "klaviyo"
+    assert data.name == "Monday's Best"
     assert data.panel["views"].sum() == 1
     assert set(data.panel["sku"]) == {"SKU-1"}
     assert data.panel["date"].min() == pd.Timestamp(viewed.date())  # no empty lead-in

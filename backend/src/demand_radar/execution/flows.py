@@ -15,7 +15,7 @@ from typing import Any
 from demand_radar.data.klaviyo_seed import STORE_URL
 from demand_radar.decisions.actions import ActionKind, PlannedAction
 
-STORE_NAME = "Monday Atelier"
+STORE_NAME = "Monday's Best"
 
 
 @dataclass(frozen=True)

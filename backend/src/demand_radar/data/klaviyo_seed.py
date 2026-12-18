@@ -19,7 +19,7 @@ from demand_radar.data.panel import Signal
 from demand_radar.klaviyo import KlaviyoClient
 
 METRIC_FOR_SIGNAL = {m.signal: m.metric for m in DEFAULT_MAPPINGS}
-STORE_URL = "https://demo.mondayatelier.example"
+STORE_URL = "https://demo.mondaysbest.example"
 
 
 @dataclass

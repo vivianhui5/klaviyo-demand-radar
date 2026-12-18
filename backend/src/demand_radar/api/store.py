@@ -18,9 +18,9 @@ from demand_radar.evaluate.replay import compare
 from demand_radar.execution import Audiences, AuditLog, DryRunWriter, Executor, RunResult
 from demand_radar.execution.brief import ActionBrief, brief_for, why_for
 from demand_radar.execution.executor import KlaviyoWriter
-from demand_radar.execution.flows import Product
+from demand_radar.execution.flows import STORE_NAME, Product
 from demand_radar.forecast import BacktestResult, run_backtest
-from demand_radar.klaviyo import KlaviyoClient
+from demand_radar.klaviyo import KlaviyoClient, KlaviyoError
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,7 @@ class StoreData:
     catalog: pd.DataFrame
     events: pd.DataFrame
     true_demand: pd.DataFrame | None = None
+    name: str = STORE_NAME  # shown in the app; a live account's organization name
 
 
 def load_demo(seed: int = 7, n_skus: int = N_SKUS, days: int = 240) -> StoreData:
@@ -51,7 +52,17 @@ def load_klaviyo(
     catalog, inventory = catalog_from_klaviyo(client, as_of)
     start = history_start(events, pd.Timestamp(since.date()))
     panel = build_daily_panel(events, inventory, start=start, end=as_of)
-    return StoreData("klaviyo", panel, catalog, events)
+    return StoreData("klaviyo", panel, catalog, events, name=account_name(client))
+
+
+def account_name(client: KlaviyoClient) -> str:
+    """The account's organization name from Klaviyo, or a neutral fallback."""
+    try:
+        accounts = client.get("accounts").get("data", [])
+        contact = accounts[0]["attributes"].get("contact_information") or {}
+        return str(contact.get("organization_name") or "Your store")
+    except (KlaviyoError, LookupError, TypeError):
+        return "Your store"
 
 
 def history_start(events: pd.DataFrame, earliest: pd.Timestamp) -> pd.Timestamp:
