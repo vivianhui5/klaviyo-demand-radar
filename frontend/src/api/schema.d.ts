@@ -237,7 +237,7 @@ export interface paths {
         };
         /**
          * Purchase Orders
-         * @description Draft purchase orders, one per category (standing in for a supplier).
+         * @description Draft purchase orders, one per supplier (the catalog item's ``supplier``).
          */
         get: operations["purchase_orders_api_purchase_orders_get"];
         put?: never;
@@ -545,6 +545,11 @@ export interface components {
             sku: string;
             /** Name */
             name: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
             /** Image Url */
             image_url?: string | null;
             /** Quantity */

@@ -7,6 +7,7 @@ import { ActionsPage } from "./pages/actions/ActionsPage";
 import { ConnectPage } from "./pages/connect/ConnectPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/overview/OverviewPage";
+import { PurchaseOrderPage } from "./pages/purchase-orders/PurchaseOrderPage";
 import { PurchaseOrdersPage } from "./pages/purchase-orders/PurchaseOrdersPage";
 
 /** Retry network and server errors once; a 4xx won't change on retry. */
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: "actions", element: <ActionsPage /> },
       { path: "backtest", element: <BacktestPage /> },
       { path: "purchase-orders", element: <PurchaseOrdersPage /> },
+      { path: "purchase-orders/:supplier", element: <PurchaseOrderPage /> },
       // The actions log merged into Actions; keep old links working.
       { path: "activity", element: <Navigate to="/actions?tab=done" replace /> },
       { path: "connect", element: <ConnectPage /> },
