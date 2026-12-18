@@ -242,6 +242,41 @@ class BacktestOut(BaseModel):
     leads: dict[str, float]
 
 
+class ForecastSignalOut(BaseModel):
+    key: str = Field(description="Panel column, e.g. carts or metric_added_to_wishlist")
+    label: str = Field(description="The Klaviyo metric name")
+    shoppers: int
+    products: int
+    lead_days: int | None
+    correlation: float | None = Field(
+        description="How closely it tracks orders at its lead, pooled across products"
+    )
+    recommended: bool
+    active: bool
+    note: str
+
+
+class UnusableMetricOut(BaseModel):
+    metric: str
+    reason: str
+
+
+class ForecastingOut(BaseModel):
+    active: list[str]
+    recommended: list[str]
+    signals: list[ForecastSignalOut]
+    unusable: list[UnusableMetricOut]
+
+
+class SignalsRequest(BaseModel):
+    signals: list[str]
+
+
+class EvaluationOut(BaseModel):
+    signals: list[str]
+    backtest: BacktestOut
+
+
 class PurchaseOrderLine(BaseModel):
     sku: str
     name: str

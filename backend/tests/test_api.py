@@ -137,7 +137,8 @@ def test_backtest_scores_against_true_demand(api):
     body = api.get("/api/backtest").json()
     assert body["scored_against"] == "true demand"
     assert body["overall"]["radar"] < body["overall"]["baseline"]
-    assert {"views", "carts"} <= set(body["leads"])
+    # The forecast uses the recommended signals until the merchant chooses.
+    assert set(body["leads"]) == set(api.get("/api/forecasting").json()["active"])
 
 
 def test_cors_allows_only_the_local_frontend(api):
@@ -151,6 +152,19 @@ def test_cors_allows_only_the_local_frontend(api):
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
     )
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_cors_allows_saving_forecast_signals(api):
+    res = api.options(
+        "/api/forecasting",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert res.status_code == 200
+    assert "PUT" in res.headers["access-control-allow-methods"]
 
 
 def test_impact_compares_policies_on_the_demo_store(api):
@@ -186,6 +200,7 @@ def test_slow_replay_does_not_block_other_results(demo_data):
     import time
 
     svc = StoreService(demo_data, AuditLog())
+    _ = svc.recommended_signals  # backtests to pick the signals; not what this test times
     started = threading.Event()
 
     def slow_impact():
@@ -222,3 +237,48 @@ def test_concurrent_first_requests_load_the_store_once(demo_data, monkeypatch):
         codes = list(pool.map(lambda path: client.get(path).status_code, ["/api/overview"] * 4))
     assert codes == [200] * 4
     assert len(calls) == 1
+
+
+def test_forecasting_lists_signals_with_a_recommendation(api):
+    body = api.get("/api/forecasting").json()
+    keys = [s["key"] for s in body["signals"]]
+    assert keys == ["views", "carts", "checkouts", "back_in_stock", "email_clicks"]
+    labels = {s["key"]: s["label"] for s in body["signals"]}
+    assert labels["carts"] == "Added to Cart"
+    assert "back_in_stock" not in body["active"] and "back_in_stock" not in body["recommended"]
+    assert set(body["recommended"]) <= set(keys) and body["recommended"]
+    assert all(s["active"] == (s["key"] in body["active"]) for s in body["signals"])
+    assert body["unusable"] == []
+
+
+def test_evaluate_tests_a_selection_without_saving_it(api):
+    before = api.get("/api/forecasting").json()["active"]
+    res = api.post("/api/forecasting/evaluate", json={"signals": ["views"]})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["signals"] == ["views"]
+    assert set(body["backtest"]["leads"]) == {"views"}
+    assert api.get("/api/forecasting").json()["active"] == before
+    bad = api.post("/api/forecasting/evaluate", json={"signals": ["nope"]})
+    assert bad.status_code == 400 and "nope" in bad.json()["detail"]
+    assert api.post("/api/forecasting/evaluate", json={"signals": []}).status_code == 400
+
+
+def test_saving_signals_reforecasts_with_them(demo_data, tmp_path):
+    from demand_radar.api.preferences import Preferences
+
+    db = tmp_path / "prefs.db"
+    api = TestClient(create_app(StoreService(demo_data, AuditLog(), preferences=Preferences(db))))
+    recommended = api.get("/api/forecasting").json()["recommended"]
+    assert set(api.get("/api/backtest").json()["leads"]) == set(recommended)
+
+    saved = api.put("/api/forecasting", json={"signals": ["carts", "views"]}).json()
+    assert saved["active"] == ["carts", "views"]
+    assert set(api.get("/api/backtest").json()["leads"]) == {"carts", "views"}
+    sku = api.get("/api/overview").json()["products"][0]["sku"]
+    fitted = {s["signal"] for s in api.get(f"/api/products/{sku}").json()["model"]["signals"]}
+    assert fitted <= {"carts", "views"}
+
+    # The choice survives a restart.
+    again = TestClient(create_app(StoreService(demo_data, AuditLog(), preferences=Preferences(db))))
+    assert again.get("/api/forecasting").json()["active"] == ["carts", "views"]
