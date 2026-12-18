@@ -149,6 +149,14 @@ def test_iter_events_filters_by_metric_and_window(client):
         "less-than(datetime,2026-02-01T00:00:00Z))"
     )
     assert params["sort"] == "datetime"
+    assert "fields[event]" not in params
+
+
+@respx.mock
+def test_iter_events_can_request_a_sparse_fieldset(client):
+    route = respx.get(f"{BASE}/events").mock(return_value=httpx.Response(200, json={"data": []}))
+    list(client.iter_events("M1", fields=("datetime", "event_properties")))
+    assert route.calls.last.request.url.params["fields[event]"] == "datetime,event_properties"
 
 
 ITEM = "$custom:::$default:::SKU-1"

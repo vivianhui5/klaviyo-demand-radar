@@ -10,8 +10,10 @@ configuration instead of code.
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
+from itertools import pairwise
 from typing import Any
 
 import pandas as pd
@@ -82,28 +84,57 @@ def rows_from_event(event: dict[str, Any], mapping: SignalMapping) -> Iterator[d
         yield {**base, "sku": sku, "quantity": qty}
 
 
+EVENT_FIELDS = ("datetime", "event_properties")
+INGEST_WORKERS = 8
+
+
+def time_slices(since: datetime, until: datetime, n: int) -> list[tuple[datetime, datetime]]:
+    """Split ``[since, until)`` into ``n`` contiguous, non-overlapping windows."""
+    step = (until - since) / n
+    edges = [since + step * i for i in range(n)] + [until]
+    return list(pairwise(edges))
+
+
 def events_from_klaviyo(
     client: KlaviyoClient,
     *,
     since: datetime,
     until: datetime | None = None,
     mappings: Iterable[SignalMapping] = DEFAULT_MAPPINGS,
+    workers: int = INGEST_WORKERS,
 ) -> tuple[pd.DataFrame, IngestReport]:
-    """Pull mapped metrics from Klaviyo into an events frame for ``build_daily_panel``."""
+    """Pull mapped metrics from Klaviyo into an events frame for ``build_daily_panel``.
+
+    Event pages can only be read one after another, so a single cursor is
+    bound by round-trip time (~0.5 s a page of 200). Each metric's window is
+    split into ``workers`` slices fetched in parallel, well inside Klaviyo's
+    rate limit; the client retries any 429 with backoff. Rows come back in
+    metric and time order regardless of which slice finishes first.
+    """
+    until = until or datetime.now(UTC)
     report = IngestReport()
     metric_ids = client.metric_ids_by_name()
-    rows: list[dict[str, Any]] = []
+    jobs: list[tuple[SignalMapping, str, datetime, datetime]] = []
     for mapping in mappings:
         metric_id = metric_ids.get(mapping.metric)
         if metric_id is None:
             report.missing_metrics.append(mapping.metric)
             continue
-        for event in client.iter_events(metric_id, since=since, until=until):
-            report.events_read += 1
-            produced = list(rows_from_event(event, mapping))
-            if not produced:
-                report.skipped_no_sku += 1
-            rows.extend(produced)
+        jobs.extend((mapping, metric_id, a, b) for a, b in time_slices(since, until, workers))
+
+    def fetch(job: tuple[SignalMapping, str, datetime, datetime]) -> list[dict[str, Any]]:
+        _, metric_id, a, b = job
+        return list(client.iter_events(metric_id, since=a, until=b, fields=EVENT_FIELDS))
+
+    rows: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=max(workers, 1)) as pool:
+        for (mapping, *_), events in zip(jobs, pool.map(fetch, jobs), strict=True):
+            for event in events:
+                report.events_read += 1
+                produced = list(rows_from_event(event, mapping))
+                if not produced:
+                    report.skipped_no_sku += 1
+                rows.extend(produced)
     report.rows_kept = len(rows)
     frame = pd.DataFrame.from_records(rows, columns=list(EVENT_COLUMNS))
     return frame, report
