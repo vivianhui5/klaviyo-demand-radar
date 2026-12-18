@@ -358,3 +358,50 @@ class _NullClient:
 
     def __exit__(self, *exc):
         return False
+
+
+def test_discover_mappings_finds_product_metrics_and_explains_the_rest():
+    from demand_radar.data.klaviyo_ingest import discover_mappings, signal_key
+
+    def event(props):
+        return {
+            "attributes": {"datetime": "2027-01-01T00:00:00Z", "event_properties": props},
+            "relationships": {"profile": {"data": {"id": "P1"}}},
+        }
+
+    samples = {
+        "W": [event({"SKU": "SKU-1"})],
+        "G": [event({"Items": [{"SKU": "SKU-2"}]})],
+        "E": [event({"Subject": "Hello"})],
+        "N": [],
+    }
+
+    class FakeClient:
+        def __init__(self):
+            self.read = []
+
+        def iter_events(self, metric_id, *, fields=None):
+            self.read.append(metric_id)
+            yield from samples[metric_id]
+
+    client = FakeClient()
+    found, unusable = discover_mappings(
+        client,
+        {
+            "Viewed Product": "V",  # already a standard signal
+            "Placed Order": "O",  # an order metric, never a signal
+            "Added to Wishlist": "W",
+            "Gift Box Built": "G",
+            "Opened Email": "E",
+            "Quiz Started": "N",
+        },
+    )
+    assert sorted(client.read) == ["E", "G", "N", "W"]
+    by_metric = {m.metric: m for m in found}
+    assert by_metric["Added to Wishlist"].signal == signal_key("Added to Wishlist")
+    assert by_metric["Added to Wishlist"].signal == "metric_added_to_wishlist"
+    assert by_metric["Gift Box Built"].items_key == "Items"
+    reasons = {u.metric: u.reason for u in unusable}
+    assert reasons["Quiz Started"] == "No events yet"
+    assert "don't name a product" in reasons["Opened Email"]
+
