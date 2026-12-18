@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   useActions,
@@ -19,17 +18,19 @@ import { Card } from "../../components/ui/Card";
 import { Icon } from "../../components/ui/Icon";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
 import { Tabs } from "../../components/ui/Tabs";
-import { SITUATION, byState } from "../../lib/actionState";
+import { GOALS, type GoalId, byState } from "../../lib/actionState";
 import { formatCurrency } from "../../lib/format";
-import { MODES } from "../../lib/labels";
 import "../../components/actions/ActionCard.css";
 
-const TABS = ["review", "previewed", "done", "skipped"] as const;
-type Tab = (typeof TABS)[number];
+const LOG_TABS = ["previewed", "done", "skipped"] as const;
+type LogTab = (typeof LOG_TABS)[number];
+type Tab = GoalId | LogTab;
 
-const isTab = (value: string | null): value is Tab => TABS.includes(value as Tab);
+const TAB_IDS: readonly string[] = [...GOALS.map((g) => g.id), ...LOG_TABS];
+const isTab = (value: string | null): value is Tab => value !== null && TAB_IDS.includes(value);
 
-interface ReviewProps {
+interface GoalProps {
+  goal: (typeof GOALS)[number];
   actions: Action[];
   products: Map<string, ProductRow>;
   liveEnabled: boolean;
@@ -38,91 +39,62 @@ interface ReviewProps {
   onSkip: (action: Action, skip: boolean) => void;
 }
 
-/** Suggestions nobody has looked at yet, as cards, filtered by situation. */
-function ReviewTab({ actions, products, liveEnabled, busy, onRun, onSkip }: ReviewProps) {
-  const [mode, setMode] = useState<string | null>(null);
-  const visible = mode ? actions.filter((a) => a.mode === mode) : actions;
-  const total = visible.reduce((sum, a) => sum + a.expected_revenue, 0);
-
-  if (actions.length === 0) {
-    return (
-      <Card>
-        <EmptyState icon="circle-check" title="All caught up">
-          Every suggestion has been previewed, run or skipped. New ones appear here as stock and
-          demand change.
-        </EmptyState>
-      </Card>
-    );
-  }
+/** Suggestions nobody has looked at yet for one goal (slow down, sell more, win back). */
+function GoalTab({ goal, actions, products, liveEnabled, busy, onRun, onSkip }: GoalProps) {
+  const total = actions.reduce((sum, a) => sum + a.expected_revenue, 0);
   return (
     <>
-      <div className="filter-chips" role="group" aria-label="Filter by situation">
-        <button
-          type="button"
-          className="filter-chip"
-          aria-pressed={mode === null}
-          onClick={() => {
-            setMode(null);
-          }}
-        >
-          All <span className="n">{actions.length}</span>
-        </button>
-        {MODES.map((m) => {
-          const n = actions.filter((a) => a.mode === m).length;
-          if (n === 0) return null;
-          return (
-            <button
-              key={m}
-              type="button"
-              className="filter-chip"
-              aria-pressed={mode === m}
-              onClick={() => {
-                setMode(m);
-              }}
-            >
-              <Icon name={SITUATION[m].icon} />
-              {SITUATION[m].label} <span className="n">{n}</span>
-            </button>
-          );
-        })}
-        <span className="chips-end subtle">
-          {total > 0 && (
-            <>
-              About <b>{formatCurrency(total)}</b> in expected sales
-            </>
-          )}
-          {visible.length > 1 && (
-            <Button
-              size="sm"
-              icon="eye"
-              disabled={busy}
-              onClick={() => {
-                onRun(visible, true);
-              }}
-            >
-              Preview these {visible.length}
-            </Button>
-          )}
-        </span>
+      <div className="goal-bar">
+        <p className="goal-blurb">{goal.blurb}</p>
+        {actions.length > 0 && (
+          <span className="goal-end subtle">
+            {total > 0 && (
+              <>
+                About <b>{formatCurrency(total)}</b> in expected sales
+              </>
+            )}
+            {actions.length > 1 && (
+              <Button
+                size="sm"
+                icon="eye"
+                disabled={busy}
+                onClick={() => {
+                  onRun(actions, true);
+                }}
+              >
+                Preview these {actions.length}
+              </Button>
+            )}
+          </span>
+        )}
       </div>
-      {visible.map((action) => (
-        <ActionCard
-          key={action.key}
-          action={action}
-          product={products.get(action.sku)}
-          liveEnabled={liveEnabled}
-          busy={busy}
-          onRun={onRun}
-          onSkip={onSkip}
-        />
-      ))}
+      {actions.length === 0 ? (
+        <Card>
+          <EmptyState icon="circle-check" title="All caught up">
+            Nothing to review here. New suggestions appear as stock and demand change.
+          </EmptyState>
+        </Card>
+      ) : (
+        actions.map((action) => (
+          <ActionCard
+            key={action.key}
+            action={action}
+            product={products.get(action.sku)}
+            liveEnabled={liveEnabled}
+            busy={busy}
+            onRun={onRun}
+            onSkip={onSkip}
+          />
+        ))
+      )}
     </>
   );
 }
 
 export function ActionsPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = isTab(params.get("tab")) ? (params.get("tab") as Tab) : "review";
+  const requested = params.get("tab");
+  const tab: Tab = isTab(requested) ? requested : "slow";
   const actions = useActions();
   const activity = useActivity();
   const liveEnabled = useLiveEnabled();
@@ -139,18 +111,21 @@ export function ActionsPage() {
   };
 
   function content() {
+    const goal = GOALS.find((g) => g.id === tab);
+    if (goal) {
+      return (
+        <GoalTab
+          goal={goal}
+          actions={groups.to_review.filter((a) => a.mode === goal.mode)}
+          products={products}
+          liveEnabled={liveEnabled}
+          busy={busy}
+          onRun={runner.run}
+          onSkip={onSkip}
+        />
+      );
+    }
     switch (tab) {
-      case "review":
-        return (
-          <ReviewTab
-            actions={groups.to_review}
-            products={products}
-            liveEnabled={liveEnabled}
-            busy={busy}
-            onRun={runner.run}
-            onSkip={onSkip}
-          />
-        );
       case "previewed":
         return (
           <>
@@ -161,7 +136,7 @@ export function ActionsPage() {
             <Card>
               {groups.previewed.length === 0 ? (
                 <LogEmpty title="Nothing previewed">
-                  Preview a suggestion under To review and it waits here until you run or skip it.
+                  Preview a suggestion and it waits here until you run or skip it.
                 </LogEmpty>
               ) : (
                 <PreviewedList
@@ -224,14 +199,23 @@ export function ActionsPage() {
         </div>
       )}
       <Tabs
-        label="Actions by stage"
+        label="Actions by goal and stage"
         value={tab}
         onChange={(id) => {
-          setParams(id === "review" ? {} : { tab: id }, { replace: true });
+          setParams(id === "slow" ? {} : { tab: id }, { replace: true });
         }}
         options={[
-          { id: "review", label: "To review", count: groups.to_review.length },
-          { id: "previewed", label: "Previewed", count: groups.previewed.length },
+          ...GOALS.map((g) => ({
+            id: g.id,
+            label: g.label,
+            count: groups.to_review.filter((a) => a.mode === g.mode).length,
+          })),
+          {
+            id: "previewed",
+            label: "Previewed",
+            count: groups.previewed.length,
+            divider: true,
+          },
           { id: "done", label: "Done", count: runs.length },
           { id: "skipped", label: "Skipped", count: groups.skipped.length },
         ]}

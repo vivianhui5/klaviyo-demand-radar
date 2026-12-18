@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action } from "../api/types";
-import { actionState, byState } from "./actionState";
+import { GOALS, actionState, byState } from "./actionState";
 
 const base = {
   key: "k",
@@ -34,5 +34,12 @@ describe("actionState", () => {
     expect(groups.to_review).toHaveLength(1);
     expect(groups.previewed).toHaveLength(1);
     expect(groups.done).toHaveLength(0);
+  });
+});
+
+describe("GOALS", () => {
+  it("gives each Klaviyo planning mode one tab and leaves purchase orders out", () => {
+    expect(GOALS.map((g) => g.mode)).toEqual(["calm", "boost", "recover"]);
+    expect(GOALS.map((g) => g.label)).toEqual(["Slow down", "Sell more", "Win back"]);
   });
 });

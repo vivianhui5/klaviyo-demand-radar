@@ -187,33 +187,16 @@
   background: var(--warn-bg);
   color: var(--warn-ink);
 }
-.filter-chips {
+.goal-bar {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
   margin-bottom: 12px;
 }
-.filter-chip {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: 1px dashed var(--line-strong);
-  background: var(--panel);
+.goal-blurb {
+  margin: 0;
   color: var(--ink-2);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.filter-chip[aria-pressed="true"] {
-  border-style: solid;
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.filter-chip .n {
-  color: var(--ink-3);
+  max-width: 640px;
 }
 @media (max-width: 1000px) {
   .ac-top {
@@ -230,8 +213,9 @@
     border-top: 1px solid var(--line);
   }
 }
-.filter-chips .chips-end {
+.goal-bar .goal-end {
   margin-left: auto;
+  white-space: nowrap;
   display: flex;
   gap: 10px;
   align-items: center;

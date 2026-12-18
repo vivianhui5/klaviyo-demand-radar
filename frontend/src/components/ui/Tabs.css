@@ -30,3 +30,9 @@
   color: var(--ink-3);
   margin-left: 4px;
 }
+.tab-divider {
+  width: 1px;
+  height: 18px;
+  align-self: center;
+  background: var(--line-strong);
+}
