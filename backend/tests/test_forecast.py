@@ -134,7 +134,10 @@ def test_recommend_keeps_only_signals_that_cut_backtest_error():
     scores = [_score("views", 0.6), _score("carts", 0.5), _score("clicks", 0.4), _score("bis", 0.1)]
     errors = {
         ("views",): 0.30,
+        ("carts",): 0.31,
+        ("clicks",): 0.33,
         ("carts", "views"): 0.27,  # helps
+        ("clicks", "views"): 0.29,
         ("carts", "clicks", "views"): 0.269,  # below the margin
     }
     tried = []
@@ -145,12 +148,23 @@ def test_recommend_keeps_only_signals_that_cut_backtest_error():
 
     out, chosen = recommend(scores, error_of)
     assert chosen == ("carts", "views")
-    assert tried == list(errors)  # strongest first; the screened-out signal is never tried
+    assert set(tried) == set(errors)  # the screened-out signal is never tried
     by_key = {s.key: s for s in out}
     assert by_key["views"].recommended and by_key["carts"].recommended
     assert not by_key["clicks"].recommended
     assert "adds no accuracy" in by_key["clicks"].note
     assert by_key["bis"].note == "Moves 4 days ahead of orders"  # untouched
+
+
+def test_recommend_starts_from_the_most_accurate_signal_not_the_most_correlated():
+    from demand_radar.forecast.signals import recommend
+
+    # Views track orders more closely, but wishlist adds forecast better on
+    # their own, and adding views back makes the forecast worse.
+    scores = [_score("views", 0.54), _score("wishlist", 0.48)]
+    errors = {("views",): 0.474, ("wishlist",): 0.451, ("views", "wishlist"): 0.457}
+    _, chosen = recommend(scores, errors.__getitem__)
+    assert chosen == ("wishlist",)
 
 
 def test_recommend_falls_back_to_the_screen_without_enough_history():
