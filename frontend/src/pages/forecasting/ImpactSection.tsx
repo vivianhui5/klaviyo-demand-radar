@@ -3,7 +3,9 @@ import type { Impact, PolicyTotals } from "../../api/types";
 import { Card, CardHead } from "../../components/ui/Card";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { QueryState } from "../../components/ui/QueryState";
+import { SortHeader } from "../../components/ui/SortHeader";
 import { formatCurrency, formatNumber, formatPercent } from "../../lib/format";
+import { useSort, type Columns } from "../../lib/sort";
 import "../../components/ui/Table.css";
 
 const POLICY: Record<string, { label: string; detail: string }> = {
@@ -12,21 +14,40 @@ const POLICY: Record<string, { label: string; detail: string }> = {
   radar: { label: "k:inventory decisions, intent forecast", detail: "Better planning plus Klaviyo intent signals" },
 };
 
+const COLUMNS = {
+  policy: (p) => POLICY[p.policy]?.label ?? p.policy,
+  lost: (p) => p.lost_revenue,
+  stockout: (p) => p.stockout_days,
+  stock: (p) => p.avg_stock_value,
+  fill: (p) => p.fill_rate,
+} satisfies Columns<PolicyTotals, string>;
+
 function PolicyTable({ policies }: { policies: PolicyTotals[] }) {
+  const { rows, sort } = useSort(policies, COLUMNS);
   return (
     <table className="table">
       <caption className="sr-only">Outcomes of each purchasing policy on the same demand</caption>
       <thead>
         <tr>
-          <th scope="col">Policy</th>
-          <th scope="col" className="r">Lost revenue</th>
-          <th scope="col" className="r">Stockout days</th>
-          <th scope="col" className="r">Avg stock value</th>
-          <th scope="col" className="r">Fill rate</th>
+          <SortHeader column="policy" sort={sort}>
+            Policy
+          </SortHeader>
+          <SortHeader column="lost" sort={sort} className="r">
+            Lost revenue
+          </SortHeader>
+          <SortHeader column="stockout" sort={sort} className="r">
+            Stockout days
+          </SortHeader>
+          <SortHeader column="stock" sort={sort} className="r">
+            Avg stock value
+          </SortHeader>
+          <SortHeader column="fill" sort={sort} className="r">
+            Fill rate
+          </SortHeader>
         </tr>
       </thead>
       <tbody>
-        {policies.map((p) => (
+        {rows.map((p) => (
           <tr key={p.policy}>
             <th scope="row" className="cell-title">
               {POLICY[p.policy]?.label ?? p.policy}

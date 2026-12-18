@@ -68,3 +68,30 @@
 .table .col-action {
   min-width: 240px;
 }
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sort-btn:hover,
+.sort-btn.is-active {
+  color: var(--ink);
+}
+.sort-icon {
+  font-size: 14px;
+  opacity: 0;
+}
+.sort-btn:hover .sort-icon,
+.sort-btn:focus-visible .sort-icon {
+  opacity: 0.5;
+}
+.sort-btn.is-active .sort-icon {
+  opacity: 1;
+}

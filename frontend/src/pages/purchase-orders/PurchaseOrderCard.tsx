@@ -3,9 +3,11 @@ import type { PurchaseOrder } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { Card, CardHead } from "../../components/ui/Card";
 import { ProductCell } from "../../components/ui/ProductThumb";
+import { SortHeader } from "../../components/ui/SortHeader";
 import { Tag } from "../../components/ui/Tag";
 import { formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
 import { supplierEmail } from "../../lib/purchaseOrder";
+import { useSort, type Columns } from "../../lib/sort";
 import "../../components/ui/Table.css";
 import "./PurchaseOrders.css";
 
@@ -49,8 +51,19 @@ function SupplierMessage({ order, storeName }: { order: PurchaseOrder; storeName
   );
 }
 
+type Line = PurchaseOrder["lines"][number];
+
+const COLUMNS = {
+  product: (l) => l.name,
+  quantity: (l) => l.quantity,
+  unitCost: (l) => l.unit_cost,
+  total: (l) => l.total,
+  arrives: (l) => l.arrives,
+} satisfies Columns<Line, string>;
+
 export function PurchaseOrderCard({ order, storeName }: { order: PurchaseOrder; storeName: string }) {
   const units = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const { rows, sort } = useSort(order.lines, COLUMNS);
   return (
     <Card>
       <CardHead
@@ -70,21 +83,25 @@ export function PurchaseOrderCard({ order, storeName }: { order: PurchaseOrder; 
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">Product</th>
-              <th scope="col" className="r">
+              <SortHeader column="product" sort={sort}>
+                Product
+              </SortHeader>
+              <SortHeader column="quantity" sort={sort} className="r">
                 Quantity
-              </th>
-              <th scope="col" className="r">
+              </SortHeader>
+              <SortHeader column="unitCost" sort={sort} className="r">
                 Unit cost
-              </th>
-              <th scope="col" className="r">
+              </SortHeader>
+              <SortHeader column="total" sort={sort} className="r">
                 Total
-              </th>
-              <th scope="col">Arrives</th>
+              </SortHeader>
+              <SortHeader column="arrives" sort={sort}>
+                Arrives
+              </SortHeader>
             </tr>
           </thead>
           <tbody>
-            {order.lines.map((line) => (
+            {rows.map((line) => (
               <tr key={line.sku}>
                 <td>
                   <ProductCell
