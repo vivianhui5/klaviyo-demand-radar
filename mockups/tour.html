@@ -6,12 +6,39 @@
   <title>Guided tour · k:inventory</title>
   <link rel="stylesheet" href="assets/styles.css">
   <style>
-    :root { --page: #ffffff; }
-    .screen[hidden] { display: none; }
-    .nav a { cursor: pointer; }
-    .help-btn { margin-top: 10px; width: 100%; justify-content: flex-start; }
+    :root { --page: #ffffff; --bar: 42px; }
+    body { background: #fff; }
+    .screen[hidden], .shell[hidden] { display: none; }
 
-    /* Spotlight: one box whose huge shadow dims everything around the target. */
+    /* Browser-style tab bar: the story moves between Klaviyo and k:inventory. */
+    .browser {
+      height: var(--bar); background: #e9ebee; display: flex; align-items: flex-end; gap: 4px;
+      padding: 0 12px; border-bottom: 1px solid var(--line-strong); position: sticky; top: 0; z-index: 20;
+    }
+    .browser .lights { display: flex; gap: 6px; align-self: center; margin-right: 10px; }
+    .browser .lights i { width: 11px; height: 11px; border-radius: 50%; background: #c9ccd1; display: block; }
+    .btab {
+      display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border-radius: 10px 10px 0 0;
+      font-size: 13px; color: var(--ink-2); cursor: pointer; border: 0; background: transparent; font-family: inherit;
+    }
+    .btab.on { background: #fff; color: var(--ink); font-weight: 500; }
+    .btab .fav { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 11px; color: #fff; }
+    .shell { min-height: calc(100vh - var(--bar)); }
+    .app.shell { display: grid; }
+
+    /* Klaviyo-style shell (simplified). */
+    .kl { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .kl-side { border-right: 1px solid var(--line); padding: 16px 10px; background: #fbfbfc; }
+    .kl-brand { font-weight: 700; font-size: 17px; padding: 2px 10px 14px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+    .kl-brand .fav { background: #1d1e20; }
+    .kl-nav a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; color: var(--ink); font-size: 14px; }
+    .kl-nav a i { font-size: 18px; color: var(--ink-2); }
+    .kl-nav a.on { background: var(--selected); font-weight: 500; }
+    .kl-nav .sub { padding-left: 38px; font-size: 13px; }
+    .kl-nav .group { font-size: 11px; color: var(--ink-3); padding: 12px 10px 4px; }
+    .kl-main .page { max-width: 1180px; }
+
+    /* Tour card and spotlight. */
     .tour-spot {
       position: fixed; z-index: 90; pointer-events: none; border-radius: 12px;
       box-shadow: 0 0 0 3px #fff, 0 0 0 9999px rgba(20, 22, 26, 0.55);
@@ -19,29 +46,56 @@
     }
     .tour-spot.centered { top: 50% !important; left: 50% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 9999px rgba(20, 22, 26, 0.55); }
     .tour-pop {
-      position: fixed; z-index: 100; width: 360px; background: #fff; border-radius: 14px;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24); padding: 18px 20px 14px;
-      transition: top .35s ease, left .35s ease, opacity .2s ease;
+      position: fixed; z-index: 100; width: 370px; background: #fff; border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24); padding: 16px 20px 14px;
+      transition: top .35s ease, left .35s ease;
     }
-    .tour-pop.wide { width: 460px; padding: 26px 28px 18px; }
-    .tour-pop .eyebrow { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
-    .tour-pop h2 { font-size: 18px; margin: 6px 0 8px; letter-spacing: -0.01em; }
+    .tour-pop.dragging { transition: none; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32); }
+    .tour-pop.wide { width: 480px; padding: 22px 28px 18px; }
+    .tour-grip { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); cursor: grab; user-select: none; padding-right: 64px; min-height: 26px; }
+    .tour-pop.dragging .tour-grip { cursor: grabbing; }
+    .tour-grip .ti-grip-vertical { font-size: 15px; color: var(--line-strong); }
+    .tour-pop h2 { font-size: 18px; margin: 4px 0 8px; letter-spacing: -0.01em; }
     .tour-pop.wide h2 { font-size: 22px; }
     .tour-pop p { margin: 0 0 8px; color: var(--ink-2); line-height: 1.5; }
-    .tour-pop .stat { display: inline-block; font-weight: 600; color: var(--ink); }
+    .tour-pop .stat { font-weight: 600; color: var(--ink); }
+    .tour-pop .hint { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--link); font-weight: 500; margin-top: 4px; }
+    .tour-tools .btn[hidden] { display: none; }
+    .tour-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 2px; }
     .tour-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
-    .tour-dots { display: flex; gap: 5px; }
+    .tour-dots { display: flex; gap: 4px; flex-wrap: wrap; max-width: 180px; }
     .tour-dots button { width: 7px; height: 7px; border-radius: 50%; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; }
-    .tour-dots button.on { background: var(--ink); width: 18px; border-radius: 4px; }
+    .tour-dots button.on { background: var(--ink); width: 16px; border-radius: 4px; }
     .tour-btns { display: flex; gap: 6px; }
-    .tour-close { position: absolute; top: 10px; right: 10px; }
     .tour-keys { font-size: 11px; color: var(--ink-3); margin-top: 10px; }
     .tour-keys kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 4px; }
     .loop { display: flex; gap: 8px; margin: 12px 0 6px; }
     .loop div { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--ink-2); }
     .loop b { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); margin-bottom: 2px; }
+    .chapters { display: flex; gap: 4px; }
+    .chapters span { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--idle-bg); color: var(--ink-3); }
+    .chapters span.done { color: var(--ink-2); }
+    .chapters span.on { background: var(--ink); color: #fff; font-weight: 500; }
+    .clickable-pulse { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { background: #fff; } 50% { background: #eef4ff; } }
 
     /* Screen bits that the shared stylesheet doesn't have. */
+    .ok-ink { color: var(--ok-ink); }
+    .act-panel[hidden] { display: none; }
+    .tabs a { cursor: pointer; }
+    .scopes { list-style: none; margin: 0; padding: 0; }
+    .scopes li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .scopes li:first-child { border-top: 0; }
+    .scopes li > i { font-size: 18px; color: var(--ink-2); }
+    .scopes li > div { flex: 1; }
+    .steps-row { display: flex; gap: 10px; margin-top: 14px; }
+    .steps-row div { flex: 1; font-size: 12px; color: var(--ink-2); border-top: 3px solid var(--line); padding-top: 8px; }
+    .steps-row div.on { border-color: var(--ink); color: var(--ink); font-weight: 500; }
+    .connected-only { display: none; }
+    [data-screen="connect"].connected .connected-only { display: block; }
+    [data-screen="connect"].connected .disconnected-only { display: none; }
+    .warn-ink { color: var(--warn-ink); }
+    .toast { z-index: 110; }
     .prod-name { color: var(--link); font-weight: 500; }
     .table th { background: transparent; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -49,27 +103,155 @@
     .chart-legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); margin-top: 8px; flex-wrap: wrap; }
     .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
     .chart-legend i.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
-    .sig-row td:first-child { width: 36px; }
     .sig-row input { accent-color: var(--ink); }
     .ac { display: grid; grid-template-columns: 28px minmax(0, 1fr) 140px 190px; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
     .ac:first-child { border-top: 0; }
     .ac .val { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
     .ac .val small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; }
     .ac-btns { display: flex; gap: 6px; justify-content: flex-end; }
-    .ac-details { grid-column: 2 / -1; color: var(--ink-2); font-size: 13px; background: var(--page); border-radius: 10px; padding: 12px 14px; border: 1px solid var(--line); }
+    .ac-details { grid-column: 2 / -1; color: var(--ink-2); font-size: 13px; background: #f9fafb; border-radius: 10px; padding: 12px 14px; border: 1px solid var(--line); }
     .ac-details ul { margin: 6px 0 0; padding-left: 18px; }
     .needed-sooner { font-size: 12px; color: var(--warn-ink); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
-    .ok-ink { color: var(--ok-ink); }
-    .warn-ink { color: var(--warn-ink); }
-    .toast { z-index: 110; }
-    .method-btn { font-size: 13px; color: var(--ink-2); }
     .bar-row { display: grid; grid-template-columns: 150px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; margin: 8px 0; }
     .bar-row .track { height: 10px; background: var(--idle-bg); border-radius: 5px; overflow: hidden; }
     .bar-row .fill { height: 100%; background: #2f6a12; border-radius: 5px; }
+    .thumb-sm { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); }
+
+    .alts { display: flex; gap: 10px; margin-top: 8px; }
+    .alts div { flex: 1; font-size: 12px; color: var(--ink-2); }
+    .alts img { width: 100%; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line); display: block; margin-bottom: 4px; }
+
+    /* Klaviyo flow builder. */
+    .flow-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; }
+    .canvas { background: #f6f7f9 radial-gradient(#dfe2e6 1px, transparent 1px) 0 0 / 16px 16px; border: 1px solid var(--line); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; align-items: center; min-height: 460px; }
+    .node { width: 320px; background: #fff; border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; }
+    .node .kind { font-size: 11px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .04em; }
+    .node .what { font-weight: 500; margin-top: 4px; }
+    .wire { width: 2px; height: 28px; background: var(--line-strong); }
+    .email { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .email-meta { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+    .email-meta b { color: var(--ink); }
+    .email-body { padding: 20px 18px; text-align: center; }
+    .email-body h3 { margin: 0 0 4px; font-size: 20px; }
   </style>
 </head>
 <body>
-<div class="app">
+
+<div class="browser">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <button class="btab" data-tab="kl" id="tab-kl"><span class="fav" style="background:#1d1e20"><i class="ti ti-mail"></i></span>Klaviyo</button>
+  <button class="btab" data-tab="ki" id="tab-ki"><span class="fav" style="background:#155fea"><i class="ti ti-packages"></i></span>k:inventory</button>
+</div>
+
+<!-- ======================= Klaviyo ======================= -->
+<div class="shell kl" id="shell-kl">
+  <aside class="kl-side">
+    <div class="kl-brand"><span class="fav" style="width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:13px"><i class="ti ti-mail"></i></span>Klaviyo</div>
+    <nav class="kl-nav">
+      <a><i class="ti ti-home"></i>Home</a>
+      <a><i class="ti ti-send"></i>Campaigns</a>
+      <a data-go="kl-flow" data-kl="kl-flow"><i class="ti ti-git-branch"></i>Flows</a>
+      <div class="group">Audience</div>
+      <a data-go="kl-lists" data-kl="kl-lists"><i class="ti ti-users"></i>Lists &amp; segments</a>
+      <a><i class="ti ti-user"></i>Profiles</a>
+      <div class="group">Content</div>
+      <a data-go="kl-catalog" data-kl="kl-catalog"><i class="ti ti-shirt"></i>Catalog</a>
+      <div class="group">Analytics</div>
+      <a data-go="kl-metrics" data-kl="kl-metrics"><i class="ti ti-activity"></i>Metrics</a>
+    </nav>
+  </aside>
+  <main class="kl-main"><div class="page">
+
+    <section class="screen" data-screen="kl-catalog">
+      <div class="page-head"><div><div class="title-row"><h1>Catalog</h1></div><p class="desc">Products synced from your store.</p></div></div>
+      <table class="table" id="k-catalog">
+        <thead><tr><th>Item</th><th>SKU</th><th class="num">Price</th><th class="num">Inventory</th><th>Collection</th></tr></thead>
+        <tbody>
+          <tr><td><div class="prod"><img class="thumb" src="assets/products/sku-1001.svg" alt=""><div class="name">Seraphine Wrap Dress in Ruby</div></div></td><td>SKU-1001</td><td class="num">$259.00</td><td class="num">196</td><td>Dresses</td></tr>
+          <tr><td><div class="prod"><img class="thumb" src="assets/products/sku-1000.svg" alt=""><div class="name">Margaux Blazer in Onyx</div></div></td><td>SKU-1000</td><td class="num">$345.00</td><td class="num">64</td><td>Blazers &amp; coats</td></tr>
+          <tr><td><div class="prod"><img class="thumb" src="assets/products/sku-1003.svg" alt=""><div class="name">Colette Silk Shell in Ivory</div></div></td><td>SKU-1003</td><td class="num">$135.00</td><td class="num">0</td><td>Tops</td></tr>
+          <tr><td><div class="prod"><img class="thumb" src="assets/products/sku-1011.svg" alt=""><div class="name">Clara Shirt Dress in Powder Blue</div></div></td><td>SKU-1011</td><td class="num">$201.00</td><td class="num">1,093</td><td>Dresses</td></tr>
+          <tr><td><div class="prod"><img class="thumb" src="assets/products/sku-1026.svg" alt=""><div class="name">Valentina Satin Slip Dress in Champagne</div></div></td><td>SKU-1026</td><td class="num">$229.00</td><td class="num">834</td><td>Dresses</td></tr>
+          <tr><td><div class="prod"><img class="thumb" src="assets/products/sku-1004.svg" alt=""><div class="name">Florence Leather Tote in Cognac</div></div></td><td>SKU-1004</td><td class="num">$373.00</td><td class="num">12</td><td>Shoes &amp; accessories</td></tr>
+        </tbody>
+      </table>
+      <p class="subtle" style="margin-top:10px">Showing 6 of 40 items</p>
+    </section>
+
+    <section class="screen" data-screen="kl-metrics" hidden>
+      <div class="page-head"><div><div class="title-row"><h1>Added to Wishlist</h1><span class="tag tag-idle">Metric</span></div><p class="desc">141,464 events in the last 6 months</p></div></div>
+      <div class="grid g-main">
+        <div class="card">
+          <div class="card-head"><div style="font-weight:600">Events per day</div></div>
+          <div class="card-body">
+            <svg viewBox="0 0 560 200" width="100%" role="img" aria-label="Events per day">
+              <g stroke="#eaedef"><line x1="0" y1="40" x2="560" y2="40"/><line x1="0" y1="100" x2="560" y2="100"/><line x1="0" y1="160" x2="560" y2="160"/></g>
+              <g fill="#1d1e20" opacity=".85">
+                <rect x="6" y="120" width="14" height="40"/><rect x="26" y="116" width="14" height="44"/><rect x="46" y="122" width="14" height="38"/><rect x="66" y="112" width="14" height="48"/><rect x="86" y="118" width="14" height="42"/><rect x="106" y="110" width="14" height="50"/><rect x="126" y="114" width="14" height="46"/><rect x="146" y="106" width="14" height="54"/><rect x="166" y="108" width="14" height="52"/><rect x="186" y="100" width="14" height="60"/><rect x="206" y="104" width="14" height="56"/><rect x="226" y="96" width="14" height="64"/><rect x="246" y="98" width="14" height="62"/><rect x="266" y="90" width="14" height="70"/><rect x="286" y="92" width="14" height="68"/><rect x="306" y="84" width="14" height="76"/><rect x="326" y="80" width="14" height="80"/><rect x="346" y="72" width="14" height="88"/><rect x="366" y="66" width="14" height="94"/><rect x="386" y="60" width="14" height="100"/><rect x="406" y="56" width="14" height="104"/><rect x="426" y="48" width="14" height="112"/><rect x="446" y="44" width="14" height="116"/><rect x="466" y="38" width="14" height="122"/><rect x="486" y="34" width="14" height="126"/><rect x="506" y="30" width="14" height="130"/><rect x="526" y="26" width="14" height="134"/>
+              </g>
+              <g fill="#747576" font-size="11"><text x="4" y="182">Nov 22</text><text x="500" y="182">Today</text></g>
+            </svg>
+          </div>
+        </div>
+        <div class="card" id="k-feed">
+          <div class="card-head"><div style="font-weight:600">Recent activity</div></div>
+          <table class="table"><tbody>
+            <tr><td><div class="prod"><img class="thumb-sm" src="assets/products/sku-1001.svg" alt=""><div><div class="name">Seraphine Wrap Dress in Ruby</div><div class="sku">Added to Wishlist · 2 min ago</div></div></div></td></tr>
+            <tr><td><div class="prod"><img class="thumb-sm" src="assets/products/sku-1001.svg" alt=""><div><div class="name">Seraphine Wrap Dress in Ruby</div><div class="sku">Added to Wishlist · 4 min ago</div></div></div></td></tr>
+            <tr><td><div class="prod"><img class="thumb-sm" src="assets/products/sku-1000.svg" alt=""><div><div class="name">Margaux Blazer in Onyx</div><div class="sku">Added to Wishlist · 6 min ago</div></div></div></td></tr>
+            <tr><td><div class="prod"><img class="thumb-sm" src="assets/products/sku-1001.svg" alt=""><div><div class="name">Seraphine Wrap Dress in Ruby</div><div class="sku">Added to Wishlist · 9 min ago</div></div></div></td></tr>
+            <tr><td><div class="prod"><img class="thumb-sm" src="assets/products/sku-1004.svg" alt=""><div><div class="name">Florence Leather Tote in Cognac</div><div class="sku">Added to Wishlist · 11 min ago</div></div></div></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="kl-lists" hidden>
+      <div class="page-head"><div><div class="title-row"><h1>Lists &amp; segments</h1></div></div><div class="head-actions"><button class="btn btn-primary">Create new</button></div></div>
+      <table class="table">
+        <thead><tr><th>Name</th><th>Type</th><th class="num">Members</th><th>Created</th></tr></thead>
+        <tbody>
+          <tr id="k-newlist"><td><div class="prod-name">k:inventory · Seraphine Wrap Dress wishlisters</div><div class="sku">Shoppers who saved it in the last 30 days</div></td><td>List <span class="tag tag-info">New</span></td><td class="num">1,284</td><td>Today</td></tr>
+          <tr><td><div class="prod-name">Email List</div></td><td>List</td><td class="num">18,402</td><td>Mar 4, 2026</td></tr>
+          <tr><td><div class="prod-name">Text Messaging List</div></td><td>List</td><td class="num">6,115</td><td>Mar 4, 2026</td></tr>
+          <tr><td><div class="prod-name">Preview List</div></td><td>List</td><td class="num">3</td><td>Mar 4, 2026</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="screen" data-screen="kl-flow" hidden>
+      <div class="page-head"><div><div class="title-row"><h1>Recommend alternatives to Seraphine Wrap Dress</h1><span class="tag tag-idle">Draft</span></div><p class="desc">Created by k:inventory today</p></div><div class="head-actions"><button class="btn">Review</button><button class="btn btn-primary">Set live</button></div></div>
+      <div class="flow-wrap" id="k-flow">
+        <div class="canvas">
+          <div class="node"><div class="kind"><i class="ti ti-bolt"></i>Trigger</div><div class="what">Joins list: Seraphine Wrap Dress wishlisters</div></div>
+          <div class="wire"></div>
+          <div class="node"><div class="kind"><i class="ti ti-clock"></i>Wait</div><div class="what">1 hour</div></div>
+          <div class="wire"></div>
+          <div class="node" style="border-color:#1d1e20"><div class="kind"><i class="ti ti-mail"></i>Email <span class="tag tag-idle" style="margin-left:auto;text-transform:none;letter-spacing:0">Draft</span></div><div class="what">Since you liked the Seraphine Wrap Dress, we think you'll love these</div></div>
+          <div class="wire"></div>
+          <div class="node" style="width:120px;text-align:center"><div class="kind" style="justify-content:center">Exit</div></div>
+        </div>
+        <div class="email" id="k-email">
+          <div class="email-meta"><b>Subject:</b> Since you liked the Seraphine Wrap Dress, we think you'll love these</div>
+          <div class="email-body">
+            <h3>Picked for you</h3>
+            <p class="muted" style="margin:0 0 14px">Three styles we think you'll like, in stock now.</p>
+            <div class="alts">
+              <div><img src="assets/products/sku-1011.svg" alt="">Clara Shirt Dress<br><b>$201</b></div>
+              <div><img src="assets/products/sku-1026.svg" alt="">Valentina Slip Dress<br><b>$229</b></div>
+              <div><img src="assets/products/sku-1036.svg" alt="">Giselle Fit-and-Flare<br><b>$243</b></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:16px">See your picks</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div></main>
+</div>
+
+<!-- ======================= k:inventory ======================= -->
+<div class="shell app" id="shell-ki" hidden>
   <aside class="sidebar">
     <div class="brand">
       <span class="brand-mark"><i class="ti ti-packages" aria-hidden="true"></i></span>
@@ -77,22 +259,22 @@
     </div>
     <div class="nav-group">
       <div class="nav-label">Store</div>
-      <nav class="nav"><a data-go="products" id="nav-products"><i class="ti ti-package" aria-hidden="true"></i>Products<span class="count">12</span></a></nav>
+      <nav class="nav"><a data-go="products" data-ki="products"><i class="ti ti-package" aria-hidden="true"></i>Products<span class="count">12</span></a></nav>
     </div>
     <div class="nav-group">
       <div class="nav-label">Plan</div>
-      <nav class="nav"><a data-go="forecasting" id="nav-forecasting"><i class="ti ti-chart-line" aria-hidden="true"></i>Forecasting</a></nav>
+      <nav class="nav"><a data-go="forecasting" data-ki="forecasting"><i class="ti ti-chart-line" aria-hidden="true"></i>Forecasting</a></nav>
     </div>
     <div class="nav-group">
       <div class="nav-label">Act</div>
       <nav class="nav">
-        <a data-go="actions" id="nav-actions"><i class="ti ti-bolt" aria-hidden="true"></i>Klaviyo actions<span class="count">26</span></a>
-        <a data-go="orders" id="nav-orders"><i class="ti ti-file-invoice" aria-hidden="true"></i>Purchase orders<span class="count">8</span></a>
+        <a data-go="actions" data-ki="actions"><i class="ti ti-bolt" aria-hidden="true"></i>Klaviyo actions<span class="count">26</span></a>
+        <a data-go="orders" data-ki="orders"><i class="ti ti-file-invoice" aria-hidden="true"></i>Purchase orders<span class="count">8</span></a>
       </nav>
     </div>
     <div class="nav-group">
       <div class="nav-label">Setup</div>
-      <nav class="nav"><a href="connect.html"><i class="ti ti-plug-connected" aria-hidden="true"></i>Klaviyo connection</a></nav>
+      <nav class="nav"><a data-go="connect" data-ki="connect"><i class="ti ti-plug-connected" aria-hidden="true"></i>Klaviyo connection</a></nav>
     </div>
     <div class="sidebar-foot">
       <div class="account">
@@ -100,13 +282,46 @@
         <div><div style="font-weight:500;font-size:13px">Monday's Best</div><div class="subtle">Demo store</div></div>
       </div>
       <div class="conn"><span class="dot"></span>Klaviyo connected</div>
-      <button class="btn btn-sm help-btn" id="help-btn"><i class="ti ti-help-circle" aria-hidden="true"></i>Take the tour</button>
+      <button class="btn btn-sm help-btn" data-help style="margin-top:10px;width:100%;justify-content:flex-start"><i class="ti ti-help-circle" aria-hidden="true"></i>Take the tour</button>
     </div>
   </aside>
 
   <main class="main"><div class="page">
 
-    <!-- ===================== Products ===================== -->
+    <section class="screen" data-screen="connect" hidden>
+      <div class="page-head">
+        <div><div class="title-row"><h1>Klaviyo connection</h1></div><p class="desc">k:inventory connects with OAuth. It reads your catalog and events. For the actions you approve, it writes catalog fields and lists, and creates emails as draft flows that stay off until you switch them on in Klaviyo.</p></div>
+      </div>
+      <div class="grid g-main">
+        <div class="card" id="t-connect-card">
+          <div class="card-body">
+            <div class="disconnected-only">
+              <div style="font-weight:600;font-size:16px">Connect your Klaviyo account</div>
+              <p class="muted" style="margin:4px 0 14px">You'll sign in to Klaviyo and approve access. Takes about a minute.</p>
+              <button class="btn btn-primary" id="t-connect-btn" data-connect><i class="ti ti-plug-connected"></i>Connect with Klaviyo</button>
+            </div>
+            <div class="connected-only">
+              <div class="callout callout-ok"><i class="ti ti-circle-check"></i><div><b>Klaviyo connected.</b> Monday's Best · 40 catalog items · 18 metrics found</div></div>
+            </div>
+            <div class="steps-row">
+              <div class="on">1. Connect Klaviyo</div><div>2. Read your data</div><div>3. Review actions</div><div>4. Switch on emails in Klaviyo</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="t-scopes">
+          <div class="card-head"><div style="font-weight:600">Permissions</div><div class="sub">OAuth scopes k:inventory will ask for</div></div>
+          <div class="card-body" style="padding-top:6px">
+            <ul class="scopes">
+              <li><i class="ti ti-package"></i><div><div>Catalogs</div><div class="subtle">Read items and stock; write k:inventory fields to items</div></div><span class="kbadge">read, write</span></li>
+              <li><i class="ti ti-activity"></i><div><div>Events and metrics</div><div class="subtle">Read the intent signals k:inventory forecasts from</div></div><span class="kbadge">read</span></li>
+              <li><i class="ti ti-users-group"></i><div><div>Lists and profiles</div><div class="subtle">Put each action's audience in a list for your flows</div></div><span class="kbadge">read, write</span></li>
+              <li><i class="ti ti-mail"></i><div><div>Flows and templates</div><div class="subtle">Create each action's email as a draft flow you switch on</div></div><span class="kbadge">read, write</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="screen" data-screen="products">
       <div class="page-head">
         <div>
@@ -115,90 +330,54 @@
         </div>
         <div class="head-actions"><button class="btn"><i class="ti ti-refresh" aria-hidden="true"></i>Sync now</button></div>
       </div>
-
       <div class="grid g-4" id="t-tiles" style="margin-bottom:20px">
-        <div class="card metric">
-          <div class="label"><i class="ti ti-alert-triangle alert-ink" aria-hidden="true"></i>Supply short</div>
-          <div class="value alert-ink">12 <span style="font-size:14px;font-weight:500" class="muted">products</span></div>
-          <div class="delta">$538,594 of demand at risk</div>
-        </div>
-        <div class="card metric">
-          <div class="label"><i class="ti ti-stack-2" aria-hidden="true"></i>Overstocked</div>
-          <div class="value">4 <span style="font-size:14px;font-weight:500" class="muted">products</span></div>
-          <div class="delta">$144,492 tied up in slow stock</div>
-        </div>
-        <div class="card metric">
-          <div class="label"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Recoverable</div>
-          <div class="value">$246,131</div>
-          <div class="delta">If the suggested Klaviyo actions run</div>
-        </div>
-        <div class="card metric">
-          <div class="label"><i class="ti ti-box" aria-hidden="true"></i>Products tracked</div>
-          <div class="value">40</div>
-          <div class="delta">Synced from your Klaviyo catalog</div>
-        </div>
+        <div class="card metric"><div class="label"><i class="ti ti-alert-triangle alert-ink" aria-hidden="true"></i>Supply short</div><div class="value alert-ink">12 <span style="font-size:14px;font-weight:500" class="muted">products</span></div><div class="delta">$538,594 of demand at risk</div></div>
+        <div class="card metric"><div class="label"><i class="ti ti-stack-2" aria-hidden="true"></i>Overstocked</div><div class="value">4 <span style="font-size:14px;font-weight:500" class="muted">products</span></div><div class="delta">$144,492 tied up in slow stock</div></div>
+        <div class="card metric"><div class="label"><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Recoverable</div><div class="value">$246,131</div><div class="delta">If the suggested Klaviyo actions run</div></div>
+        <div class="card metric"><div class="label"><i class="ti ti-box" aria-hidden="true"></i>Products tracked</div><div class="value">40</div><div class="delta">From your Klaviyo catalog</div></div>
       </div>
-
-      <div class="tabs">
-        <a class="active">Needs attention<span class="count">16</span></a>
-        <a>All products<span class="count">40</span></a>
-      </div>
-
-      <table class="table" id="t-table">
+      <div class="tabs"><a class="active">Needs attention<span class="count">16</span></a><a>All products<span class="count">40</span></a></div>
+      <table class="table">
         <thead><tr>
-          <th>Product <i class="ti ti-arrows-sort sort"></i></th>
-          <th>Status <i class="ti ti-arrow-down sort" style="color:var(--ink)"></i></th>
-          <th class="num">On hand <i class="ti ti-arrows-sort sort"></i></th>
-          <th>Runs out <i class="ti ti-arrows-sort sort"></i></th>
-          <th class="num">Short by <i class="ti ti-arrows-sort sort"></i></th>
-          <th>What to do</th>
+          <th>Product <i class="ti ti-arrows-sort sort"></i></th><th>Status <i class="ti ti-arrow-down sort" style="color:var(--ink)"></i></th>
+          <th class="num">On hand <i class="ti ti-arrows-sort sort"></i></th><th>Runs out <i class="ti ti-arrows-sort sort"></i></th>
+          <th class="num">Short by <i class="ti ti-arrows-sort sort"></i></th><th>What to do</th>
         </tr></thead>
         <tbody>
           <tr id="t-row1" style="cursor:pointer" data-go="product">
             <td><div class="prod"><img class="thumb" src="assets/products/sku-1001.svg" alt=""><div><div class="prod-name">Seraphine Wrap Dress in Ruby</div><div class="sku">SKU-1001 · Dresses</div></div></div></td>
-            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle"></i>Will sell out</span></td>
-            <td class="num">196</td>
-            <td><span class="runway"><span style="width:18%;background:#b4232a"></span></span>Dec 26</td>
-            <td class="num">843 units</td>
+            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle"></i>Will sell out</span></td><td class="num">196</td>
+            <td><span class="runway"><span style="width:18%;background:#b4232a"></span></span>Dec 26</td><td class="num">843 units</td>
             <td>Reorder 1,663 · steer shoppers to alternatives</td>
           </tr>
           <tr>
             <td><div class="prod"><img class="thumb" src="assets/products/sku-1000.svg" alt=""><div><div class="prod-name">Margaux Blazer in Onyx</div><div class="sku">SKU-1000 · Blazers &amp; coats</div></div></div></td>
-            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle"></i>Will sell out</span></td>
-            <td class="num">64</td>
-            <td><span class="runway"><span style="width:30%;background:#b4232a"></span></span>Jan 2</td>
-            <td class="num">272 units</td>
+            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle"></i>Will sell out</span></td><td class="num">64</td>
+            <td><span class="runway"><span style="width:30%;background:#b4232a"></span></span>Jan 2</td><td class="num">272 units</td>
             <td>Reorder 549 · steer shoppers to alternatives</td>
           </tr>
           <tr>
             <td><div class="prod"><img class="thumb" src="assets/products/sku-1003.svg" alt=""><div><div class="prod-name">Colette Silk Shell in Ivory</div><div class="sku">SKU-1003 · Tops</div></div></div></td>
-            <td><span class="tag tag-bad"><i class="ti ti-circle-x"></i>Sold out</span></td>
-            <td class="num">0</td>
-            <td><span class="runway"><span style="width:0%"></span></span>Today</td>
-            <td class="num">435 units</td>
+            <td><span class="tag tag-bad"><i class="ti ti-circle-x"></i>Sold out</span></td><td class="num">0</td>
+            <td><span class="runway"><span style="width:0%"></span></span>Today</td><td class="num">435 units</td>
             <td>Reorder 962 · open pre-orders for the waitlist</td>
           </tr>
           <tr>
             <td><div class="prod"><img class="thumb" src="assets/products/sku-1004.svg" alt=""><div><div class="prod-name">Florence Leather Tote in Cognac</div><div class="sku">SKU-1004 · Shoes &amp; accessories</div></div></div></td>
-            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle"></i>Will sell out</span></td>
-            <td class="num">12</td>
-            <td><span class="runway"><span style="width:6%;background:#b4232a"></span></span>Dec 20</td>
-            <td class="num">108 units</td>
+            <td><span class="tag tag-bad"><i class="ti ti-alert-triangle"></i>Will sell out</span></td><td class="num">12</td>
+            <td><span class="runway"><span style="width:6%;background:#b4232a"></span></span>Dec 20</td><td class="num">108 units</td>
             <td>Reorder 266 · steer shoppers to alternatives</td>
           </tr>
           <tr>
-            <td><div class="prod"><img class="thumb" src="assets/products/sku-1035.svg" alt=""><div><div class="prod-name">Ophelia Wool Wrap Coat in Camel</div><div class="sku">SKU-1035 · Blazers &amp; coats</div></div></div></td>
-            <td><span class="tag tag-warn"><i class="ti ti-stack-2"></i>Overstocked</span></td>
-            <td class="num">1,246</td>
-            <td><span class="runway"><span style="width:100%;background:#7a4f00"></span></span>Feb 2028</td>
-            <td class="num">—</td>
+            <td><div class="prod"><img class="thumb" src="assets/products/sku-1011.svg" alt=""><div><div class="prod-name">Clara Shirt Dress in Powder Blue</div><div class="sku">SKU-1011 · Dresses</div></div></div></td>
+            <td><span class="tag tag-warn"><i class="ti ti-stack-2"></i>Overstocked</span></td><td class="num">1,093</td>
+            <td><span class="runway"><span style="width:100%;background:#7a4f00"></span></span>Sep 2027</td><td class="num">—</td>
             <td>Feature to shoppers who looked but didn't buy</td>
           </tr>
         </tbody>
       </table>
     </section>
 
-    <!-- ===================== Product detail ===================== -->
     <section class="screen" data-screen="product" hidden>
       <div class="page-head">
         <div>
@@ -211,23 +390,19 @@
           <p class="desc">$259 · 196 on hand · next delivery Feb 1 if ordered today</p>
         </div>
       </div>
-
       <div class="grid g-main">
         <div class="card" id="t-chart">
           <div class="card-head"><div><div style="font-weight:600">Demand vs stock</div><div class="sub">Daily units, last 60 days and next 30</div></div></div>
           <div class="card-body">
-            <svg viewBox="0 0 640 240" width="100%" role="img" aria-label="Forecast chart">
-              <g stroke="#eaedef">
-                <line x1="40" y1="30" x2="630" y2="30"/><line x1="40" y1="80" x2="630" y2="80"/>
-                <line x1="40" y1="130" x2="630" y2="130"/><line x1="40" y1="180" x2="630" y2="180"/>
-              </g>
+            <svg viewBox="0 0 640 210" width="100%" role="img" aria-label="Forecast chart">
+              <g stroke="#eaedef"><line x1="40" y1="30" x2="630" y2="30"/><line x1="40" y1="80" x2="630" y2="80"/><line x1="40" y1="130" x2="630" y2="130"/><line x1="40" y1="180" x2="630" y2="180"/></g>
               <g fill="#747576" font-size="11"><text x="8" y="34">60</text><text x="8" y="84">40</text><text x="8" y="134">20</text><text x="14" y="184">0</text>
                 <text x="40" y="200">Oct 19</text><text x="220" y="200">Nov 18</text><text x="410" y="200">Today</text><text x="590" y="200">Jan 17</text></g>
               <line x1="433" y1="20" x2="433" y2="182" stroke="#c4c9cf" stroke-dasharray="3 3"/>
+              <polygon fill="#fde7e7" opacity=".7" points="470,180 630,180 630,49 470,88"/>
               <polyline fill="none" stroke="#1d1e20" stroke-width="2" points="40,150 70,146 100,152 130,141 160,144 190,138 220,140 250,132 280,128 310,131 340,120 370,116 400,108 433,104"/>
               <polyline fill="none" stroke="#155fea" stroke-width="2.5" points="433,104 463,92 493,84 523,72 553,66 583,58 613,52 630,49"/>
               <polyline fill="none" stroke="#747576" stroke-width="2" stroke-dasharray="6 5" points="433,104 630,110"/>
-              <polygon fill="#fde7e7" opacity=".7" points="470,180 630,180 630,49 470,88"/>
               <text x="478" y="172" fill="#b4232a" font-size="11" font-weight="600">Sold out from Dec 26</text>
             </svg>
             <div class="chart-legend">
@@ -253,112 +428,83 @@
       </div>
     </section>
 
-    <!-- ===================== Forecasting ===================== -->
     <section class="screen" data-screen="forecasting" hidden>
       <div class="page-head">
-        <div>
-          <div class="title-row"><h1>Forecasting</h1></div>
-          <p class="desc">Which Klaviyo events make the forecast more accurate, tested on past sales.</p>
-        </div>
-        <div class="head-actions"><button class="btn btn-ghost method-btn"><i class="ti ti-info-circle"></i>How we measure this</button></div>
+        <div><div class="title-row"><h1>Forecasting</h1></div><p class="desc">Which Klaviyo events make the forecast more accurate, tested on past sales.</p></div>
+        <div class="head-actions"><button class="btn btn-ghost"><i class="ti ti-info-circle"></i>How we measure this</button></div>
       </div>
-
       <div class="grid g-2" id="t-accuracy" style="margin-bottom:16px">
-        <div class="card metric">
-          <div class="label"><i class="ti ti-trending-down" aria-hidden="true"></i>Improvement from Klaviyo events</div>
-          <div class="value ok-ink">15% less error</div>
-          <div class="delta">Than a forecast from past sales alone</div>
-        </div>
-        <div class="card metric">
-          <div class="label"><i class="ti ti-target-arrow" aria-hidden="true"></i>Forecast error, next 30 days</div>
-          <div class="value">45.1%</div>
-          <div class="delta">Sales-only forecast: 53.2%</div>
-        </div>
+        <div class="card metric"><div class="label"><i class="ti ti-trending-down" aria-hidden="true"></i>Improvement from Klaviyo events</div><div class="value ok-ink">15% less error</div><div class="delta">Than a forecast from past sales alone</div></div>
+        <div class="card metric"><div class="label"><i class="ti ti-target-arrow" aria-hidden="true"></i>Forecast error, next 30 days</div><div class="value">45.1%</div><div class="delta">Sales-only forecast: 53.2%</div></div>
       </div>
-
       <div class="card" id="t-signals" style="margin-bottom:16px">
         <div class="card-head" style="display:flex;justify-content:space-between;align-items:center">
           <div><div style="font-weight:600">Signals in use</div><div class="sub">Added to Wishlist</div></div>
           <div style="display:flex;gap:8px"><button class="btn btn-sm btn-primary">Use recommended</button><button class="btn btn-sm">Close</button></div>
         </div>
         <table class="table">
-          <thead><tr><th></th><th>Klaviyo event</th><th class="num">Forecast error alone</th><th class="num">Events</th><th>Note</th></tr></thead>
+          <thead><tr><th></th><th>Klaviyo event</th><th class="num">Forecast error alone</th><th>Note</th></tr></thead>
           <tbody>
-            <tr class="sig-row"><td><input type="checkbox" checked></td><td><b>Added to Wishlist</b> <span class="tag tag-ok">Recommended</span></td><td class="num">45.1%</td><td class="num">141,464</td><td class="subtle">Shoppers save items about 3 weeks before they buy</td></tr>
-            <tr class="sig-row"><td><input type="checkbox"></td><td>Viewed Product</td><td class="num">47.4%</td><td class="num">312,880</td><td class="subtle">Adds little once wishlists are in</td></tr>
-            <tr class="sig-row"><td><input type="checkbox"></td><td>Added to Cart</td><td class="num">51.0%</td><td class="num">64,212</td><td class="subtle">Too close to the order to help</td></tr>
-            <tr class="sig-row"><td><input type="checkbox"></td><td>Subscribed to Back in Stock</td><td class="num">52.6%</td><td class="num">8,941</td><td class="subtle">Only fires on sold-out products</td></tr>
+            <tr class="sig-row"><td><input type="checkbox" checked></td><td><b>Added to Wishlist</b> <span class="tag tag-ok">Recommended</span></td><td class="num">45.1%</td><td class="subtle">Shoppers save items about 3 weeks before they buy</td></tr>
+            <tr class="sig-row"><td><input type="checkbox"></td><td>Viewed Product</td><td class="num">47.4%</td><td class="subtle">Adds little once wishlists are in</td></tr>
+            <tr class="sig-row"><td><input type="checkbox"></td><td>Added to Cart</td><td class="num">51.0%</td><td class="subtle">Too close to the order to help</td></tr>
+            <tr class="sig-row"><td><input type="checkbox"></td><td>Subscribed to Back in Stock</td><td class="num">52.6%</td><td class="subtle">Only fires on sold-out products</td></tr>
           </tbody>
         </table>
       </div>
-
-      <div class="card" id="t-improve">
-        <div class="card-head"><div style="font-weight:600">Improvement by category</div></div>
-        <div class="card-body">
-          <div class="bar-row"><span>Dresses</span><div class="track"><div class="fill" style="width:82%"></div></div><span class="num">22%</span></div>
-          <div class="bar-row"><span>Blazers &amp; coats</span><div class="track"><div class="fill" style="width:64%"></div></div><span class="num">17%</span></div>
-          <div class="bar-row"><span>Tops</span><div class="track"><div class="fill" style="width:45%"></div></div><span class="num">12%</span></div>
-          <div class="bar-row"><span>Shoes &amp; accessories</span><div class="track"><div class="fill" style="width:30%"></div></div><span class="num">8%</span></div>
-        </div>
-      </div>
     </section>
 
-    <!-- ===================== Klaviyo actions ===================== -->
     <section class="screen" data-screen="actions" hidden>
       <div class="page-head">
-        <div>
-          <div class="title-row"><h1>Klaviyo actions</h1></div>
-          <p class="desc">Changes to make in Klaviyo so demand matches the stock you have. Preview first; nothing reaches shoppers until you switch a flow on.</p>
-        </div>
+        <div><div class="title-row"><h1>Klaviyo actions</h1></div><p class="desc">Changes to make in Klaviyo so demand matches the stock you have. Preview first; nothing reaches shoppers until you switch a flow on.</p></div>
       </div>
-      <div class="tabs">
-        <a class="active">Slow down<span class="count">19</span></a>
-        <a>Sell more<span class="count">4</span></a>
-        <a>Win back<span class="count">3</span></a>
+      <div class="tabs" id="t-acttabs">
+        <a data-act="slow" class="active">Slow down<span class="count">19</span></a>
+        <a data-act="sell">Sell more<span class="count">4</span></a>
+        <a data-act="win">Win back<span class="count">3</span></a>
       </div>
-      <div class="card" id="t-actions">
+      <div class="card act-panel" data-panel="slow" id="t-panel-slow">
         <div class="ac" id="t-action1">
           <button class="btn btn-ghost btn-sm" aria-expanded="true"><i class="ti ti-chevron-down"></i></button>
-          <div><div style="font-weight:500">Recommend in-stock alternatives</div><div class="subtle">Seraphine Wrap Dress in Ruby · SKU-1001</div></div>
+          <div><div style="font-weight:500">Recommend in-stock alternatives</div><div class="subtle">Seraphine Wrap Dress in Ruby · SKU-1001 · selling out Dec 26</div></div>
           <div class="val">≈ $76,429<small>expected sales kept</small></div>
-          <div class="ac-btns" id="t-run"><button class="btn btn-sm" data-preview>Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div>
+          <div class="ac-btns" id="t-run"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div>
           <div class="ac-details">
-            Shoppers who wishlisted this dress get an email: <i>"Since you liked the Seraphine Wrap Dress, we think you'll love these."</i>
+            Shoppers who saved this dress get an email about similar dresses you have plenty of, two of them overstocked.
             <ul>
-              <li>Creates a Klaviyo list of 1,284 shoppers and tags 3 alternatives in your catalog</li>
-              <li>Builds the flow as a <b>draft</b>; you switch it on in Klaviyo</li>
-              <li>Runs live once a day; a second run the same day changes nothing</li>
+              <li>Creates a Klaviyo list of the 1,284 shoppers who saved it</li>
+              <li>Tags 3 in-stock alternatives in your catalog</li>
+              <li>Builds the email flow as a <b>draft</b>; you switch it on in Klaviyo</li>
             </ul>
           </div>
         </div>
-        <div class="ac">
-          <button class="btn btn-ghost btn-sm"><i class="ti ti-chevron-right"></i></button>
-          <div><div style="font-weight:500">Give VIPs early access to remaining stock</div><div class="subtle">Seraphine Wrap Dress in Ruby · SKU-1001</div></div>
-          <div class="val">≈ $50,764<small>expected sales kept</small></div>
-          <div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary">Run now</button></div>
+        <div class="ac"><button class="btn btn-ghost btn-sm"><i class="ti ti-chevron-right"></i></button><div><div style="font-weight:500">Give VIPs early access to remaining stock</div><div class="subtle">Seraphine Wrap Dress in Ruby · SKU-1001</div></div><div class="val">≈ $50,764<small>expected sales kept</small></div><div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div></div>
+        <div class="ac"><button class="btn btn-ghost btn-sm"><i class="ti ti-chevron-right"></i></button><div><div style="font-weight:500">Recommend in-stock alternatives</div><div class="subtle">Margaux Blazer in Onyx · SKU-1000</div></div><div class="val">≈ $32,805<small>expected sales kept</small></div><div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div></div>
+      </div>
+      <div class="card act-panel" data-panel="sell" hidden>
+        <div class="ac" id="t-action-sell">
+          <button class="btn btn-ghost btn-sm" aria-expanded="true"><i class="ti ti-chevron-down"></i></button>
+          <div><div style="font-weight:500">Feature to shoppers who looked but didn't buy</div><div class="subtle">Clara Shirt Dress in Powder Blue · SKU-1011 · 1,093 on hand</div></div>
+          <div class="val">≈ $41,210<small>expected extra sales</small></div>
+          <div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div>
+          <div class="ac-details">Only shoppers who viewed it in the last 30 days, not your whole list, so you sell through stock without discounting it for everyone.</div>
         </div>
-        <div class="ac">
-          <button class="btn btn-ghost btn-sm"><i class="ti ti-chevron-right"></i></button>
-          <div><div style="font-weight:500">Recommend in-stock alternatives</div><div class="subtle">Margaux Blazer in Onyx · SKU-1000</div></div>
-          <div class="val">≈ $32,805<small>expected sales kept</small></div>
-          <div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary">Run now</button></div>
-        </div>
-        <div class="ac">
-          <button class="btn btn-ghost btn-sm"><i class="ti ti-chevron-right"></i></button>
-          <div><div style="font-weight:500">Recommend in-stock alternatives</div><div class="subtle">Rosalie Belted Trench in Stone · SKU-1030</div></div>
-          <div class="val">≈ $16,681<small>expected sales kept</small></div>
-          <div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary">Run now</button></div>
+        <div class="ac"><button class="btn btn-ghost btn-sm"><i class="ti ti-chevron-right"></i></button><div><div style="font-weight:500">Feature to shoppers who looked but didn't buy</div><div class="subtle">Ophelia Wool Wrap Coat in Camel · SKU-1035</div></div><div class="val">≈ $38,640<small>expected extra sales</small></div><div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div></div>
+      </div>
+      <div class="card act-panel" data-panel="win" hidden>
+        <div class="ac" id="t-action-win">
+          <button class="btn btn-ghost btn-sm" aria-expanded="true"><i class="ti ti-chevron-down"></i></button>
+          <div><div style="font-weight:500">Open pre-orders for the waitlist</div><div class="subtle">Colette Silk Shell in Ivory · SKU-1003 · sold out, back Jan 17</div></div>
+          <div class="val">≈ $29,970<small>expected sales won back</small></div>
+          <div class="ac-btns"><button class="btn btn-sm">Preview</button><button class="btn btn-sm btn-primary" data-run>Run now</button></div>
+          <div class="ac-details">Shoppers who signed up for back-in-stock alerts can reserve one now, instead of waiting and buying elsewhere.</div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== Purchase orders ===================== -->
     <section class="screen" data-screen="orders" hidden>
       <div class="page-head">
-        <div>
-          <div class="title-row"><h1>Purchase orders</h1></div>
-          <p class="desc">Draft orders, one per supplier, sized to cover forecast demand until the next delivery after this one.</p>
-        </div>
+        <div><div class="title-row"><h1>Purchase orders</h1></div><p class="desc">Draft orders, one per supplier, sized to cover forecast demand until the next delivery after this one.</p></div>
       </div>
       <div class="grid g-3" id="t-po-tiles" style="margin-bottom:20px">
         <div class="card metric"><div class="label"><i class="ti ti-mail" aria-hidden="true"></i>Orders to send</div><div class="value">8</div><div class="delta">One per supplier</div></div>
@@ -368,16 +514,10 @@
       <table class="table" id="t-po-table">
         <thead><tr><th>Supplier <i class="ti ti-arrows-sort sort"></i></th><th class="num">Products</th><th class="num">Units</th><th class="num">Cost</th><th>Arrives</th><th></th></tr></thead>
         <tbody>
-          <tr><td><div class="prod-name">Maison Lune</div><div class="needed-sooner"><i class="ti ti-clock"></i>Needed sooner</div></td><td class="num">2</td><td class="num">2,625</td><td class="num">$171,320</td><td>Feb 1</td>
-            <td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
-          <tr><td><div class="prod-name">Atelier Ruiz Tailoring</div><div class="needed-sooner"><i class="ti ti-clock"></i>Needed sooner</div></td><td class="num">1</td><td class="num">549</td><td class="num">$75,780</td><td>Feb 16</td>
-            <td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
-          <tr><td><div class="prod-name">Calzature Bellini</div><div class="needed-sooner"><i class="ti ti-clock"></i>Needed sooner</div></td><td class="num">2</td><td class="num">414</td><td class="num">$58,910</td><td>Jan 8</td>
-            <td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
-          <tr><td><div class="prod-name">Harlow &amp; Finch Outerwear</div></td><td class="num">1</td><td class="num">511</td><td class="num">$43,950</td><td>Feb 16</td>
-            <td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
-          <tr><td><div class="prod-name">Northbound Garment Co.</div></td><td class="num">1</td><td class="num">308</td><td class="num">$21,560</td><td>Jan 29</td>
-            <td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
+          <tr><td><div class="prod-name">Maison Lune</div><div class="needed-sooner"><i class="ti ti-clock"></i>Needed sooner</div></td><td class="num">2</td><td class="num">2,625</td><td class="num">$171,320</td><td>Feb 1</td><td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
+          <tr><td><div class="prod-name">Atelier Ruiz Tailoring</div><div class="needed-sooner"><i class="ti ti-clock"></i>Needed sooner</div></td><td class="num">1</td><td class="num">549</td><td class="num">$75,780</td><td>Feb 16</td><td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
+          <tr><td><div class="prod-name">Calzature Bellini</div><div class="needed-sooner"><i class="ti ti-clock"></i>Needed sooner</div></td><td class="num">2</td><td class="num">414</td><td class="num">$58,910</td><td>Jan 8</td><td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
+          <tr><td><div class="prod-name">Harlow &amp; Finch Outerwear</div></td><td class="num">1</td><td class="num">511</td><td class="num">$43,950</td><td>Feb 16</td><td style="text-align:right"><button class="btn btn-sm"><i class="ti ti-copy"></i>Copy email</button> <button class="btn btn-sm"><i class="ti ti-download"></i>PDF</button></td></tr>
         </tbody>
       </table>
     </section>
@@ -385,103 +525,213 @@
   </div></main>
 </div>
 
+
 <div class="tour-spot centered" id="spot" hidden></div>
 <div class="tour-pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title" hidden>
-  <button class="btn btn-ghost btn-sm tour-close" id="pop-close" aria-label="Close tour"><i class="ti ti-x"></i></button>
-  <div class="eyebrow" id="pop-eyebrow"></div>
+  <div class="tour-tools">
+    <button class="btn btn-ghost btn-sm" id="pop-dock" title="Put the card back next to the highlight" hidden><i class="ti ti-pin"></i></button>
+    <button class="btn btn-ghost btn-sm" id="pop-close" aria-label="Close tour"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="tour-grip" id="pop-grip" title="Drag to move"><i class="ti ti-grip-vertical"></i><span id="pop-eyebrow"></span></div>
   <h2 id="pop-title"></h2>
   <div id="pop-body"></div>
   <div class="tour-foot">
-    <div class="tour-dots" id="pop-dots"></div>
+    <div class="chapters" id="pop-chapters"></div>
     <div class="tour-btns">
       <button class="btn btn-sm btn-ghost" id="pop-back">Back</button>
       <button class="btn btn-sm btn-primary" id="pop-next">Next</button>
     </div>
   </div>
-  <div class="tour-keys"><kbd>←</kbd> <kbd>→</kbd> to move · <kbd>Esc</kbd> to close</div>
+  <div class="tour-keys"><kbd>←</kbd> <kbd>→</kbd> to move · <kbd>Esc</kbd> to close · drag the top to reposition</div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-// Guided tour of k:inventory. Static mockup: no network calls.
-// Each step names a screen, an element to spotlight (or none for a centred card),
-// and where the card sits. Open tour.html#step=4 to jump straight to a step.
+// Guided tour of k:inventory: a full product demo that moves between Klaviyo and
+// k:inventory. Static mockup: no network calls. Open tour.html#step=N to jump to a step.
+// Each step names a chapter, a screen, an element to spotlight (or none for a centred
+// card), the side the card prefers, and optional state. Steps with `click` advance when
+// the highlighted element is clicked, which is how the tour shows navigation.
 (function () {
+  const CHAPTERS = ["Connect", "See", "Plan", "Act", "Order"];
+  const RUN_TOAST = "Created the list, tagged 3 alternatives and saved a draft flow in Klaviyo";
   const STEPS = [
+    // ---- Connect
     {
-      screen: "products", eyebrow: "Welcome", wide: true,
-      title: "Turn Klaviyo shopper intent into stock decisions",
-      body: `<p>Klaviyo already sees what shoppers want before they buy: views, wishlists, carts, back-in-stock sign-ups.</p>
-             <p>k:inventory turns those events into a 30-day demand forecast for every product, then tells you what to do about it in Klaviyo and with your suppliers.</p>
+      chapter: 0, screen: "connect", where: "Welcome", wide: true,
+      title: "Stock decisions from what shoppers do in Klaviyo",
+      body: `<p>Klaviyo already knows what shoppers want before they buy: what they view, save to wishlists, add to cart. k:inventory turns that into a 30-day demand forecast for every product, then acts on it in Klaviyo and with your suppliers.</p>
+             <p>We'll follow one store, Monday's Best, from connecting Klaviyo to sending a purchase order.</p>
              <div class="loop">
                <div><b><i class="ti ti-eye"></i>See</b>What will sell out or sit</div>
                <div><b><i class="ti ti-chart-line"></i>Plan</b>A forecast you can trust</div>
                <div><b><i class="ti ti-bolt"></i>Act</b>Klaviyo flows and orders</div>
              </div>`,
-      next: "Start tour",
+      next: "Start",
     },
     {
-      screen: "products", target: "#t-tiles", place: "below", nav: "#nav-products", eyebrow: "Products",
-      title: "Start with what's at stake",
-      body: `<p><span class="stat">12 products</span> will run out before a new delivery can arrive, putting <span class="stat">$538,594</span> of demand at risk.</p>
-             <p>Four more are overstocked. Every number comes from your Klaviyo catalog and events.</p>`,
+      chapter: 0, screen: "connect", target: "#t-connect-btn", place: "below", where: "k:inventory · Klaviyo connection", click: true,
+      title: "First, connect Klaviyo",
+      body: `<p>One click and a Klaviyo sign-in. No CSV exports, no code, nothing to install in your store.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click Connect with Klaviyo</div>`,
+      next: "Connect",
     },
     {
-      screen: "products", target: "#t-row1", place: "below", nav: "#nav-products", eyebrow: "Products",
-      title: "Ranked by money on the line",
-      body: `<p>Each row shows stock on hand, the day it runs out and how many units you'll be short. The bar is days of stock left.</p>
-             <p>Every column sorts. The last column says what to do next. Click a product to see why.</p>`,
+      chapter: 0, screen: "connect", connected: true, target: "#t-scopes", place: "left", where: "k:inventory · Klaviyo connection",
+      title: "Connected, with only the access it needs",
+      body: `<p>k:inventory reads your catalog and events. It writes only what you approve: catalog fields, lists, and emails as <b>draft</b> flows that stay off until you switch them on.</p>`,
     },
     {
-      screen: "product", target: "#t-chart", place: "right", nav: "#nav-products", eyebrow: "Product detail",
-      title: "See demand coming before sales do",
-      body: `<p>The blue line is the forecast using Klaviyo events. The dashed gray line is what past sales alone would predict.</p>
-             <p>Wishlist adds for this dress jumped, so the forecast climbs well before orders do. At this rate it sells out on <span class="stat">Dec 26</span>.</p>`,
+      chapter: 0, screen: "connect", connected: true, target: "#tab-kl", place: "below", where: "Switching to Klaviyo", click: true,
+      title: "Let's look at what it reads",
+      body: `<p>Over to Klaviyo for a moment, to see the data k:inventory works from.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click the Klaviyo tab</div>`,
+      next: "Go to Klaviyo",
     },
     {
-      screen: "forecasting", target: "#t-accuracy", place: "below", nav: "#nav-forecasting", eyebrow: "Forecasting",
-      title: "Proof that the signals help",
-      body: `<p>We replay the last few months: forecast from what was known on each day, then compare with what actually sold.</p>
-             <p>With Klaviyo events, error drops from <span class="stat">53.2%</span> to <span class="stat">45.1%</span>: <span class="stat">15% less</span> than sales alone.</p>`,
+      chapter: 0, screen: "kl-catalog", target: "#k-catalog", place: "below", where: "In Klaviyo · Catalog",
+      title: "Your products, already in Klaviyo",
+      body: `<p>This is the catalog your store already syncs to Klaviyo: 40 products with prices and stock.</p>
+             <p>Keep an eye on the <span class="stat">Seraphine Wrap Dress</span>. 196 left.</p>`,
     },
     {
-      screen: "forecasting", target: "#t-signals", place: "above", nav: "#nav-forecasting", eyebrow: "Forecasting",
-      title: "Pick the events that actually predict sales",
-      body: `<p>Every Klaviyo event in your account is tested on its own and in combination. We add events one at a time and stop when the next one doesn't help.</p>
-             <p>Here <span class="stat">Added to Wishlist</span> wins: shoppers save items about three weeks before buying. Click <b>Use recommended</b>, or choose your own.</p>`,
+      chapter: 0, screen: "kl-metrics", target: "#k-feed", place: "left", where: "In Klaviyo · Metrics",
+      title: "Shoppers are telling you what's next",
+      body: `<p>Every wishlist save is a Klaviyo event, and saves for the Seraphine Wrap Dress are climbing fast.</p>
+             <p>Shoppers usually buy about three weeks after saving something. That's demand you can see coming.</p>`,
     },
     {
-      screen: "actions", target: "#t-action1", place: "below", nav: "#nav-actions", eyebrow: "Klaviyo actions",
-      title: "Shape demand to fit your stock",
-      body: `<p>For products about to sell out, we steer interested shoppers to similar items in stock. For overstock, we feature it to people who looked but didn't buy.</p>
-             <p>Open a row to see exactly what changes in Klaviyo and how much in sales it should keep.</p>`,
+      chapter: 0, screen: "kl-metrics", target: "#tab-ki", place: "below", where: "Switching to k:inventory", click: true,
+      title: "Back to k:inventory",
+      body: `<p>Now let's see what those events mean for stock.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click the k:inventory tab</div>`,
+      next: "Go to k:inventory",
+    },
+    // ---- See
+    {
+      chapter: 1, screen: "products", target: "#t-tiles", place: "below", where: "k:inventory · Products",
+      title: "What's at stake",
+      body: `<p>With those Klaviyo events in the forecast, <span class="stat">12 products</span> will run out before a new delivery can arrive, putting <span class="stat">$538,594</span> of demand at risk.</p>
+             <p>Four others are overstocked, with $144,492 sitting on shelves.</p>`,
     },
     {
-      screen: "actions", target: "#t-run", place: "left", nav: "#nav-actions", eyebrow: "Klaviyo actions",
-      title: "Preview, then run",
-      body: `<p><b>Preview</b> shows the list, catalog tags and email without touching Klaviyo. <b>Run now</b> creates them for real.</p>
-             <p>Flows are always created as drafts, so nothing reaches a shopper until you switch it on in Klaviyo.</p>`,
-      demo: "run",
+      chapter: 1, screen: "products", target: "#t-row1", place: "below", where: "k:inventory · Products", click: true,
+      title: "Open the Seraphine Wrap Dress",
+      body: `<p>It's at the top because it has the most money at stake: 843 units short, selling out on Dec 26.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click the product</div>`,
+      next: "Open product",
     },
     {
-      screen: "orders", target: "#t-po-tiles", place: "below", nav: "#nav-orders", eyebrow: "Purchase orders",
-      title: "Reorder what emails can't fix",
-      body: `<p>Products that will still run short get a draft purchase order, one per supplier, sized to cover demand until the delivery after this one.</p>
-             <p><span class="stat">Needed sooner</span> marks orders that would sell out before a normal delivery arrives.</p>`,
+      chapter: 1, screen: "product", target: "#t-chart", place: "right", where: "k:inventory · Product",
+      title: "Demand is coming before sales show it",
+      body: `<p>The blue line is the forecast with Klaviyo events. The dashed gray line is what past sales alone would predict: almost flat.</p>
+             <p>At this pace the dress sells out on <span class="stat">Dec 26</span>, and a new delivery can't land until Feb 1.</p>`,
     },
     {
-      screen: "orders", target: "#t-po-table", place: "above", nav: "#nav-orders", eyebrow: "Purchase orders",
-      title: "Send it in one click",
-      body: `<p>Copy a ready-to-send email for the supplier, or download the order as a PDF. Open a supplier to see each product and why that quantity.</p>`,
+      chapter: 1, screen: "product", target: "#t-why", place: "left", where: "k:inventory · Product",
+      title: "The reason: those wishlist saves",
+      body: `<p>The same wishlist events you saw in Klaviyo are up <span class="stat">2.4×</span> in two weeks. Orders haven't caught up yet.</p>`,
+    },
+    // ---- Plan
+    {
+      chapter: 2, screen: "product", target: '[data-ki="forecasting"]', place: "right", where: "Next: Plan", click: true,
+      title: "Next, can we trust this forecast?",
+      body: `<p>Before acting on a forecast, check how accurate it is. That's the Forecasting page.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click Forecasting</div>`,
+      next: "Go to Forecasting",
     },
     {
-      screen: "products", eyebrow: "That's the tour", wide: true,
-      title: "See, plan, act, every day",
-      body: `<p>k:inventory re-syncs with Klaviyo daily, so the forecast, the actions and the orders stay current as shoppers change their minds.</p>
+      chapter: 2, screen: "forecasting", target: "#t-accuracy", place: "below", where: "k:inventory · Forecasting",
+      title: "Tested on real past sales",
+      body: `<p>We replayed the past few months: forecast from what was known each day, then compared with what actually sold.</p>
+             <p>With Klaviyo events, error drops from <span class="stat">53.2%</span> to <span class="stat">45.1%</span>, <span class="stat">15% less</span> than sales alone.</p>`,
+    },
+    {
+      chapter: 2, screen: "forecasting", target: "#t-signals", place: "below", where: "k:inventory · Forecasting",
+      title: "Only the events that help",
+      body: `<p>Every Klaviyo event in your account is tested. We add them one at a time and stop when the next one doesn't make the forecast better.</p>
+             <p>For this store, <span class="stat">Added to Wishlist</span> wins on its own.</p>`,
+    },
+    // ---- Act
+    {
+      chapter: 3, screen: "forecasting", target: '[data-ki="actions"]', place: "right", where: "Next: Act", click: true,
+      title: "Now, act on it in Klaviyo",
+      body: `<p>The forecast says what will happen. Klaviyo actions change it.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click Klaviyo actions</div>`,
+      next: "Go to Klaviyo actions",
+    },
+    {
+      chapter: 3, screen: "actions", act: "slow", target: "#t-acttabs", place: "below", where: "k:inventory · Klaviyo actions",
+      title: "Three kinds of action",
+      body: `<p><b>Slow down</b>: products about to sell out. <b>Sell more</b>: products with too much stock. <b>Win back</b>: products already sold out.</p>
+             <p>Each is ranked by the sales it should keep or win.</p>`,
+    },
+    {
+      chapter: 3, screen: "actions", act: "sell", target: "#t-action-sell", place: "below", where: "k:inventory · Klaviyo actions · Sell more",
+      title: "Sell more: target, don't discount",
+      body: `<p>The Clara Shirt Dress has 1,093 in stock. Instead of a sitewide sale, feature it to the shoppers who looked at it and didn't buy.</p>`,
+    },
+    {
+      chapter: 3, screen: "actions", act: "win", target: "#t-action-win", place: "below", where: "k:inventory · Klaviyo actions · Win back",
+      title: "Win back: keep the waitlist",
+      body: `<p>The Colette Silk Shell is sold out until Jan 17. Shoppers waiting for it can pre-order now instead of buying elsewhere.</p>`,
+    },
+    {
+      chapter: 3, screen: "actions", act: "slow", target: "#t-action1", place: "below", where: "k:inventory · Klaviyo actions · Slow down",
+      title: "Slow down: our dress",
+      body: `<p>The Seraphine Wrap Dress will sell out, so the people who saved it hear about similar dresses you have plenty of, two of them overstocked.</p>
+             <p>One action fixes two problems: fewer missed sales, less stock sitting around.</p>`,
+    },
+    {
+      chapter: 3, screen: "actions", act: "slow", target: "#t-run", place: "left", where: "k:inventory · Klaviyo actions · Slow down", run: true,
+      title: "Run it",
+      body: `<p><b>Run now</b> creates the list, the catalog tags and the email flow in your Klaviyo account. The flow is saved as a draft, so no shopper gets an email until you set it live.</p>`,
+      next: "Run now",
+    },
+    {
+      chapter: 3, screen: "kl-lists", target: "#k-newlist", place: "below", where: "In Klaviyo · Lists",
+      title: "The list is in Klaviyo",
+      body: `<p>Over in Klaviyo, the new list is there with its 1,284 shoppers, next to your existing lists. Use it in any campaign, flow or segment.</p>`,
+    },
+    {
+      chapter: 3, screen: "kl-flow", target: "#k-email", place: "left", where: "In Klaviyo · Flows",
+      title: "And a draft flow, ready to switch on",
+      body: `<p>The flow and email are built and switched off, featuring the three alternatives.</p>
+             <p>Review the copy, then click <b>Set live</b>. You stay in control.</p>`,
+    },
+    // ---- Order
+    {
+      chapter: 4, screen: "kl-flow", target: "#tab-ki", place: "below", where: "Next: Order", click: true,
+      title: "Last, restock what's running out",
+      body: `<p>Emails buy time, but the dress still needs stock. Back to k:inventory for the purchase orders.</p>
+             <div class="hint"><i class="ti ti-pointer"></i>Click the k:inventory tab</div>`,
+      next: "Go to k:inventory",
+    },
+    {
+      chapter: 4, screen: "actions", act: "slow", target: '[data-ki="orders"]', place: "right", where: "Next: Order", click: true,
+      title: "Open Purchase orders",
+      body: `<div class="hint"><i class="ti ti-pointer"></i>Click Purchase orders</div>`,
+      next: "Go to Purchase orders",
+    },
+    {
+      chapter: 4, screen: "orders", target: "#t-po-tiles", place: "below", where: "k:inventory · Purchase orders",
+      title: "Orders, already drafted",
+      body: `<p>Every short product gets a draft order, grouped one per supplier and sized to last until the delivery after this one.</p>
+             <p><span class="stat">Needed sooner</span> flags orders that would sell out before a normal delivery arrives.</p>`,
+    },
+    {
+      chapter: 4, screen: "orders", target: "#t-po-table", place: "below", where: "k:inventory · Purchase orders",
+      title: "Send it to the supplier",
+      body: `<p>Copy a ready-to-send email or download the order as a PDF. Open a supplier to see each product and why that quantity.</p>`,
+    },
+    {
+      chapter: 4, screen: "products", where: "That's the tour", wide: true,
+      title: "From Klaviyo signal to action, every day",
+      body: `<p>k:inventory re-syncs with Klaviyo daily, so the forecast, the actions and the orders keep up as shoppers change their minds.</p>
              <div class="loop">
-               <div><b><i class="ti ti-package"></i>Products</b>What's at risk</div>
-               <div><b><i class="ti ti-chart-line"></i>Forecasting</b>Which signals to trust</div>
-               <div><b><i class="ti ti-bolt"></i>Actions</b>Klaviyo and suppliers</div>
+               <div><b><i class="ti ti-eye"></i>See</b>Wishlists and views in Klaviyo</div>
+               <div><b><i class="ti ti-chart-line"></i>Plan</b>A forecast that's tested</div>
+               <div><b><i class="ti ti-bolt"></i>Act</b>Lists, draft flows, orders</div>
              </div>
              <p class="subtle" style="font-size:12px">Replay any time from <b>Take the tour</b> in the sidebar.</p>`,
       next: "Finish",
@@ -491,11 +741,27 @@
   const $ = (s) => document.querySelector(s);
   const spot = $("#spot"), pop = $("#pop");
   let index = -1;
+  let pinned = null; // {left, top} once the card has been dragged
 
   function show(screen) {
+    const kl = screen.startsWith("kl-");
+    $("#shell-kl").hidden = !kl;
+    $("#shell-ki").hidden = kl;
+    $("#tab-kl").classList.toggle("on", kl);
+    $("#tab-ki").classList.toggle("on", !kl);
     document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.dataset.screen !== screen));
     const navFor = screen === "product" ? "products" : screen;
-    document.querySelectorAll(".nav a[data-go]").forEach((a) => a.classList.toggle("active", a.dataset.go === navFor));
+    document.querySelectorAll("[data-ki]").forEach((a) => a.classList.toggle("active", a.dataset.ki === navFor));
+    document.querySelectorAll("[data-kl]").forEach((a) => a.classList.toggle("on", a.dataset.kl === screen));
+  }
+
+  function showActions(group) {
+    document.querySelectorAll("[data-act]").forEach((a) => a.classList.toggle("active", a.dataset.act === group));
+    document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== group));
+  }
+
+  function setConnected(on) {
+    $('[data-screen="connect"]').classList.toggle("connected", on);
   }
 
   function toast(text) {
@@ -505,32 +771,42 @@
     toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
   function place(step) {
     const target = step.target && $(step.target);
     pop.classList.toggle("wide", !!step.wide);
-    if (!target) {
+    const p = pop.getBoundingClientRect(), m = 12, gap = 18;
+    if (target) {
+      if (!target.closest(".browser, .sidebar")) target.scrollIntoView({ block: "center", behavior: "instant" });
+      const t = target.getBoundingClientRect(), pad = 6;
+      spot.classList.remove("centered");
+      Object.assign(spot.style, { top: `${t.top - pad}px`, left: `${t.left - pad}px`, width: `${t.width + pad * 2}px`, height: `${t.height + pad * 2}px` });
+    } else {
       spot.classList.add("centered");
-      const r = pop.getBoundingClientRect();
-      pop.style.left = `${(innerWidth - r.width) / 2}px`;
-      pop.style.top = `${Math.max(24, (innerHeight - r.height) / 2)}px`;
+    }
+    $("#pop-dock").hidden = !pinned;
+    if (pinned) {
+      pop.style.left = `${clamp(pinned.left, m, innerWidth - p.width - m)}px`;
+      pop.style.top = `${clamp(pinned.top, m, innerHeight - p.height - m)}px`;
       return;
     }
-    target.scrollIntoView({ block: "center", behavior: "instant" });
-    const t = target.getBoundingClientRect(), pad = 8;
-    spot.classList.remove("centered");
-    Object.assign(spot.style, { top: `${t.top - pad}px`, left: `${t.left - pad}px`, width: `${t.width + pad * 2}px`, height: `${t.height + pad * 2}px` });
-
+    if (!target) {
+      pop.style.left = `${(innerWidth - p.width) / 2}px`;
+      pop.style.top = `${Math.max(24, (innerHeight - p.height) / 2)}px`;
+      return;
+    }
     // Try the preferred side, then the others, and use the first that fits on screen.
-    const p = pop.getBoundingClientRect(), gap = 18, m = 12;
+    const t = target.getBoundingClientRect();
     const spots = {
       below: { top: t.bottom + gap, left: t.left },
       above: { top: t.top - p.height - gap, left: t.left },
-      right: { top: Math.max(m, t.top), left: t.right + gap },
+      right: { top: Math.max(m, t.top - 20), left: t.right + gap },
       left: { top: Math.max(m, t.top), left: t.left - p.width - gap },
     };
     const order = [step.place || "below", "below", "above", "right", "left"];
     const fits = (c) => c.top >= m && c.top + p.height <= innerHeight - m && c.left >= m && c.left + p.width <= innerWidth - m;
-    const clampX = (c) => ({ ...c, left: Math.min(Math.max(m, c.left), innerWidth - p.width - m) });
+    const clampX = (c) => ({ ...c, left: clamp(c.left, m, innerWidth - p.width - m) });
     const best = order.map((k) => clampX(spots[k])).find(fits) || { top: innerHeight - p.height - m, left: innerWidth - p.width - m };
     pop.style.top = `${best.top}px`;
     pop.style.left = `${best.left}px`;
@@ -538,33 +814,67 @@
 
   function go(i) {
     if (i < 0 || i >= STEPS.length) return end();
+    const leaving = STEPS[index];
+    if (leaving && leaving.run && i === index + 1) toast(RUN_TOAST);
+    else $("#toast").classList.remove("show");
+    document.querySelectorAll(".clickable-pulse").forEach((el) => el.classList.remove("clickable-pulse"));
+
     index = i;
     const step = STEPS[i];
-    $("#toast").classList.remove("show");
     show(step.screen);
-    $("#pop-eyebrow").textContent = `${step.eyebrow} · ${i + 1} of ${STEPS.length}`;
+    setConnected(!!step.connected || step.chapter > 0 || step.screen.startsWith("kl-"));
+    if (step.act) showActions(step.act);
+    if (step.click && step.target) $(step.target).classList.add("clickable-pulse");
+    $("#pop-eyebrow").textContent = step.where;
     $("#pop-title").textContent = step.title;
     $("#pop-body").innerHTML = step.body;
     $("#pop-back").textContent = i === 0 ? "Skip" : "Back";
     $("#pop-next").textContent = step.next || "Next";
-    $("#pop-dots").innerHTML = STEPS.map((_, j) => `<button class="${j === i ? "on" : ""}" aria-label="Step ${j + 1}" data-step="${j}"></button>`).join("");
+    $("#pop-chapters").innerHTML = CHAPTERS.map((c, j) =>
+      `<span class="${j === step.chapter ? "on" : j < step.chapter ? "done" : ""}">${c}</span>`).join("");
     spot.hidden = false; pop.hidden = false;
     history.replaceState(null, "", `#step=${i + 1}`);
     requestAnimationFrame(() => place(step));
-    if (step.demo === "run") setTimeout(() => index === i && toast("Created draft flow and a list of 1,284 shoppers in Klaviyo"), 900);
-    $("#pop-next").focus();
+    $("#pop-next").focus({ preventScroll: true });
   }
 
   function end() {
     index = -1; spot.hidden = true; pop.hidden = true;
+    document.querySelectorAll(".clickable-pulse").forEach((el) => el.classList.remove("clickable-pulse"));
     history.replaceState(null, "", location.pathname);
   }
+
+  // Dragging: grab the top strip of the card. Once moved, the card stays where you
+  // put it for the rest of the tour (handy when framing a recording); the pin
+  // button puts it back next to each highlight.
+  const grip = $("#pop-grip");
+  grip.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const r = pop.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    pop.classList.add("dragging");
+    grip.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      pinned = {
+        left: clamp(ev.clientX - dx, 8, innerWidth - r.width - 8),
+        top: clamp(ev.clientY - dy, 8, innerHeight - r.height - 8),
+      };
+      pop.style.left = `${pinned.left}px`;
+      pop.style.top = `${pinned.top}px`;
+      $("#pop-dock").hidden = false;
+    };
+    const up = () => {
+      pop.classList.remove("dragging");
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+  });
+  $("#pop-dock").onclick = () => { pinned = null; place(STEPS[index]); };
 
   $("#pop-next").onclick = () => go(index + 1);
   $("#pop-back").onclick = () => (index === 0 ? end() : go(index - 1));
   $("#pop-close").onclick = end;
-  $("#pop-dots").onclick = (e) => e.target.dataset.step && go(Number(e.target.dataset.step));
-  $("#help-btn").onclick = () => go(0);
   document.addEventListener("keydown", (e) => {
     if (index < 0) return;
     if (e.key === "ArrowRight") go(index + 1);
@@ -573,12 +883,22 @@
   });
   addEventListener("resize", () => index >= 0 && place(STEPS[index]));
 
-  // Free exploration once the tour is closed.
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-help]")) return go(0);
+    const step = STEPS[index];
+    // A click-to-continue step advances when the highlighted element is clicked.
+    if (step && step.click && e.target.closest(step.target)) return go(index + 1);
+    if (step && step.run && e.target.closest("[data-run]")) return go(index + 1);
+    if (index >= 0) return;
+    // Free exploration once the tour is closed.
+    const tab = e.target.closest("[data-tab]");
+    if (tab) show(tab.dataset.tab === "kl" ? "kl-catalog" : "products");
     const link = e.target.closest("[data-go]");
-    if (link && index < 0) show(link.dataset.go);
-    if (e.target.closest("[data-run]")) toast("Created draft flow and a list of 1,284 shoppers in Klaviyo");
-    if (e.target.closest("[data-preview]")) toast("Preview only: Klaviyo was not changed");
+    if (link) show(link.dataset.go);
+    const group = e.target.closest("[data-act]");
+    if (group) showActions(group.dataset.act);
+    if (e.target.closest("[data-connect]")) setConnected(true);
+    if (e.target.closest("[data-run]")) toast(RUN_TOAST);
   });
 
   const start = Number((location.hash.match(/step=(\d+)/) || [])[1]);
