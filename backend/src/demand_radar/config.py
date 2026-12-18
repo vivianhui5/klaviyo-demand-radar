@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     data_source: Literal["demo", "klaviyo"] = "demo"
     demo_seed: int = 7
     history_days: int = 180
+    # Ingested Klaviyo events are kept here so a restart fetches only new days.
+    # Holds profile ids, so it lives under the git-ignored .cache/. Empty disables it.
+    event_cache_dir: str = ".cache/events"
     # Audit log of action runs. *.sqlite is git-ignored.
     audit_db_path: str = "audit.sqlite"
     # Browser origins allowed to call the API (the local frontend).

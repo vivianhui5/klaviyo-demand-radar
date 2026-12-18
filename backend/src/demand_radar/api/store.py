@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pandas as pd
 
 from demand_radar.config import Settings
+from demand_radar.data.event_cache import EventCache
 from demand_radar.data.klaviyo_ingest import catalog_from_klaviyo, events_from_klaviyo
 from demand_radar.data.panel import build_daily_panel
 from demand_radar.data.simulate import N_SKUS, SimulatedStore, panel_to_events, simulate_store
@@ -36,10 +37,15 @@ def load_demo(seed: int = 7, n_skus: int = N_SKUS, days: int = 240) -> StoreData
     return StoreData("demo", store.panel, store.catalog, events, store.true_demand)
 
 
-def load_klaviyo(client: KlaviyoClient, history_days: int = 180) -> StoreData:
+def load_klaviyo(
+    client: KlaviyoClient, history_days: int = 180, cache: EventCache | None = None
+) -> StoreData:
     until = datetime.now(UTC)
     since = until - timedelta(days=history_days)
-    events, _ = events_from_klaviyo(client, since=since, until=until)
+    if cache is None:
+        events, _ = events_from_klaviyo(client, since=since, until=until)
+    else:
+        events, _ = cache.load(client, since=since, until=until)
     as_of = pd.Timestamp(until.date())
     catalog, inventory = catalog_from_klaviyo(client, as_of)
     start = history_start(events, pd.Timestamp(since.date()))
@@ -99,7 +105,9 @@ class StoreService:
         if client is None and settings.data_source == "klaviyo":
             client = KlaviyoClient.from_settings(settings)
         if client is not None:
-            return cls(load_klaviyo(client, settings.history_days), audit, writer=client)
+            cache = EventCache(settings.event_cache_dir) if settings.event_cache_dir else None
+            data = load_klaviyo(client, settings.history_days, cache)
+            return cls(data, audit, writer=client)
         return cls(load_demo(settings.demo_seed), audit)
 
     @property
