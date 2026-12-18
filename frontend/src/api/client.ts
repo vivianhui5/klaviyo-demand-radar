@@ -11,6 +11,7 @@ import type {
   PurchaseOrder,
   RunRequest,
   RunResult,
+  SkipRequest,
 } from "./types";
 
 export const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
@@ -51,6 +52,12 @@ export const api = {
   actions: () => request<Action[]>("/api/actions"),
   runActions: (body: RunRequest) =>
     request<RunResult[]>("/api/actions/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  skipActions: (body: SkipRequest) =>
+    request<Action[]>("/api/actions/skip", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

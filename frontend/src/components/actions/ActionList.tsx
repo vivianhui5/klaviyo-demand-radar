@@ -20,8 +20,16 @@ export function ActionList({ actions, liveEnabled, busy, onRun }: ActionListProp
             {i + 1}
           </span>
           <div>
-            <div className="action-title">{action.title}</div>
-            <p className="action-desc">{action.rationale}</p>
+            <div className="action-title">{action.brief?.headline ?? action.title}</div>
+            {action.brief && action.brief.steps.length > 0 ? (
+              <ul className="action-desc">
+                {action.brief.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="action-desc">{action.rationale}</p>
+            )}
             <ActionMeta action={action} />
           </div>
           <RunButtons action={action} liveEnabled={liveEnabled} busy={busy} onRun={onRun} />

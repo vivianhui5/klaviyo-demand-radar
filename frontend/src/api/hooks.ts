@@ -1,7 +1,7 @@
 /** React Query hooks, one per endpoint. Components never call `api` directly. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { RunRequest } from "./types";
+import type { RunRequest, SkipRequest } from "./types";
 
 const queryKeys = {
   health: ["health"],
@@ -64,6 +64,19 @@ export function useRunActions() {
         client.invalidateQueries({ queryKey: queryKeys.actions }),
         client.invalidateQueries({ queryKey: ["product"] }),
         client.invalidateQueries({ queryKey: queryKeys.activity }),
+      ]),
+  });
+}
+
+/** Sets suggestions aside or restores them; only the action list changes. */
+export function useSkipActions() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SkipRequest) => api.skipActions(body),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.actions }),
+        client.invalidateQueries({ queryKey: ["product"] }),
       ]),
   });
 }

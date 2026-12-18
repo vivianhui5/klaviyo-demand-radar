@@ -157,6 +157,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/actions/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Actions
+         * @description Set suggestions aside (``skip``) or bring them back. Nothing touches Klaviyo.
+         */
+        post: operations["skip_actions_api_actions_skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activity": {
         parameters: {
             query?: never;
@@ -259,6 +279,9 @@ export interface components {
             };
             /** Last Status */
             last_status?: ("dry_run" | "succeeded" | "failed" | "skipped") | null;
+            brief?: components["schemas"]["BriefOut"] | null;
+            /** Skipped At */
+            skipped_at?: string | null;
         };
         /** ActivityOut */
         ActivityOut: {
@@ -300,6 +323,21 @@ export interface components {
             leads: {
                 [key: string]: number;
             };
+        };
+        /** BriefOut */
+        BriefOut: {
+            /** Headline */
+            headline: string;
+            /** Why */
+            why: string;
+            /** Steps */
+            steps: string[];
+            /** Creates */
+            creates: string[];
+            /** Audience Size */
+            audience_size?: number | null;
+            /** Email Subject */
+            email_subject?: string | null;
         };
         /** ConnectionOut */
         ConnectionOut: {
@@ -417,6 +455,8 @@ export interface components {
             as_of: string;
             /** Source */
             source: string;
+            /** Store Name */
+            store_name: string;
             /** Live Enabled */
             live_enabled: boolean;
             summary: components["schemas"]["Summary"];
@@ -570,6 +610,16 @@ export interface components {
             conversion: number;
             /** Strength */
             strength: number;
+        };
+        /** SkipRequest */
+        SkipRequest: {
+            /** Keys */
+            keys: string[];
+            /**
+             * Skip
+             * @default true
+             */
+            skip: boolean;
         };
         /**
          * Status
@@ -845,6 +895,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_actions_api_actions_skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOut"][];
                 };
             };
             /** @description Validation Error */

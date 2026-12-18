@@ -32,7 +32,10 @@
 .action-desc {
   color: var(--ink-2);
   font-size: 13px;
-  margin-top: 2px;
+  margin: 2px 0 0;
+}
+ul.action-desc {
+  padding-left: 18px;
 }
 .action-meta {
   font-size: 12px;
