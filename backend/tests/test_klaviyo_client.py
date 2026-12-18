@@ -153,6 +153,16 @@ def test_iter_events_filters_by_metric_and_window(client):
 
 
 @respx.mock
+def test_metric_ids_prefer_the_store_integration_on_a_name_clash(client):
+    def metric(mid, name, integration):
+        return {"id": mid, "attributes": {"name": name, "integration": {"name": integration}}}
+
+    data = [metric("API1", "Clicked Email", "API"), metric("KL1", "Clicked Email", "Klaviyo")]
+    respx.get(f"{BASE}/metrics").mock(return_value=httpx.Response(200, json={"data": data}))
+    assert client.metric_ids_by_name() == {"Clicked Email": "API1"}
+
+
+@respx.mock
 def test_iter_events_can_request_a_sparse_fieldset(client):
     route = respx.get(f"{BASE}/events").mock(return_value=httpx.Response(200, json={"data": []}))
     list(client.iter_events("M1", fields=("datetime", "event_properties")))
