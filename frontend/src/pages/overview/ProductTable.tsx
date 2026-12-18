@@ -53,7 +53,7 @@ function Row({ product }: { product: ProductRow }) {
       <td className="r nowrap">
         <AtStake product={product} />
       </td>
-      <td>
+      <td className="col-action">
         {product.next_action ? (
           <Link to={`/products/${encodeURIComponent(product.sku)}`}>{product.next_action}</Link>
         ) : (

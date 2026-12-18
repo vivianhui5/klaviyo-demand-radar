@@ -45,15 +45,13 @@ function OverviewContent({ data }: { data: Overview }) {
           onChange={setQuery}
         />
       </div>
-      <Card>
-        {visible.length > 0 ? (
-          <ProductTable products={visible} />
-        ) : (
-          <EmptyState icon="search" title="No matching products">
-            {query ? "Try another name or SKU." : "Every product has healthy stock."}
-          </EmptyState>
-        )}
-      </Card>
+      {visible.length > 0 ? (
+        <ProductTable products={visible} />
+      ) : (
+        <EmptyState icon="search" title="No matching products">
+          {query ? "Try another name or SKU." : "Every product has healthy stock."}
+        </EmptyState>
+      )}
       <p className="sim-note section-note">
         {data.source === "demo" ? "Simulated demo store. " : ""}Data as of {formatDate(data.as_of)}.
       </p>
