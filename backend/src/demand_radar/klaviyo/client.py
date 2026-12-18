@@ -211,12 +211,12 @@ class KlaviyoClient:
     def bulk_create_events(self, events_by_profile: dict[str, list[dict[str, Any]]]) -> None:
         """Create many events in one async job instead of one request per event.
 
-        ``events_by_profile`` maps an email to a list of dicts with ``metric``,
+        ``events_by_profile`` maps a profile's external id to a list of dicts with ``metric``,
         ``properties``, ``time`` and optional ``value`` / ``unique_id``. Callers
         should keep each job to about 1,000 events (see ``chunk_events``).
         """
         profiles = []
-        for email, events in events_by_profile.items():
+        for external_id, events in events_by_profile.items():
             event_data = []
             for e in events:
                 attrs: dict[str, Any] = {
@@ -233,7 +233,9 @@ class KlaviyoClient:
                 {
                     "type": "event-bulk-create",
                     "attributes": {
-                        "profile": {"data": {"type": "profile", "attributes": {"email": email}}},
+                        "profile": {
+                            "data": {"type": "profile", "attributes": {"external_id": external_id}}
+                        },
                         "events": {"data": event_data},
                     },
                 }
