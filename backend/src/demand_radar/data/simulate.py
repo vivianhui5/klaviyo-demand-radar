@@ -40,11 +40,11 @@ BACK_IN_STOCK_RATE = 0.9  # signups per unit of unmet demand while sold out
 # tailored jackets are cut and sewn overseas, dresses come from a partner
 # atelier, separates and accessories restock from domestic suppliers.
 CATEGORIES = {
-    "Blazers": {"lead": 60, "icon": "hanger"},
+    "Blazers & coats": {"lead": 60, "icon": "hanger"},
     "Dresses": {"lead": 45, "icon": "shirt"},
     "Trousers & skirts": {"lead": 30, "icon": "hanger"},
     "Tops": {"lead": 30, "icon": "shirt"},
-    "Accessories": {"lead": 21, "icon": "shopping-bag"},
+    "Shoes & accessories": {"lead": 21, "icon": "shoe"},
 }
 FADING_EVERY = 6  # every sixth product is a seasonal item with falling demand
 
@@ -57,50 +57,70 @@ class Product:
     color: str  # hex fill for the illustration
 
 
-# A muted workwear palette: neutrals, plus a few deep accents.
-ONYX, CAMEL, IVORY, NAVY = "#26262a", "#b08d68", "#ece5d8", "#2b3448"
-CHARCOAL, OAT, BONE, MAUVE = "#46474c", "#d6c8b2", "#efe9de", "#b39893"
-OLIVE, BORDEAUX, SLATE, COGNAC, CHAMPAGNE = "#5c6150", "#5a2a33", "#6f7d8f", "#8a5434", "#d8c6a5"
+# Workwear neutrals, with a few elegant colors: cherry, ruby, lilac, emerald.
+ONYX, CAMEL, IVORY, NAVY, CHARCOAL = "#26262a", "#b08d68", "#ece5d8", "#2b3448", "#46474c"
+OAT, BONE, STONE, TAUPE = "#d6c8b2", "#efe9de", "#cfc4b3", "#9a8b7c"
+BLUSH, ROSE, LILAC, LAVENDER = "#e6c3bd", "#d59aa8", "#c7b2d6", "#b7a6cf"
+CHERRY, RUBY, BORDEAUX, EMERALD = "#a51f2d", "#8e1b2e", "#5a2a33", "#2f6250"
+POWDER, CHAMPAGNE, COGNAC = "#b9c9dc", "#d8c6a5", "#8a5434"
 
-# Products per category, assigned in order. Prices sit around contemporary
-# workwear (think Aritzia's Babaton line): blazers in the $300s, silk tops
-# just over $100.
+# Products per category, assigned in order: SKU i gets category i % 5, so new
+# products go at the end of each list and existing SKUs keep their product.
+# Prices sit around contemporary workwear (think Aritzia's Babaton line).
 PRODUCTS = {
-    "Blazers": [
+    "Blazers & coats": [
         Product("Margaux Blazer in Onyx", (298, 348), "blazer", ONYX),
         Product("Celeste Double-Breasted Blazer in Camel", (348, 398), "double_blazer", CAMEL),
-        Product("Juliette Boucle Jacket in Ivory", (328, 378), "tweed_jacket", IVORY),
-        Product("Elodie Linen Blazer in Olive", (268, 318), "blazer", OLIVE),
+        Product("Juliette Boucle Jacket in Blush", (328, 378), "tweed_jacket", BLUSH),
+        Product("Elodie Linen Blazer in Powder Blue", (268, 318), "blazer", POWDER),
         Product("Vivienne Longline Blazer in Navy", (328, 378), "longline_blazer", NAVY),
+        Product("Scarlett Cropped Blazer in Cherry", (298, 348), "blazer", CHERRY),
+        Product("Rosalie Belted Trench in Stone", (398, 458), "trench", STONE),
+        Product("Ophelia Wool Wrap Coat in Camel", (448, 498), "trench", CAMEL),
     ],
     "Dresses": [
-        Product("Seraphine Wrap Dress in Bordeaux", (228, 268), "wrap_dress", BORDEAUX),
+        Product("Seraphine Wrap Dress in Ruby", (228, 268), "wrap_dress", RUBY),
         Product("Audrey Sheath Dress in Onyx", (198, 248), "sheath_dress", ONYX),
-        Product("Clara Shirt Dress in Slate", (178, 218), "shirt_dress", SLATE),
+        Product("Clara Shirt Dress in Powder Blue", (178, 218), "shirt_dress", POWDER),
         Product("Ines Knit Midi Dress in Oat", (208, 248), "knit_dress", OAT),
-        Product("Delphine Pleated Midi Dress in Mauve", (218, 258), "pleated_dress", MAUVE),
+        Product("Delphine Pleated Midi Dress in Blush", (218, 258), "pleated_dress", BLUSH),
+        Product("Valentina Satin Slip Dress in Champagne", (198, 238), "slip_dress", CHAMPAGNE),
+        Product("Isabella Puff-Sleeve Midi in Lilac", (228, 268), "puff_dress", LILAC),
+        Product("Giselle Fit-and-Flare Dress in Emerald", (218, 258), "flare_dress", EMERALD),
     ],
     "Trousers & skirts": [
         Product("Sloane Wide-Leg Trouser in Onyx", (168, 198), "wide_leg", ONYX),
         Product("Harper Cigarette Pant in Charcoal", (148, 178), "cigarette", CHARCOAL),
         Product("Camille Pleated Trouser in Camel", (168, 198), "pleated_trousers", CAMEL),
-        Product("Beatrice Pencil Skirt in Navy", (138, 168), "pencil_skirt", NAVY),
-        Product("Odette Culotte in Bone", (148, 178), "culottes", BONE),
+        Product("Beatrice Pencil Skirt in Bordeaux", (138, 168), "pencil_skirt", BORDEAUX),
+        Product("Odette Culotte in Ivory", (148, 178), "culottes", IVORY),
+        Product("Lila Satin Midi Skirt in Blush", (148, 178), "midi_skirt", BLUSH),
+        Product("Aria Pleated Midi Skirt in Lavender", (158, 188), "pleated_skirt", LAVENDER),
+        Product("Noelle Satin Midi Skirt in Cherry", (148, 178), "midi_skirt", CHERRY),
     ],
     "Tops": [
         Product("Colette Silk Shell in Ivory", (118, 148), "shell", IVORY),
-        Product("Genevieve Bow Blouse in Mauve", (138, 168), "bow_blouse", MAUVE),
+        Product("Genevieve Bow Blouse in Blush", (138, 168), "bow_blouse", BLUSH),
         Product("Lucienne Cashmere Cardigan in Oat", (198, 248), "cardigan", OAT),
         Product("Hollis Poplin Shirt in White", (108, 138), "button_down", "#f6f4ef"),
         Product("Noor Ribbed Mock Neck in Onyx", (78, 98), "mock_neck", ONYX),
+        Product("Celine Silk Camisole in Rose", (98, 128), "camisole", ROSE),
+        Product("Amelie Bow Blouse in Lilac", (138, 168), "bow_blouse", LILAC),
+        Product("Margot Ribbed Knit in Cherry", (98, 128), "mock_neck", CHERRY),
     ],
-    "Accessories": [
+    "Shoes & accessories": [
         Product("Florence Leather Tote in Cognac", (348, 398), "tote", COGNAC),
-        Product("Rosalind Silk Scarf in Champagne", (108, 128), "scarf", CHAMPAGNE),
+        Product("Rosalind Silk Scarf in Orchid Marble", (118, 148), "marble_scarf", "#dca3bd"),
         Product("Aurelie Pearl Drop Earrings", (88, 108), "earrings", "#f2ece2"),
         Product("Josephine Pointed Flat in Onyx", (228, 268), "flats", ONYX),
+        Product("Bianca Bow Pump in Blush", (248, 298), "bow_pump", BLUSH),
+        Product("Valentine Stiletto in Cherry", (268, 318), "pump", CHERRY),
+        Product("Coco Leather Loafer in Bordeaux", (248, 288), "loafer", BORDEAUX),
+        Product("Sienna Ankle Boot in Taupe", (298, 348), "ankle_boot", TAUPE),
     ],
 }
+
+N_SKUS = sum(len(options) for options in PRODUCTS.values())  # one SKU per product
 
 
 def image_path(sku: str) -> str:
@@ -125,7 +145,7 @@ class SimulatedStore:
 
 def simulate_store(
     *,
-    n_skus: int = 24,
+    n_skus: int = N_SKUS,
     days: int = 240,
     start: str = "2026-05-01",
     seed: int = 7,

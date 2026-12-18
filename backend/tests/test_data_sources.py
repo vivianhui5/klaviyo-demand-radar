@@ -314,6 +314,28 @@ def test_seed_before_sends_only_older_days(tmp_path, monkeypatch):
     assert days.min() >= store.panel["date"].max() - pd.Timedelta(days=29)
 
 
+def test_seed_from_sku_sends_only_new_products(tmp_path, monkeypatch):
+    from demand_radar import cli
+
+    store = simulate_store(n_skus=6, days=40, seed=1)
+    store.panel.to_csv(tmp_path / "panel.csv", index=False)
+    store.catalog.to_csv(tmp_path / "catalog.csv", index=False)
+    sent = {}
+
+    def fake_seed(client, catalog, events, stock, image_base=None):
+        sent["events"], sent["catalog"] = events, catalog
+        return type(
+            "Report", (), {"catalog_items": len(catalog), "events": len(events), "jobs": 1}
+        )()
+
+    monkeypatch.setattr(cli, "seed_account", fake_seed)
+    monkeypatch.setattr(cli.KlaviyoClient, "from_settings", lambda s: _NullClient())
+    cli.main(["seed", "--sim", str(tmp_path), "--days", "20", "--from-sku", "SKU-1004"])
+
+    assert set(sent["events"]["sku"]) == {"SKU-1004", "SKU-1005"}
+    assert len(sent["catalog"]) == 6  # the whole catalog is still upserted
+
+
 class _NullClient:
     def __enter__(self):
         return self
