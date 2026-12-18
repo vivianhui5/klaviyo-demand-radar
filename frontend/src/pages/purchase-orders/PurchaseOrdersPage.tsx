@@ -91,7 +91,7 @@ export function PurchaseOrdersPage() {
         {(data) => (
           <>
             <Totals orders={data} />
-            <Card className="section">
+            <div className="section">
               <div className="table-scroll">
                 <table className="table">
                   <caption className="sr-only">Draft purchase orders by supplier</caption>
@@ -117,7 +117,7 @@ export function PurchaseOrdersPage() {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </div>
           </>
         )}
       </QueryState>

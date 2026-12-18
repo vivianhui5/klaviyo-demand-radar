@@ -17,7 +17,7 @@
   --line: #eaedef;
   --line-strong: #c4c9cf;
   --shell: #f3f6f7;
-  --page: #f9fafb;
+  --page: #ffffff; /* the content panel is white, as in Klaviyo */
   --panel: #ffffff;
   --panel-2: #f9fafb;
   --hover: #eef1f3;
