@@ -38,7 +38,8 @@
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
-.table tbody tr:hover td {
+.table tbody tr:hover td,
+.table tbody tr:hover th {
   background: var(--panel-2);
 }
 .table tfoot td {
