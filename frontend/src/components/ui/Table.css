@@ -7,16 +7,16 @@
   font-size: 14px;
   font-weight: 400;
   color: var(--ink-2);
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  background: none;
   white-space: nowrap;
 }
 .table tbody th {
   background: none;
   font-size: 14px;
   color: var(--ink);
-  padding: 12px 10px;
+  padding: 8px 12px;
 }
 /* Inside a card, line the outer columns up with the card's heading. */
 .card .table tr > :first-child {
@@ -30,7 +30,7 @@
   text-align: right;
 }
 .table td {
-  padding: 12px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   font-variant-numeric: tabular-nums;

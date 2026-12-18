@@ -30,8 +30,7 @@
   user-select: all;
 }
 .po-supplier {
-  font-weight: 600;
-  color: var(--ink);
+  color: var(--link);
 }
 .po-items {
   display: flex;
