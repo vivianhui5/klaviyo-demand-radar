@@ -1,6 +1,7 @@
-import { usePurchaseOrders } from "../../api/hooks";
+import { useOverview, usePurchaseOrders } from "../../api/hooks";
 import type { PurchaseOrder } from "../../api/types";
 import { PageHeader } from "../../components/layout/PageHeader";
+import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
 import { Card } from "../../components/ui/Card";
 import { MetricCard } from "../../components/ui/MetricCard";
@@ -30,11 +31,23 @@ function Totals({ orders }: { orders: PurchaseOrder[] }) {
 
 export function PurchaseOrdersPage() {
   const orders = usePurchaseOrders();
+  const storeName = useOverview().data?.store_name ?? "Our store";
   return (
     <>
       <PageHeader
         title="Purchase orders"
         description="Draft reorders sized to forecast demand over each supplier's lead time, plus a safety buffer, minus stock on hand."
+        actions={
+          <Button
+            icon="download"
+            disabled={!orders.data?.length}
+            onClick={() => {
+              window.print();
+            }}
+          >
+            Download PDF
+          </Button>
+        }
       />
       <QueryState
         query={orders}
@@ -52,7 +65,7 @@ export function PurchaseOrdersPage() {
             <Totals orders={data} />
             <div className="stack section">
               {data.map((order) => (
-                <PurchaseOrderCard key={order.supplier} order={order} />
+                <PurchaseOrderCard key={order.supplier} order={order} storeName={storeName} />
               ))}
             </div>
             <Callout icon="info-circle" title="Suppliers stand in for categories.">

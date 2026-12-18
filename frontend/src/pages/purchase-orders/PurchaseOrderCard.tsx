@@ -1,11 +1,55 @@
+import { useState } from "react";
 import type { PurchaseOrder } from "../../api/types";
+import { Button } from "../../components/ui/Button";
 import { Card, CardHead } from "../../components/ui/Card";
 import { ProductCell } from "../../components/ui/ProductThumb";
 import { Tag } from "../../components/ui/Tag";
 import { formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
+import { supplierEmail } from "../../lib/purchaseOrder";
 import "../../components/ui/Table.css";
+import "./PurchaseOrders.css";
 
-export function PurchaseOrderCard({ order }: { order: PurchaseOrder }) {
+/** The supplier email as plain text, with copy and open-in-mail buttons. */
+function SupplierMessage({ order, storeName }: { order: PurchaseOrder; storeName: string }) {
+  const { subject, body } = supplierEmail(order, storeName);
+  const [copied, setCopied] = useState(false);
+  const text = `Subject: ${subject}\n\n${body}`;
+  const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return (
+    <div className="supplier-message">
+      <div className="supplier-message-head">
+        <div>
+          <h3>Message to supplier</h3>
+          <p className="subtle">Filled in from this order. Edit it in your mail app before sending.</p>
+        </div>
+        <div className="no-print supplier-message-actions">
+          <a className="btn btn-default btn-sm" href={mailto}>
+            Open in mail app
+          </a>
+          <Button
+            size="sm"
+            icon={copied ? "check" : "copy"}
+            onClick={() => {
+              void navigator.clipboard.writeText(text).then(() => {
+                setCopied(true);
+                window.setTimeout(() => {
+                  setCopied(false);
+                }, 2000);
+              });
+            }}
+          >
+            {copied ? "Copied" : "Copy email"}
+          </Button>
+        </div>
+      </div>
+      <pre className="supplier-message-text" aria-label={`Email to ${order.supplier}`}>
+        {text}
+      </pre>
+    </div>
+  );
+}
+
+export function PurchaseOrderCard({ order, storeName }: { order: PurchaseOrder; storeName: string }) {
   const units = order.lines.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <Card>
@@ -71,6 +115,7 @@ export function PurchaseOrderCard({ order }: { order: PurchaseOrder }) {
           </tfoot>
         </table>
       </div>
+      <SupplierMessage order={order} storeName={storeName} />
     </Card>
   );
 }
