@@ -10,6 +10,7 @@ const queryKeys = {
   actions: ["actions"],
   activity: ["activity"],
   backtest: ["backtest"],
+  forecasting: ["forecasting"],
   purchaseOrders: ["purchase-orders"],
   impact: ["impact"],
   connection: ["connection"],
@@ -30,6 +31,29 @@ export const useActivity = () =>
 
 export const useBacktest = () =>
   useQuery({ queryKey: queryKeys.backtest, queryFn: api.backtest, staleTime: Infinity });
+
+export const useForecasting = () =>
+  useQuery({ queryKey: queryKeys.forecasting, queryFn: api.forecasting });
+
+/** Backtests a selection of signals without saving it. Each selection is cached. */
+export const useSignalEvaluation = (signals: string[] | null) =>
+  useQuery({
+    queryKey: ["forecasting", "evaluate", ...(signals ?? [])],
+    queryFn: () => api.evaluateSignals(signals ?? []),
+    enabled: signals !== null && signals.length > 0,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+/** Saves the forecast signals. Forecasts, decisions and actions all follow, so refetch all. */
+export function useSaveSignals() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.saveSignals,
+    onSuccess: (data) => client.setQueryData(queryKeys.forecasting, data),
+    onSettled: () => client.invalidateQueries(),
+  });
+}
 
 export const usePurchaseOrders = () =>
   useQuery({ queryKey: queryKeys.purchaseOrders, queryFn: api.purchaseOrders });

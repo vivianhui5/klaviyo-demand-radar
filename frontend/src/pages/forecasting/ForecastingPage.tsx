@@ -1,4 +1,4 @@
-import { useBacktest } from "../../api/hooks";
+import { useBacktest, useForecasting } from "../../api/hooks";
 import type { Backtest } from "../../api/types";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Callout } from "../../components/ui/Callout";
@@ -11,6 +11,7 @@ import { CategoryTable } from "./CategoryTable";
 import { ErrorByCategoryChart } from "./ErrorByCategoryChart";
 import { ImpactSection } from "./ImpactSection";
 import { SignalLeadChart } from "./SignalLeadChart";
+import { SignalPicker } from "./SignalPicker";
 
 function BacktestContent({ data }: { data: Backtest }) {
   const { overall } = data;
@@ -65,15 +66,20 @@ function BacktestContent({ data }: { data: Backtest }) {
   );
 }
 
-export function BacktestPage() {
+export function ForecastingPage() {
   const backtest = useBacktest();
+  const forecasting = useForecasting();
   return (
     <>
       <PageHeader
-        title="Accuracy and impact"
+        title="Forecasting"
         tag={<Tag meta={{ label: "Backtest", tone: "idle" }} />}
-        description="How the intent-based forecast would have performed on past data, and what its decisions are worth in stockouts, lost revenue and stock carried."
+        description="Choose which Klaviyo events predict demand. We recommend the ones that move ahead of orders; test any mix on past data before you use it."
       />
+      <QueryState query={forecasting} loadingLabel="Scoring your Klaviyo events">
+        {(data) => <SignalPicker key={data.active.join()} data={data} />}
+      </QueryState>
+      <h2 className="section-title">Accuracy of the signals in use</h2>
       <QueryState
         query={backtest}
         loadingLabel="Running backtest"

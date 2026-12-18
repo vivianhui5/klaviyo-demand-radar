@@ -1,0 +1,87 @@
+.signal-body {
+  padding: 0 24px 16px;
+}
+.signal-suggest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.signal-suggest .callout {
+  flex: 1;
+}
+.signal-table .col-check {
+  width: 44px;
+}
+.signal-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.signal-table label {
+  cursor: pointer;
+}
+.signal-table tr.is-selected td,
+.signal-table tr.is-selected th {
+  background: var(--panel-2);
+}
+.signal-tags {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.strength {
+  font-weight: 500;
+}
+.strength-strong {
+  color: var(--ok-ink);
+}
+.strength-moderate {
+  color: var(--ink);
+}
+.strength-weak,
+.strength-none {
+  color: var(--ink-3);
+}
+.signal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+}
+.signal-actions > .muted {
+  margin-right: auto;
+}
+.signal-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 32px;
+  margin: 0;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+}
+.signal-result p {
+  margin: 0;
+}
+.signal-result-figure {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.signal-unusable {
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+}
+.signal-unusable summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.signal-unusable ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}

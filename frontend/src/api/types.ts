@@ -18,6 +18,10 @@ export type RunResult = Schemas["RunOut"];
 export type ActivityEntry = Schemas["ActivityOut"];
 export type Backtest = Schemas["BacktestOut"];
 export type Score = Schemas["Score"];
+export type Forecasting = Schemas["ForecastingOut"];
+export type ForecastSignal = Schemas["ForecastSignalOut"];
+export type UnusableMetric = Schemas["UnusableMetricOut"];
+export type Evaluation = Schemas["EvaluationOut"];
 export type PurchaseOrder = Schemas["PurchaseOrder"];
 
 /** One step of an action run. Its fields depend on `step`. */

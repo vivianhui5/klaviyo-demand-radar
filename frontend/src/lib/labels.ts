@@ -87,7 +87,9 @@ const SIGNAL: Record<string, string> = {
   email_clicks: "Clicked email",
 };
 
-export const signalLabel = (signal: string): string => SIGNAL[signal] ?? humanize(signal);
+/** A discovered metric's column ("metric_added_to_wishlist") reads as its name. */
+export const signalLabel = (signal: string): string =>
+  SIGNAL[signal] ?? humanize(signal.replace(/^metric_/, ""));
 
 /** Each action kind's short name. */
 const KIND: Record<string, string> = {

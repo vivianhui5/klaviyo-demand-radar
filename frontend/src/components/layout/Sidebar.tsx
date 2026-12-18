@@ -79,7 +79,7 @@ export function Sidebar() {
         label="Store"
         items={[
           { to: "/", icon: "package", label: "Products", count: atRisk },
-          { to: "/backtest", icon: "chart-line", label: "Accuracy and impact" },
+          { to: "/forecasting", icon: "chart-line", label: "Forecasting" },
         ]}
       />
       <NavGroup

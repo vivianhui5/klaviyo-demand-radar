@@ -4,6 +4,8 @@ import type {
   ActivityEntry,
   Backtest,
   Connection,
+  Evaluation,
+  Forecasting,
   Health,
   Impact,
   Overview,
@@ -64,6 +66,19 @@ export const api = {
     }),
   activity: () => request<ActivityEntry[]>("/api/activity"),
   backtest: () => request<Backtest>("/api/backtest"),
+  forecasting: () => request<Forecasting>("/api/forecasting"),
+  evaluateSignals: (signals: string[]) =>
+    request<Evaluation>("/api/forecasting/evaluate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ signals }),
+    }),
+  saveSignals: (signals: string[]) =>
+    request<Forecasting>("/api/forecasting", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ signals }),
+    }),
   purchaseOrders: () => request<PurchaseOrder[]>("/api/purchase-orders"),
   impact: () => request<Impact>("/api/impact"),
   connection: () => request<Connection>("/api/connection"),

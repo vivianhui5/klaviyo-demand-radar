@@ -211,6 +211,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forecasting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecasting
+         * @description Every Klaviyo metric the forecast could use, scored, with a recommendation.
+         */
+        get: operations["forecasting_api_forecasting_get"];
+        /**
+         * Save Signals
+         * @description Use these signals for forecasts, decisions and actions from now on.
+         */
+        put: operations["save_signals_api_forecasting_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forecasting/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Signals
+         * @description Backtest a selection of signals without saving it.
+         */
+        post: operations["evaluate_signals_api_forecasting_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/impact": {
         parameters: {
             query?: never;
@@ -365,6 +409,12 @@ export interface components {
              */
             confirm: boolean;
         };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /** Signals */
+            signals: string[];
+            backtest: components["schemas"]["BacktestOut"];
+        };
         /** ForecastOut */
         ForecastOut: {
             /** Dates */
@@ -380,6 +430,47 @@ export interface components {
             contributions: {
                 [key: string]: number[];
             };
+        };
+        /** ForecastSignalOut */
+        ForecastSignalOut: {
+            /**
+             * Key
+             * @description Panel column, e.g. carts or metric_added_to_wishlist
+             */
+            key: string;
+            /**
+             * Label
+             * @description The Klaviyo metric name
+             */
+            label: string;
+            /** Shoppers */
+            shoppers: number;
+            /** Products */
+            products: number;
+            /** Lead Days */
+            lead_days: number | null;
+            /**
+             * Correlation
+             * @description How closely it tracks orders at its lead, pooled across products
+             */
+            correlation: number | null;
+            /** Recommended */
+            recommended: boolean;
+            /** Active */
+            active: boolean;
+            /** Note */
+            note: string;
+        };
+        /** ForecastingOut */
+        ForecastingOut: {
+            /** Active */
+            active: string[];
+            /** Recommended */
+            recommended: string[];
+            /** Signals */
+            signals: components["schemas"]["ForecastSignalOut"][];
+            /** Unusable */
+            unusable: components["schemas"]["UnusableMetricOut"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -616,6 +707,11 @@ export interface components {
             /** Strength */
             strength: number;
         };
+        /** SignalsRequest */
+        SignalsRequest: {
+            /** Signals */
+            signals: string[];
+        };
         /** SkipRequest */
         SkipRequest: {
             /** Keys */
@@ -649,6 +745,13 @@ export interface components {
             lost_units_30d: number;
             /** Recoverable Revenue */
             recoverable_revenue: number;
+        };
+        /** UnusableMetricOut */
+        UnusableMetricOut: {
+            /** Metric */
+            metric: string;
+            /** Reason */
+            reason: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -994,6 +1097,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BacktestOut"];
+                };
+            };
+        };
+    };
+    forecasting_api_forecasting_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastingOut"];
+                };
+            };
+        };
+    };
+    save_signals_api_forecasting_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluate_signals_api_forecasting_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
