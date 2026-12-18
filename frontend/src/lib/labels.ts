@@ -103,11 +103,11 @@ export const kindLabel = (kind: string): string => KIND[kind]?.label ?? humanize
 export const kindObjects = (kind: string): string[] => KIND[kind]?.objects ?? [];
 
 const CATEGORY_ICON: Record<string, string> = {
-  Matcha: "leaf",
-  "Single origin": "coffee",
-  "Brewing gear": "filter",
-  Blends: "paper-bag",
-  Drinkware: "mug",
+  Blazers: "hanger",
+  Dresses: "shirt",
+  "Trousers & skirts": "hanger",
+  Tops: "shirt",
+  Accessories: "shopping-bag",
 };
 
 export const categoryIcon = (category: string): string => CATEGORY_ICON[category] ?? "package";

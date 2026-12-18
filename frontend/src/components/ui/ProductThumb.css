@@ -20,10 +20,17 @@ a.prod:hover .prod-name {
   font-size: 18px;
   color: var(--ink-2);
   background: var(--idle-bg);
+  overflow: hidden;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .thumb-lg {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   font-size: 26px;
 }
 .prod-name {

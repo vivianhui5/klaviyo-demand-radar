@@ -124,9 +124,10 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
                 "id": "$custom:::$default:::SKU-1",
                 "attributes": {
                     "external_id": "SKU-1",
-                    "title": "Ceremonial matcha",
+                    "title": "Everyday blazer",
+                    "image_full_url": "https://shop.example/blazer.png",
                     "price": 180,
-                    "custom_metadata": {"category": "Matcha", "lead_time_days": 60},
+                    "custom_metadata": {"category": "Blazers", "lead_time_days": 60},
                 },
             }
             yield {"id": "$custom:::$default:::SKU-2", "attributes": {"title": "Mug"}}
@@ -140,6 +141,8 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
     assert rows.loc["SKU-1", "lead_time_days"] == 60
     assert rows.loc["SKU-1", "unit_cost"] == 0.0  # default when the merchant hasn't set it
     assert rows.loc["SKU-2", "category"] == "Uncategorized"
+    assert rows.loc["SKU-1", "image_url"] == "https://shop.example/blazer.png"
+    assert pd.isna(rows.loc["SKU-2", "image_url"])
     assert inventory.to_dict("records") == [
         {"sku": "SKU-1", "date": pd.Timestamp("2026-12-01"), "on_hand": 12.0}
     ]
@@ -168,7 +171,7 @@ def test_load_klaviyo_builds_store_from_account_data():
                 }
 
         def iter_catalog_items(self):
-            yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Matcha"}}
+            yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Blazer"}}
 
         def iter_catalog_variants(self):
             yield {"attributes": {"sku": "SKU-1", "inventory_quantity": 4}}
@@ -220,3 +223,34 @@ def test_parallel_ingest_keeps_metric_and_time_order():
     assert "Added to Cart" in report.missing_metrics
     assert list(frame["profile_id"]) == ["V"] * 100 + ["O"] * 100
     assert list(frame["timestamp"][:100]) == [t.isoformat() for t in stamps]
+
+
+def test_every_simulated_product_has_a_drawable_illustration():
+    import xml.etree.ElementTree as ET
+
+    from demand_radar.data.illustrations import draw
+    from demand_radar.data.simulate import PRODUCTS
+
+    for products in PRODUCTS.values():
+        for product in products:
+            svg = ET.fromstring(draw(product.shape, product.color, title=product.name))
+            assert svg.tag.endswith("svg")
+            assert product.color in ET.tostring(svg, encoding="unicode")
+
+
+def test_seed_sends_absolute_image_urls():
+    from demand_radar.data.klaviyo_seed import seed_account
+
+    calls = []
+
+    class FakeClient:
+        def upsert_catalog_item(self, sku, **kwargs):
+            calls.append((sku, kwargs["image_url"]))
+
+    catalog = simulate_store(n_skus=2, days=30).catalog
+    events = pd.DataFrame(columns=["sku", "profile_id", "timestamp", "signal", "quantity"])
+    seed_account(FakeClient(), catalog, events, {}, image_base="https://boutique.example/")
+    assert calls == [
+        ("SKU-1000", "https://boutique.example/products/sku-1000.svg"),
+        ("SKU-1001", "https://boutique.example/products/sku-1001.svg"),
+    ]

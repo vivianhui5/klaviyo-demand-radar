@@ -21,7 +21,7 @@ import pandas as pd
 from demand_radar.data.panel import INTENT_SIGNALS, PANEL_COLUMNS, Signal
 
 # How many days each signal leads orders, and how many distinct profiles show
-# that signal per unit of demand. Rough shapes for an online coffee and matcha shop.
+# that signal per unit of demand. Rough shapes for a mid-priced online boutique.
 SIGNAL_LEAD_DAYS = {
     Signal.VIEW: 9,
     Signal.EMAIL_CLICK: 7,
@@ -36,55 +36,80 @@ SIGNAL_RATE = {
 }
 BACK_IN_STOCK_RATE = 0.9  # signups per unit of unmet demand while sold out
 
-# A small online coffee and matcha shop. Lead time is the supplier's: matcha
-# ships from Japan, single origins wait on green coffee from importers, gear
-# and blends restock from domestic suppliers.
+# Monday Atelier, a women's workwear boutique. Lead time is the supplier's:
+# tailored jackets are cut and sewn overseas, dresses come from a partner
+# atelier, separates and accessories restock from domestic suppliers.
 CATEGORIES = {
-    "Matcha": {"lead": 60, "icon": "leaf"},
-    "Single origin": {"lead": 45, "icon": "coffee"},
-    "Brewing gear": {"lead": 30, "icon": "filter"},
-    "Blends": {"lead": 30, "icon": "paper-bag"},
-    "Drinkware": {"lead": 21, "icon": "mug"},
+    "Blazers": {"lead": 60, "icon": "hanger"},
+    "Dresses": {"lead": 45, "icon": "shirt"},
+    "Trousers & skirts": {"lead": 30, "icon": "hanger"},
+    "Tops": {"lead": 30, "icon": "shirt"},
+    "Accessories": {"lead": 21, "icon": "shopping-bag"},
 }
 FADING_EVERY = 6  # every sixth product is a seasonal item with falling demand
-# Products per category with their price range in dollars, assigned in order.
+
+
+@dataclass(frozen=True)
+class Product:
+    name: str
+    price: tuple[int, int]  # price range in dollars
+    shape: str  # illustration, see demand_radar.data.illustrations
+    color: str  # hex fill for the illustration
+
+
+BLACK, CAMEL, IVORY, NAVY, BLUSH = "#2f2e33", "#c49a6c", "#eee4d3", "#2f3a56", "#e9b8ae"
+OATMEAL, COGNAC = "#d8c8ae", "#9b5a35"
+
+# Products per category, assigned in order.
 PRODUCTS = {
-    "Matcha": [
-        ("Ceremonial matcha, 30 g", (28, 40)),
-        ("Daily matcha, 100 g", (24, 34)),
-        ("Culinary matcha, 200 g", (22, 30)),
-        ("Hojicha powder, 80 g", (16, 24)),
-        ("Matcha latte mix, 250 g", (18, 26)),
+    "Blazers": [
+        Product("Everyday blazer, black", (158, 188), "blazer", BLACK),
+        Product("Double-breasted blazer, camel", (178, 218), "double_blazer", CAMEL),
+        Product("Cropped tweed jacket, ivory", (168, 198), "tweed_jacket", IVORY),
+        Product("Relaxed linen blazer, sage", (148, 178), "blazer", "#a9b8a1"),
+        Product("Longline blazer, navy", (168, 198), "longline_blazer", NAVY),
     ],
-    "Single origin": [
-        ("Ethiopia Yirgacheffe, 12 oz", (19, 24)),
-        ("Colombia Huila, 12 oz", (17, 22)),
-        ("Kenya Nyeri, 12 oz", (21, 26)),
-        ("Guatemala Huehuetenango, 12 oz", (18, 23)),
-        ("Sumatra Gayo, 12 oz", (18, 23)),
+    "Dresses": [
+        Product("Wrap midi dress, emerald", (118, 148), "wrap_dress", "#2f6b56"),
+        Product("Sheath dress, black", (108, 138), "sheath_dress", BLACK),
+        Product("Shirt dress, sky blue", (98, 128), "shirt_dress", "#a9c7e6"),
+        Product("Knit midi dress, oatmeal", (118, 148), "knit_dress", OATMEAL),
+        Product("Pleated midi dress, blush", (108, 138), "pleated_dress", BLUSH),
     ],
-    "Brewing gear": [
-        ("Bamboo matcha whisk", (24, 34)),
-        ("Ceramic pour-over dripper", (28, 40)),
-        ("Gooseneck kettle", (60, 90)),
-        ("Burr grinder", (140, 190)),
-        ("Cold brew maker", (32, 45)),
+    "Trousers & skirts": [
+        Product("Wide-leg trousers, black", (88, 118), "wide_leg", BLACK),
+        Product("Cigarette pants, charcoal", (84, 108), "cigarette", "#4b4b52"),
+        Product("Pleated trousers, camel", (92, 118), "pleated_trousers", CAMEL),
+        Product("Pencil skirt, navy", (68, 88), "pencil_skirt", NAVY),
+        Product("Wide culottes, cream", (78, 98), "culottes", "#efe3cb"),
     ],
-    "Blends": [
-        ("House espresso, 12 oz", (16, 20)),
-        ("Morning blend, 12 oz", (15, 19)),
-        ("Swiss water decaf, 12 oz", (17, 21)),
-        ("French roast, 12 oz", (15, 19)),
-        ("Cold brew blend, 2 lb", (32, 40)),
+    "Tops": [
+        Product("Silk shell blouse, ivory", (68, 88), "shell", IVORY),
+        Product("Bow-neck blouse, blush", (72, 92), "bow_blouse", BLUSH),
+        Product("Fine-knit cardigan, oatmeal", (78, 98), "cardigan", OATMEAL),
+        Product("Poplin button-down, white", (64, 84), "button_down", "#f8f6f1"),
+        Product("Ribbed mock neck, black", (48, 64), "mock_neck", BLACK),
     ],
-    "Drinkware": [
-        ("Matcha bowl", (30, 42)),
-        ("Stoneware mug", (18, 26)),
-        ("Double-wall glass, 2 pack", (22, 30)),
-        ("Travel tumbler", (26, 36)),
-        ("Cold brew bottle", (20, 28)),
+    "Accessories": [
+        Product("Leather work tote, cognac", (128, 168), "tote", COGNAC),
+        Product("Silk scarf, rose", (38, 52), "scarf", "#d98e93"),
+        Product("Pearl stud earrings", (28, 42), "earrings", "#f4eee4"),
+        Product("Pointed flats, black", (98, 128), "flats", BLACK),
     ],
 }
+
+
+def image_path(sku: str) -> str:
+    """Where a product's illustration is served from, relative to the frontend."""
+    return f"/products/{sku.lower()}.svg"
+
+
+def product_for(index: int) -> tuple[str, Product]:
+    """The category and product the ``index``-th simulated SKU gets."""
+    cats = list(CATEGORIES)
+    cat = cats[index % len(cats)]
+    options = PRODUCTS[cat]
+    return cat, options[(index // len(cats)) % len(options)]
 
 
 @dataclass(frozen=True)
@@ -106,23 +131,22 @@ def simulate_store(
     dates = pd.date_range(start, periods=days, freq="D")
     t = np.arange(days + max_lead)
 
-    cats = list(CATEGORIES)
     rows, truth_rows, catalog_rows = [], [], []
     for i in range(n_skus):
-        cat = cats[i % len(cats)]
+        cat, product = product_for(i)
         spec = CATEGORIES[cat]
         sku = f"SKU-{1000 + i}"
-        name, price_range = PRODUCTS[cat][(i // len(cats)) % len(PRODUCTS[cat])]
-        price = float(rng.integers(*price_range))
+        price = float(rng.integers(*product.price))
         catalog_rows.append(
             {
                 "sku": sku,
-                "name": name,
+                "name": product.name,
                 "category": cat,
                 "price": price,
                 "unit_cost": round(price * rng.uniform(0.25, 0.4), 2),
                 "lead_time_days": spec["lead"],
                 "icon": spec["icon"],
+                "image_url": image_path(sku),
             }
         )
 

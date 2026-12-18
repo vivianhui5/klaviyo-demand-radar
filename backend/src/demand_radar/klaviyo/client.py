@@ -274,6 +274,7 @@ class KlaviyoClient:
         price: float,
         inventory_quantity: int,
         custom_metadata: dict[str, Any] | None = None,
+        image_url: str | None = None,
     ) -> None:
         """Create a custom-catalog item and one variant carrying its inventory.
 
@@ -289,6 +290,8 @@ class KlaviyoClient:
             "published": True,
             "custom_metadata": custom_metadata or {},
         }
+        if image_url:
+            item_attrs["image_full_url"] = image_url
         try:
             self.post(
                 "catalog-items",
