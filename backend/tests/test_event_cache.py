@@ -95,3 +95,29 @@ def test_corrupt_cache_is_ignored_and_clear_removes_it(tmp_path):
     frame, report = cache.load(client, since=START, until=START + timedelta(days=10))
     assert not report.hit and len(frame) == 40
     assert cache.clear() == 2 and not list(tmp_path.iterdir())
+
+
+def test_a_newly_chosen_metric_is_fetched_without_refetching_the_others(tmp_path):
+    from demand_radar.data.klaviyo_ingest import SignalMapping
+
+    ids = {"Viewed Product": "V", "Added to Wishlist": "W"}
+    viewed = [m for m in DEFAULT_MAPPINGS if m.metric == "Viewed Product"]
+    wishlist = SignalMapping("Added to Wishlist", "metric_added_to_wishlist")
+    window = {"since": START, "until": START + timedelta(days=10)}
+    cache = EventCache(tmp_path)
+    cache.load(FakeClient(ids), mappings=viewed, metric_ids=ids, **window)
+
+    client = FakeClient(ids)
+    fetched = []
+    original = client.iter_events
+
+    def record(metric_id, **kw):
+        fetched.append(metric_id)
+        return original(metric_id, **kw)
+
+    client.iter_events = record
+    frame, _ = cache.load(client, mappings=[*viewed, wishlist], metric_ids=ids, **window)
+    # Views come from the cache apart from the overlap; the new metric is read in full.
+    assert set(fetched) == {"V", "W"}
+    assert min(a for a, _ in client.windows) == START
+    assert set(frame["signal"]) == {"views", "metric_added_to_wishlist"}

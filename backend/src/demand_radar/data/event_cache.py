@@ -9,8 +9,9 @@ Klaviyo's events are append-mostly, but anything written with an older
 timestamp (a backfill) lands inside the cached window and isn't seen until the
 cache is cleared, which ``seed`` does after writing.
 
-Files are gzipped CSV rather than pickle, so loading one never runs code, and
-are named from the account's metric ids, so two accounts never share a cache.
+Files are gzipped CSV rather than pickle, so loading one never runs code. There
+is one per metric, named from its account-unique metric id and its mapping, so
+two accounts never share a cache and adding a metric fetches only that one.
 """
 
 from __future__ import annotations
@@ -29,7 +30,9 @@ from demand_radar.data.klaviyo_ingest import (
     DEFAULT_MAPPINGS,
     IngestReport,
     SignalMapping,
-    events_from_klaviyo,
+    Window,
+    concat_events,
+    fetch_windows,
 )
 from demand_radar.data.panel import EVENT_COLUMNS
 from demand_radar.klaviyo import KlaviyoClient
@@ -114,44 +117,58 @@ class EventCache:
         since: datetime,
         until: datetime,
         mappings: Iterable[SignalMapping] = DEFAULT_MAPPINGS,
+        metric_ids: dict[str, str] | None = None,
     ) -> tuple[pd.DataFrame, CacheReport]:
-        """Events in ``[since, until)``, fetching only what the cache lacks."""
-        mappings = tuple(mappings)
-        metric_ids = client.metric_ids_by_name()
-        key = cache_key(metric_ids, mappings)
-        report = CacheReport(fetched=IngestReport())
+        """Events in ``[since, until)``, fetching only what the cache lacks.
 
-        def fetch(a: datetime, b: datetime) -> pd.DataFrame:
-            frame, part = events_from_klaviyo(
-                client, since=a, until=b, mappings=mappings, metric_ids=metric_ids
-            )
-            total = report.fetched
-            total.events_read += part.events_read
-            total.rows_kept += part.rows_kept
-            total.skipped_no_sku += part.skipped_no_sku
-            total.missing_metrics = part.missing_metrics
-            return frame
+        Each metric is cached on its own, so adding a metric to the forecast
+        reads just that metric, not the whole account again.
+        """
+        metric_ids = metric_ids if metric_ids is not None else client.metric_ids_by_name()
+        report = CacheReport()
+        missing = [m.metric for m in mappings if m.metric not in metric_ids]
+        plans = [
+            self._plan(m, metric_ids, since, until) for m in mappings if m.metric in metric_ids
+        ]
+        # Fetch every metric's missing windows together, so they share one worker pool.
+        windows = [w for plan in plans for w in plan.windows]
+        fetched, report.fetched = fetch_windows(client, windows, metric_ids=metric_ids)
+        report.fetched.missing_metrics = missing
+        frames, pos = [], 0
+        for plan in plans:
+            new = fetched[pos : pos + len(plan.windows)]
+            pos += len(plan.windows)
+            report.cached_rows += len(plan.kept)
+            # Earlier window, cached rows, then the recent window: time order.
+            parts = [*new[: plan.kept_at], plan.kept, *new[plan.kept_at :]]
+            frame = concat_events(parts)
+            self._write(plan.key, frame, since, until)
+            frames.append(frame)
+        return concat_events(frames), report
 
+    def _plan(
+        self, mapping: SignalMapping, metric_ids: dict[str, str], since: datetime, until: datetime
+    ) -> _Plan:
+        """What one metric's cache already covers in ``[since, until)`` and what to fetch."""
+        key = cache_key(metric_ids, [mapping])
         cached = self._read(key)
         if cached is None or cached[2] <= since or cached[1] >= until:
-            frame = fetch(since, until)
-        else:
-            old, old_since, old_until = cached
-            refetch_from = max(old_until - self.overlap, old_since, since)
-            stamps = _timestamps(old)
-            kept = old[(stamps >= since) & (stamps < refetch_from)]
-            report.cached_rows = len(kept)
-            parts = []
-            if since < old_since:
-                parts.append(fetch(since, old_since))
-            parts.append(kept)
-            parts.append(fetch(refetch_from, until))
-            frames = [p for p in parts if not p.empty]
-            frame = (
-                pd.concat(frames, ignore_index=True)
-                if frames
-                else pd.DataFrame(columns=list(EVENT_COLUMNS))
-            )
+            return _Plan(key, [(mapping, since, until)], _empty(), 0)
+        old, old_since, old_until = cached
+        refetch_from = max(old_until - self.overlap, old_since, since)
+        stamps = _timestamps(old)
+        kept = old[(stamps >= since) & (stamps < refetch_from)]
+        before = [(mapping, since, old_since)] if since < old_since else []
+        return _Plan(key, [*before, (mapping, refetch_from, until)], kept, len(before))
 
-        self._write(key, frame, since, until)
-        return frame, report
+
+@dataclass
+class _Plan:
+    key: str
+    windows: list[Window]  # to fetch, oldest first
+    kept: pd.DataFrame  # cached rows still inside the window
+    kept_at: int  # how many windows come before the cached rows
+
+
+def _empty() -> pd.DataFrame:
+    return pd.DataFrame(columns=list(EVENT_COLUMNS))
