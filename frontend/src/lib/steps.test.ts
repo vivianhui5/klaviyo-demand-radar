@@ -1,4 +1,4 @@
-import { describeStep } from "./steps";
+import { describeStep, klaviyoLinks } from "./steps";
 
 describe("describeStep", () => {
   it("names the product and its substitutes in catalog updates", () => {
@@ -61,5 +61,31 @@ describe("describeStep", () => {
       title: "Send event",
       details: [["Metric", "Radar Test"]],
     });
+  });
+});
+
+describe("klaviyoLinks", () => {
+  it("links each list and flow a run created, and the catalog once", () => {
+    const links = klaviyoLinks([
+      { step: "catalog_metadata", sku: "SKU-1", fields: { radar_promote: false } },
+      { step: "catalog_metadata", sku: "SKU-2", fields: { radar_promote: false } },
+      { step: "list", label: "Substitutes", list_id: "AbC123", profiles: 4 },
+      { step: "flow", flow_id: "Fl0w", subject: "Back soon" },
+    ]);
+    expect(links.map((l) => l.label)).toEqual([
+      "Open list in Klaviyo",
+      "Open flow in Klaviyo",
+      "Open catalog in Klaviyo",
+    ]);
+    expect(links[0]?.href).toBe("https://www.klaviyo.com/list/AbC123");
+  });
+
+  it("has nothing to open for a purchase order or an empty list", () => {
+    expect(
+      klaviyoLinks([
+        { step: "purchase_order", sku: "SKU-1", quantity: 10, expedite: false },
+        { step: "list", label: "Boost", list_id: null, profiles: 0 },
+      ]),
+    ).toEqual([]);
   });
 });

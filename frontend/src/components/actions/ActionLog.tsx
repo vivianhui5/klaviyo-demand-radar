@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { Action, ActivityEntry, ProductRow } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { kindLabel, runStatusMeta } from "../../lib/labels";
-import { describeStep } from "../../lib/steps";
+import { klaviyoLinks } from "../../lib/steps";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { ProductThumb } from "../ui/ProductThumb";
@@ -37,14 +37,20 @@ function LogRow({ product, sku, what, detail, links, side }: RowProps) {
   );
 }
 
-/** Links into Klaviyo for the lists and flows a run created. */
+/** Links into Klaviyo for what a run changed: its lists, flows and catalog updates. */
 function KlaviyoLinks({ entry }: { entry: ActivityEntry }) {
-  const links = entry.steps.map((step) => describeStep(step).link).filter((l) => l !== undefined);
   return (
     <>
-      {links.map((link) => (
-        <a key={link.href} href={link.href} target="_blank" rel="noreferrer">
-          <Icon name="external-link" /> {link.label}
+      {klaviyoLinks(entry.steps).map((link) => (
+        <a
+          key={link.href}
+          className="btn btn-default btn-sm"
+          href={link.href}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {link.label}
+          <Icon name="external-link" />
         </a>
       ))}
     </>
