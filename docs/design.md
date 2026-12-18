@@ -139,7 +139,7 @@ FastAPI with typed response models, which double as the contract the frontend is
 |---|---|
 | `GET /api/overview` | Store summary and every product's status, ranked by money at stake (revenue at risk plus capital tied up) |
 | `GET /api/products/{sku}` | 120 days of history, forecast with per-signal contributions, the fitted model (leads, conversions, strengths) and planned actions |
-| `GET /api/actions?mode=calm` | Planned actions with the last run status of each |
+| `GET /api/actions?mode=calm` | Planned Klaviyo actions with the last run status of each (purchase orders are under `/api/purchase-orders`) |
 | `POST /api/actions/run` | Runs actions by key; `dry_run` defaults to true |
 | `GET /api/activity` | The audit log |
 | `GET /api/backtest` | WMAPE overall and per category, and recovered leads, for the signals in use |

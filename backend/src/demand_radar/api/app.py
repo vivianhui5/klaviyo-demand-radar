@@ -46,7 +46,7 @@ from demand_radar.api.store import LiveRunsUnavailable, StoreService
 from demand_radar.config import Settings, get_settings
 from demand_radar.data.klaviyo_ingest import UNASSIGNED_SUPPLIER
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
-from demand_radar.decisions import ActionKind, PlannedAction
+from demand_radar.decisions import KLAVIYO_MODES, ActionKind, PlannedAction
 from demand_radar.forecast import BacktestResult
 from demand_radar.forecast.backtest import HORIZON_DAYS, MIN_HISTORY_DAYS, WARMUP_DAYS
 from demand_radar.oauth import Connection, OAuthApp, OAuthClient, OAuthError, TokenStore
@@ -128,11 +128,15 @@ def create_app(
         return out
 
     def actions_out(svc: StoreService, actions: list[PlannedAction]) -> list[ActionOut]:
-        """Planned actions with their last run, plain-language brief and skip state."""
+        """Klaviyo actions with their last run, plain-language brief and skip state.
+
+        Purchase orders are left out: they are served by ``/api/purchase-orders``.
+        """
         statuses, skipped, briefs = last_status(svc), svc.audit.skipped(), svc.briefs
         return [
             ActionOut.of(x, statuses.get(x.key), briefs.get(x.key), skipped.get((x.kind, x.sku)))
             for x in actions
+            if x.mode in KLAVIYO_MODES
         ]
 
     @app.get("/health", response_model=Health)

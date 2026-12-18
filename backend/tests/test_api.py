@@ -71,6 +71,14 @@ def test_actions_filter_by_mode(api):
     assert calm and {a["mode"] for a in calm} == {"calm"}
 
 
+def test_purchase_orders_stay_out_of_klaviyo_actions(api):
+    assert api.get("/api/purchase-orders").json()
+    assert all(a["mode"] != "supply" for a in api.get("/api/actions").json())
+    sku = api.get("/api/overview").json()["products"][0]["sku"]
+    detail = api.get(f"/api/products/{sku}").json()
+    assert all(a["mode"] != "supply" for a in detail["actions"])
+
+
 def test_dry_run_is_logged_and_shown_on_the_action(api):
     key = api.get("/api/actions").json()[0]["key"]
     (run,) = api.post("/api/actions/run", json={"keys": [key]}).json()
