@@ -102,7 +102,7 @@ Planning is separated from execution. The planner returns `PlannedAction`s (kind
 
 Every action becomes writes to two documented, stable Klaviyo resources:
 
-- **Catalog `custom_metadata`** carries the product's Radar state: `radar_promote`, `radar_substitutes`, `radar_preorder_cap`, `radar_early_access`. Email templates and product feeds read these through Klaviyo's catalog lookup. A paused product drops out of promotional blocks, and a short product's email shows its substitutes.
+- **Catalog `custom_metadata`** carries the product's Radar state: `radar_promote`, `radar_substitutes` (comma-separated SKUs, since Klaviyo only accepts strings, numbers and booleans here), `radar_preorder_cap`, `radar_early_access`. Dry runs apply the same rule, so they fail where a live run would. Email templates and product feeds read these through Klaviyo's catalog lookup. A paused product drops out of promotional blocks, and a short product's email shows its substitutes.
 - **A list per action** (for example `Radar | SKU-1001 | Substitutes | 2026-12-01`) holds its audience: recent viewers who didn't buy, the back-in-stock waitlist, or top customers. A flow triggered by joining the list sends the message.
 
 The merchant designs the messages in Klaviyo's editor and Radar decides who gets which one and when. That split is deliberate. Brand voice and creative stay with the merchant, and the integration relies only on endpoints whose request shapes are documented. Creating campaigns directly via the Campaigns API was considered. Its message schema has changed across API revisions, and a list plus a flow covers the same need, so campaign drafts are deferred until they can be verified against a live account.
