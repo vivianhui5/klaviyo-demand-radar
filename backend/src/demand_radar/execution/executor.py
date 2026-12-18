@@ -9,7 +9,7 @@ Each action becomes two kinds of write, both on documented, stable endpoints:
 * the action's audience goes into a Klaviyo list, and a flow triggered by
   joining that list sends the message.
 
-So the merchant designs the messages in Klaviyo and Radar decides who gets
+So the merchant designs the messages in Klaviyo and k:inventory decides who gets
 which one and when. Purchase orders go to suppliers, not customers, and are
 only recorded.
 """
@@ -71,7 +71,7 @@ class RunResult:
 
 
 def list_name(action: PlannedAction, label: str) -> str:
-    return f"Radar | {action.sku} | {label} | {action.params.get('as_of', '')}"
+    return f"k:inventory | {action.sku} | {label} | {action.params.get('as_of', '')}"
 
 
 class Executor:

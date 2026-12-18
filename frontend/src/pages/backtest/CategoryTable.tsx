@@ -10,7 +10,7 @@ export function CategoryTable({ scores }: { scores: Score[] }) {
         <tr>
           <th scope="col">Category</th>
           <th scope="col" className="r">
-            Radar error
+            k:inventory error
           </th>
           <th scope="col" className="r">
             Sales-only error

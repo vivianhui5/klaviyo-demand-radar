@@ -2,7 +2,7 @@
 import type { SignalModel } from "../../api/types";
 import { formatPercent } from "../../lib/format";
 
-/** Radar within this share of the sales trend counts as "in line". */
+/** k:inventory within this share of the sales trend counts as "in line". */
 const IN_LINE = 0.1;
 
 export function strengthWord(strength: number): "Strong" | "Moderate" | "Weak" {

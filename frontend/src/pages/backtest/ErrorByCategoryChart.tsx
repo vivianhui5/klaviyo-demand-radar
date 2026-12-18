@@ -4,7 +4,7 @@ import { ChartLegend } from "../../components/ui/ChartLegend";
 import { baseOptions, palette } from "../../lib/chart";
 import { formatPercent } from "../../lib/format";
 
-/** Radar vs sales-only WMAPE for the whole store and each category. */
+/** k:inventory vs sales-only WMAPE for the whole store and each category. */
 export function ErrorByCategoryChart({ scores }: { scores: Score[] }) {
   const options = baseOptions<"bar">("Forecast error (WMAPE)");
   options.scales = {
@@ -24,7 +24,7 @@ export function ErrorByCategoryChart({ scores }: { scores: Score[] }) {
   const data = {
     labels: scores.map((s) => (s.group === "all" ? "All products" : s.group)),
     datasets: [
-      { label: "Radar", data: scores.map((s) => s.radar), backgroundColor: palette.ink, borderRadius: 4 },
+      { label: "k:inventory", data: scores.map((s) => s.radar), backgroundColor: palette.ink, borderRadius: 4 },
       {
         label: "Sales-only",
         data: scores.map((s) => s.baseline),
@@ -34,14 +34,14 @@ export function ErrorByCategoryChart({ scores }: { scores: Score[] }) {
     ],
   };
   const text = scores
-    .map((s) => `${s.group === "all" ? "All products" : s.group}: Radar ${formatPercent(s.radar)}, sales-only ${formatPercent(s.baseline)}`)
+    .map((s) => `${s.group === "all" ? "All products" : s.group}: k:inventory ${formatPercent(s.radar)}, sales-only ${formatPercent(s.baseline)}`)
     .join("; ");
 
   return (
     <>
       <ChartLegend
         items={[
-          { label: "Radar forecast", color: palette.ink, kind: "box" },
+          { label: "k:inventory forecast", color: palette.ink, kind: "box" },
           { label: "Sales-only forecast", color: palette.baseline, kind: "box" },
         ]}
       />

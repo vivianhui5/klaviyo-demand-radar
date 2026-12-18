@@ -8,8 +8,8 @@ import "../../components/ui/Table.css";
 
 const POLICY: Record<string, { label: string; detail: string }> = {
   naive: { label: "Sales-based reorder rule", detail: "What most stores do today" },
-  baseline: { label: "Radar decisions, sales-only forecast", detail: "Better planning, no Klaviyo signals" },
-  radar: { label: "Radar decisions, intent forecast", detail: "Demand Radar" },
+  baseline: { label: "k:inventory decisions, sales-only forecast", detail: "Better planning, no Klaviyo signals" },
+  radar: { label: "k:inventory decisions, intent forecast", detail: "Better planning plus Klaviyo intent signals" },
 };
 
 function PolicyTable({ policies }: { policies: PolicyTotals[] }) {

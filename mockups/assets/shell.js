@@ -43,8 +43,8 @@
 
     return `
       <div class="brand">
-        <span class="brand-mark"><i class="ti ti-radar-2" aria-hidden="true"></i></span>
-        <span>Demand Radar<small>for Klaviyo</small></span>
+        <span class="brand-mark"><i class="ti ti-packages" aria-hidden="true"></i></span>
+        <span>k:inventory<small>for Klaviyo</small></span>
       </div>
       <div class="nav-search"><i class="ti ti-search" aria-hidden="true"></i>Search products</div>
       ${groups}

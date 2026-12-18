@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ceremonial matcha, 30 g · Demand Radar</title>
+  <title>Ceremonial matcha, 30 g · k:inventory</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body data-page="products">
@@ -45,15 +45,15 @@
           <div class="card-body">
             <div class="legend">
               <span><span class="sw" style="background:#1d1e20"></span>Actual orders</span>
-              <span><span class="sw-line" style="border-color:#155fea"></span>Radar forecast</span>
+              <span><span class="sw-line" style="border-color:#155fea"></span>k:inventory forecast</span>
               <span><span class="sw-line" style="border-color:#a3a09c;border-top-style:dotted"></span>Sales-only forecast</span>
             </div>
-            <div class="chart"><canvas id="demand" role="img" aria-label="Line chart: actual orders rise to about 14 per day; the radar forecast projects 26 to 34 per day while the sales-only forecast stays near 13.">Radar forecast projects about 3x higher demand than the sales-only forecast.</canvas></div>
+            <div class="chart"><canvas id="demand" role="img" aria-label="Line chart: actual orders rise to about 14 per day; the radar forecast projects 26 to 34 per day while the sales-only forecast stays near 13.">k:inventory forecast projects about 3x higher demand than the sales-only forecast.</canvas></div>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h2>Why Radar thinks so</h2><div class="sub">Signals from Klaviyo over the last 14 days, deduplicated by profile</div></div></div>
+          <div class="card-head"><div><h2>Why k:inventory thinks so</h2><div class="sub">Signals from Klaviyo over the last 14 days, deduplicated by profile</div></div></div>
           <div class="card-body">
             <p style="margin-bottom:14px">Demand is up 3.4x, led by back-in-stock signups and cart adds from repeat buyers. In Matcha, signals like these lead orders by about 9 days.</p>
             <div class="bar-row"><span>Back-in-stock</span><div class="track"><div class="fill" style="width:92%"></div></div><span class="r num">612</span></div>
@@ -124,7 +124,7 @@
       type: "line",
       data: { labels, datasets: [
         { label: "Actual", data: actual, borderColor: DR.ink, backgroundColor: "rgba(29,30,32,.06)", fill: true, borderWidth: 2, pointRadius: 0, tension: 0.3 },
-        { label: "Radar forecast", data: radar, borderColor: DR.orange, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: "k:inventory forecast", data: radar, borderColor: DR.orange, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: 0.3 },
         { label: "Sales-only forecast", data: sales, borderColor: DR.gray, borderDash: [2, 3], borderWidth: 2, pointRadius: 0, tension: 0.3 },
       ] },
       options: DR.baseOptions("Units per day"),

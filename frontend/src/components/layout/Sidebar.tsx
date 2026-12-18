@@ -65,12 +65,12 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <NavLink to="/" className="brand" aria-label="Demand Radar home">
+      <NavLink to="/" className="brand" aria-label="k:inventory home">
         <span className="brand-mark">
-          <Icon name="radar-2" />
+          <Icon name="packages" />
         </span>
         <span>
-          Demand Radar<small>for Klaviyo</small>
+          k:inventory<small>for Klaviyo</small>
         </span>
       </NavLink>
       <NavGroup

@@ -18,7 +18,7 @@ function BacktestContent({ data }: { data: Backtest }) {
     <>
       <div className="grid g-4 section">
         <MetricCard
-          label="Forecast error, Radar"
+          label="Forecast error, k:inventory"
           value={formatPercent(overall.radar)}
           delta={`Weighted MAPE, ${data.horizon_days}-day horizon`}
         />
@@ -30,7 +30,7 @@ function BacktestContent({ data }: { data: Backtest }) {
         <MetricCard
           label="Error reduction"
           value={formatPercent(overall.improvement, 0)}
-          delta="Radar vs sales-only, lower is better"
+          delta="k:inventory vs sales-only, lower is better"
         />
         <MetricCard
           label="Backtest windows"
@@ -57,7 +57,7 @@ function BacktestContent({ data }: { data: Backtest }) {
         <CategoryTable scores={data.by_category} />
       </Card>
       <Callout icon="flask" title="Method.">
-        For each product, Radar learns how much each Klaviyo signal converts to orders and how many
+        For each product, k:inventory learns how much each Klaviyo signal converts to orders and how many
         days later, rebuilds demand hidden by stockouts from waitlist signups, and falls back to the
         sales-only trend when signals are weak. Every window is scored out of sample.
       </Callout>

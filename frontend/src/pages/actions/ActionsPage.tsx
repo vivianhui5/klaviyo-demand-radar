@@ -32,7 +32,7 @@ export function ActionsPage() {
     <>
       <PageHeader
         title="Actions"
-        description="Everything Demand Radar plans to do across your catalog, grouped by how it shapes demand."
+        description="Everything k:inventory plans to do across your catalog, grouped by how it shapes demand."
         actions={
           <Button
             variant="primary"

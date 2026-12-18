@@ -72,7 +72,7 @@ export function ActivityPage() {
     <>
       <PageHeader
         title="Actions log"
-        description="Everything Demand Radar has done in your Klaviyo account, and what it changed. Previews are logged too."
+        description="Everything k:inventory has done in your Klaviyo account, and what it changed. Previews are logged too."
       />
       <Card>
         <QueryState

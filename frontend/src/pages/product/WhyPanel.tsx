@@ -39,7 +39,7 @@ function WaitlistNote({ detail }: { detail: ProductDetail }) {
     <>
       <hr className="divider" />
       <p className="subtle">
-        {formatNumber(signups)} back-in-stock signups in the last {RECENT_DAYS} days. Radar counts
+        {formatNumber(signups)} back-in-stock signups in the last {RECENT_DAYS} days. k:inventory counts
         them as demand the store could not fill while the product was out of stock.
       </p>
     </>
@@ -54,7 +54,7 @@ export function WhyPanel({ detail }: { detail: ProductDetail }) {
   return (
     <Card>
       <CardHead
-        title="Why Radar thinks so"
+        title="Why k:inventory thinks so"
         sub="Klaviyo signals that lead orders for this product, strongest first"
       />
       <CardBody>

@@ -65,7 +65,7 @@ def create_app(
     resolve the locally defined ``Service`` dependency at runtime.
     """
     settings = get_settings()
-    app = FastAPI(title="Demand Radar", version=__version__)
+    app = FastAPI(title="k:inventory", version=__version__)
     app.state.service = service
     app.state.connection = (
         connection if connection is not None else connection_from_settings(settings)

@@ -1,4 +1,4 @@
-"""Rolling-origin backtest: Radar vs the sales-only baseline.
+"""Rolling-origin backtest: k:inventory vs the sales-only baseline.
 
 At each origin we fit only on data up to that day, forecast the next
 ``horizon`` days, and score against what happened. Scoring uses true demand
