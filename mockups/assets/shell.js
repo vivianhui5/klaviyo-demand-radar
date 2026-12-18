@@ -51,7 +51,7 @@
       <div class="sidebar-foot">
         <div class="account">
           <span class="avatar">NT</span>
-          <div><div style="font-weight:500;font-size:13px">Northtrail Outfitters</div>
+          <div><div style="font-weight:500;font-size:13px">Ember &amp; Leaf</div>
           <div class="subtle">Demo account</div></div>
         </div>
         <div class="conn"><span class="dot"></span>Klaviyo connected · synced 2 min ago</div>

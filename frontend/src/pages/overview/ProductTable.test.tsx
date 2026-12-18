@@ -5,9 +5,9 @@ import { ProductTable } from "./ProductTable";
 
 const base: ProductRow = {
   sku: "SKU-1001",
-  name: "Trail runner, olive",
-  category: "Footwear",
-  price: 144,
+  name: "Ethiopia Yirgacheffe, 12 oz",
+  category: "Single origin",
+  price: 22,
   status: "short",
   on_hand: 196,
   runway_days: 5.06,
@@ -49,7 +49,7 @@ describe("ProductTable", () => {
     renderTable([base, healthy]);
     const [, first, second, ...rest] = screen.getAllByRole("row");
     expect(rest).toHaveLength(0);
-    expect(first && within(first).getByText("Trail runner, olive")).toBeInTheDocument();
+    expect(first && within(first).getByText("Ethiopia Yirgacheffe, 12 oz")).toBeInTheDocument();
     expect(second && within(second).getByText("Camp mug, slate")).toBeInTheDocument();
   });
 

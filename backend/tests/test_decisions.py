@@ -121,7 +121,7 @@ def test_positions_skip_products_with_unknown_stock():
 def test_short_surge_plans_calm_actions_and_an_expedited_order():
     pos = StockPosition("SKU-1", on_hand=100, lead_time_days=30, price=80.0)
     d = decide(flat_forecast(15, baseline=10), pos, history())
-    subs = [Spare("SKU-2", "Bags", 85.0, 300.0)]
+    subs = [Spare("SKU-2", "Blends", 85.0, 300.0)]
     kinds = {a.kind: a for a in plan_actions(d, pos, history(), subs)}
     assert set(kinds) == {
         ActionKind.PAUSE_PROMOTIONS,
@@ -160,14 +160,14 @@ def test_substitutes_share_category_and_price_band():
     catalog = pd.DataFrame(
         {
             "sku": ["A", "B", "C", "D"],
-            "category": ["Bags", "Bags", "Bags", "Camp"],
+            "category": ["Blends", "Blends", "Blends", "Drinkware"],
             "price": [100.0, 110.0, 200.0, 100.0],
         }
     )
     spare = {
-        "B": Spare("B", "Bags", 110.0, 50.0),
-        "C": Spare("C", "Bags", 200.0, 500.0),  # outside the price band
-        "D": Spare("D", "Camp", 100.0, 500.0),  # wrong category
+        "B": Spare("B", "Blends", 110.0, 50.0),
+        "C": Spare("C", "Blends", 200.0, 500.0),  # outside the price band
+        "D": Spare("D", "Drinkware", 100.0, 500.0),  # wrong category
     }
     assert [s.sku for s in find_substitutes("A", catalog, spare)] == ["B"]
 
@@ -196,8 +196,10 @@ def test_store_analysis_covers_both_calm_and_boost(analysis):
 
 
 def test_substitute_stock_is_never_promised_twice():
-    catalog = pd.DataFrame({"sku": ["A", "B", "S"], "category": ["Bags"] * 3, "price": [100.0] * 3})
-    spare = {"S": Spare("S", "Bags", 100.0, 50.0)}
+    catalog = pd.DataFrame(
+        {"sku": ["A", "B", "S"], "category": ["Blends"] * 3, "price": [100.0] * 3}
+    )
+    spare = {"S": Spare("S", "Blends", 100.0, 50.0)}
     got = allocate_substitutes(["A", "B"], {"A": 40.0, "B": 40.0}, catalog, spare)
     assert got["A"][0].units == 40
     assert got["B"][0].units == 10

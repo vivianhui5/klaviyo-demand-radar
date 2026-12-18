@@ -25,7 +25,7 @@ The cost is flexibility. The model assumes each signal has a single dominant lea
 
 **Censored demand.** Sold-out days are excluded from every fit, so the model learns demand rather than the shadow of past stockouts. For reporting, lost demand on those days is the larger of the model's implied demand and the back-in-stock signups recorded that day.
 
-**Back-in-stock is not a lead signal.** Signups only happen while a product is sold out, so as a predictor they mostly encode past stock levels. Including them made Outerwear (60-day lead times, long stockouts) 93% *worse* than the baseline in backtests. Excluding them turned it into a 16% improvement. They now feed the lost-demand estimate and pre-order sizing instead.
+**Back-in-stock is not a lead signal.** Signups only happen while a product is sold out, so as a predictor they mostly encode past stock levels. Including them made Matcha (60-day lead times from Japan, long stockouts) 93% *worse* than the baseline in backtests. Excluding them turned it into a 16% improvement. They now feed the lost-demand estimate and pre-order sizing instead.
 
 **Fading past the lead.** Beyond a signal's lead there is no direct vote for that day. The latest implied level fades back to the baseline with a 14-day half-life. A sweep over half-lives of 7, 14 and 28 days on a held-out simulated store moved error by under a point, so the middle value was kept rather than tuned to one dataset.
 
@@ -55,7 +55,7 @@ Each product's forecast and stock position become one status, using only arithme
 - **Overstock**: stock plus open orders beyond twice the cover target. Excess is reported in units and in capital tied up at unit cost.
 - **Unknown stock is skipped.** Datasets with no inventory (REES46) get forecasts but no decisions; treating missing stock as zero would flag every product as sold out.
 
-The forecast horizon for decisions is the longest lead time plus the review period (74 days for 60-day Outerwear), not the 30 days used for scoring.
+The forecast horizon for decisions is the longest lead time plus the review period (74 days for 60-day matcha), not the 30 days used for scoring.
 
 ## Policy replay: what better decisions are worth
 
@@ -69,17 +69,17 @@ Every policy runs the naive rule for the first 90 days, so the models have histo
 
 | Store | Policy | Lost revenue | Stockout days | Avg stock value | Fill rate |
 |---|---|---|---|---|---|
-| seed 7 | naive | $165.6k | 228 | $291k | 92.9% |
-| | baseline | $71.5k | 116 | $264k | 97.0% |
-| | radar | **$69.6k** | **114** | **$259k** | **97.1%** |
-| seed 11 | naive | $146.9k | 225 | $293k | 92.2% |
-| | baseline | $76.6k | 117 | $284k | 95.2% |
-| | radar | **$60.0k** | **103** | **$280k** | **96.1%** |
+| seed 7 | naive | $48.4k | 228 | $81.8k | 92.9% |
+| | baseline | $22.5k | 116 | $74.3k | 97.0% |
+| | radar | **$21.4k** | **114** | **$73.0k** | **97.1%** |
+| seed 11 | naive | $55.2k | 225 | $90.2k | 92.2% |
+| | baseline | $40.8k | 117 | **$84.2k** | 95.2% |
+| | radar | **$28.3k** | **103** | $84.6k | **96.1%** |
 
 Two separate effects show up:
 
-1. **Decision logic** (naive → baseline): planning around lead time plus a review period, counting open orders and sizing safety stock for forecast error roughly halves lost revenue *and* carries less stock.
-2. **Klaviyo intent signals** (baseline → radar): with identical decision logic, the intent forecast loses less revenue while carrying less stock on both stores. The gain is 3% on seed 7 and 22% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
+1. **Decision logic** (naive → baseline): planning around lead time plus a review period, counting open orders and sizing safety stock for forecast error cuts lost revenue by 26–54% *and* carries less stock.
+2. **Klaviyo intent signals** (baseline → radar): with identical decision logic, the intent forecast loses less revenue on both stores while carrying about the same stock (within 2%). The gain is 5% on seed 7 and 31% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
 
 Sweeping the service level (z from 0.5 to 2.33) traces each policy's tradeoff between lost revenue and stock. Radar's curve sits at or below the baseline's at every point, so the advantage isn't an artifact of carrying more stock.
 
