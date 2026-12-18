@@ -217,3 +217,34 @@ def test_add_profiles_to_list_batches_by_api_limit(client):
     assert client.add_profiles_to_list("L1", [f"p{i}" for i in range(2500)]) == 2500
     sizes = [len(json.loads(c.request.content)["data"]) for c in route.calls]
     assert sizes == [1000, 1000, 500]
+
+
+@respx.mock
+def test_create_template_sends_coded_html(client):
+    route = respx.post(f"{BASE}/templates").mock(
+        return_value=httpx.Response(201, json={"data": {"id": "T1"}})
+    )
+    assert client.create_template("Pre-order", "<p>hi</p>") == "T1"
+    attrs = json.loads(route.calls.last.request.content)["data"]["attributes"]
+    assert attrs == {"name": "Pre-order", "editor_type": "CODE", "html": "<p>hi</p>"}
+
+
+@respx.mock
+def test_create_flow_posts_the_definition(client):
+    route = respx.post(f"{BASE}/flows").mock(
+        return_value=httpx.Response(201, json={"data": {"id": "F1"}})
+    )
+    definition = {"triggers": [{"type": "list", "id": "L1"}], "actions": [], "entry_action_id": "x"}
+    assert client.create_flow("k:inventory | SKU-1", definition) == "F1"
+    data = json.loads(route.calls.last.request.content)["data"]
+    assert data["type"] == "flow"
+    assert data["attributes"] == {"name": "k:inventory | SKU-1", "definition": definition}
+
+
+@respx.mock
+def test_find_flow_filters_by_name(client):
+    route = respx.get(f"{BASE}/flows").mock(
+        return_value=httpx.Response(200, json={"data": [{"id": "F9"}], "links": {}})
+    )
+    assert client.find_flow("k:inventory | SKU-1") == "F9"
+    assert route.calls.last.request.url.params["filter"] == 'equals(name,"k:inventory | SKU-1")'

@@ -72,10 +72,12 @@ def test_dry_run_records_writes_without_blocking_a_real_run(audiences):
     assert [c[0] for c in writer.calls] == [
         "merge_catalog_metadata",
         "ensure_list",
-        "add_profiles_to_list",
+        "create_template",
+        "create_flow",
+        "add_profiles_to_list",  # after the flow, so it exists before anyone joins
     ]
     assert writer.calls[0][1][1]["radar_substitutes"] == "B"
-    assert writer.calls[1][1][0] == "k:inventory | A | Substitutes | 2026-12-01"
+    assert writer.calls[1][1][0] == "k:inventory | Substitutes | A | 2026-12-01"
     assert not log.succeeded(result.action_key)
 
 
@@ -105,7 +107,7 @@ def test_vip_audience_scales_with_reserved_units(audiences):
     )
     assert writer.calls[-1] == (
         "add_profiles_to_list",
-        ("dry-run:k:inventory | A | VIP early access | 2026-12-01", 3),  # 3 per reserved unit
+        ("dry-run:k:inventory | VIP early access | A | 2026-12-01", 3),  # 3 per reserved unit
     )
 
 
@@ -134,7 +136,7 @@ def test_purchase_orders_never_touch_klaviyo(audiences):
     )
     assert writer.calls == []
     assert result.steps == [
-        {"step": "purchase_order", "sku": "A", "quantity": 120, "expedite": True}
+        {"step": "purchase_order", "sku": "A", "product": "A", "quantity": 120, "expedite": True}
     ]
 
 
@@ -148,3 +150,42 @@ def test_substitutes_are_written_comma_separated(audiences):
     ex = Executor(writer, AuditLog(), audiences, dry_run=True)
     ex.execute(action(ActionKind.REDIRECT_TO_SUBSTITUTES, substitutes=["B", "C"]))
     assert writer.calls[0][1][1]["radar_substitutes"] == "B,C"
+
+
+def test_each_audience_gets_a_draft_flow_on_its_list(audiences):
+    from demand_radar.execution.flows import Product
+
+    products = {
+        "A": Product("A", "Wrap midi dress, emerald", 141.0, "https://img/a.svg"),
+        "B": Product("B", "Slip dress, navy", 128.0, None),
+    }
+    writer = DryRunWriter()
+    ex = Executor(writer, AuditLog(), audiences, products=products, dry_run=True)
+    result = ex.execute(action(ActionKind.REDIRECT_TO_SUBSTITUTES, substitutes=["B"]))
+
+    name, definition = next(args for call, args in writer.calls if call == "create_flow")
+    assert name == "k:inventory | Substitutes | Wrap midi dress, emerald (A) | 2026-12-01"
+    assert definition["triggers"] == [{"type": "list", "id": f"dry-run:{name}"}]
+    email = definition["actions"][0]
+    assert definition["entry_action_id"] == email["temporary_id"]
+    assert email["type"] == "send-email" and email["data"]["status"] == "draft"
+    assert "Wrap midi dress, emerald" in email["data"]["message"]["subject_line"]
+    flow_step = next(s for s in result.steps if s["step"] == "flow")
+    assert flow_step["flow_id"] == f"dry-run:{name}"
+
+
+def test_rerun_reuses_an_existing_flow(audiences):
+    class HasFlow(DryRunWriter):
+        def find_flow(self, name):
+            return "F1"
+
+    writer = HasFlow()
+    result = Executor(writer, AuditLog(), audiences).execute(action(ActionKind.BOOST_VIEWERS))
+    assert "create_flow" not in [c[0] for c in writer.calls]
+    assert any(s.get("flow_id") == "F1" for s in result.steps)
+
+
+def test_actions_without_an_audience_get_no_flow(audiences):
+    writer = DryRunWriter()
+    Executor(writer, AuditLog(), audiences).execute(action(ActionKind.PAUSE_PROMOTIONS))
+    assert [c[0] for c in writer.calls] == ["merge_catalog_metadata"]

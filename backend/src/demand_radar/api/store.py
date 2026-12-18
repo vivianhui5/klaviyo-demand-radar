@@ -16,6 +16,7 @@ from demand_radar.decisions import PlannedAction, StoreAnalysis, analyze_store
 from demand_radar.evaluate.replay import compare
 from demand_radar.execution import Audiences, AuditLog, DryRunWriter, Executor, RunResult
 from demand_radar.execution.executor import KlaviyoWriter
+from demand_radar.execution.flows import Product
 from demand_radar.forecast import BacktestResult, run_backtest
 from demand_radar.klaviyo import KlaviyoClient
 
@@ -102,6 +103,19 @@ class StoreService:
         return cls(load_demo(settings.demo_seed), audit)
 
     @property
+    def products(self) -> dict[str, Product]:
+        """Catalog entries in the shape flow emails need."""
+        return {
+            row.sku: Product(
+                sku=row.sku,
+                name=row.name,
+                price=float(row.price),
+                image_url=row.image_url if isinstance(row.image_url, str) else None,
+            )
+            for row in self.data.catalog.itertuples()
+        }
+
+    @property
     def live_enabled(self) -> bool:
         return self._writer is not None
 
@@ -152,6 +166,10 @@ class StoreService:
         writer = DryRunWriter() if dry_run else self._writer
         assert writer is not None
         executor = Executor(
-            writer, self.audit, Audiences(self.data.events, self.analysis.as_of), dry_run=dry_run
+            writer,
+            self.audit,
+            Audiences(self.data.events, self.analysis.as_of),
+            products=self.products,
+            dry_run=dry_run,
         )
         return executor.execute_all([planned[k] for k in keys])
