@@ -133,27 +133,6 @@
   background: var(--warn-bg);
   color: var(--warn-ink);
 }
-.state-strip {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.state-strip .sep {
-  width: 1px;
-  height: 16px;
-  background: var(--line);
-}
-.state-strip .end {
-  margin-left: auto;
-}
 .filter-chips {
   display: flex;
   gap: 8px;
@@ -199,4 +178,7 @@
 }
 .filter-chips .chips-end {
   margin-left: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }
