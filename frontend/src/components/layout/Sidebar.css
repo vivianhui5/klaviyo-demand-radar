@@ -29,13 +29,6 @@
   place-items: center;
   font-size: 17px;
 }
-.brand small {
-  display: block;
-  font-weight: 400;
-  font-size: 11px;
-  color: var(--ink-3);
-  margin-top: -2px;
-}
 .nav-group {
   margin-bottom: 14px;
 }

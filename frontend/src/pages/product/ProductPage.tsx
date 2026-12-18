@@ -28,7 +28,7 @@ function ProductContent({ detail }: { detail: ProductDetail }) {
     <>
       <PageHeader
         title={product.name}
-        crumbs={[{ label: "Overview", to: "/" }, { label: product.category }, { label: product.sku }]}
+        crumbs={[{ label: "Products", to: "/" }, { label: product.category }, { label: product.sku }]}
         leading={<ProductThumb category={product.category} imageUrl={product.image_url} large />}
         tag={<Tag meta={statusMeta(product.status)} />}
         description={`${formatCurrency(product.price)} · ${product.category} · Earliest restock ${formatShortDate(product.earliest_restock)}`}
@@ -86,7 +86,7 @@ export function ProductPage() {
     if (query.error instanceof ApiError && query.error.status === 404) {
       return (
         <>
-          <PageHeader title="Product not found" crumbs={[{ label: "Overview", to: "/" }]} />
+          <PageHeader title="Product not found" crumbs={[{ label: "Products", to: "/" }]} />
           <Card>
             <EmptyState icon="package-off" title={`No product with SKU ${sku}`}>
               It may have been removed from the catalog.

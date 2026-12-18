@@ -66,7 +66,7 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader
-        title="Overview"
+        title="Products"
         description="Demand forecast from Klaviyo intent signals, compared with stock on hand and supplier lead times."
       />
       <QueryState
