@@ -74,7 +74,7 @@ def test_dry_run_records_writes_without_blocking_a_real_run(audiences):
         "ensure_list",
         "add_profiles_to_list",
     ]
-    assert writer.calls[0][1][1]["radar_substitutes"] == ["B"]
+    assert writer.calls[0][1][1]["radar_substitutes"] == "B"
     assert writer.calls[1][1][0] == "Radar | A | Substitutes | 2026-12-01"
     assert not log.succeeded(result.action_key)
 
@@ -136,3 +136,15 @@ def test_purchase_orders_never_touch_klaviyo(audiences):
     assert result.steps == [
         {"step": "purchase_order", "sku": "A", "quantity": 120, "expedite": True}
     ]
+
+
+def test_dry_run_rejects_metadata_klaviyo_would_refuse():
+    with pytest.raises(ValueError, match="radar_list"):
+        DryRunWriter().merge_catalog_metadata("A", {"radar_list": ["B"], "radar_ok": True})
+
+
+def test_substitutes_are_written_comma_separated(audiences):
+    writer = DryRunWriter()
+    ex = Executor(writer, AuditLog(), audiences, dry_run=True)
+    ex.execute(action(ActionKind.REDIRECT_TO_SUBSTITUTES, substitutes=["B", "C"]))
+    assert writer.calls[0][1][1]["radar_substitutes"] == "B,C"

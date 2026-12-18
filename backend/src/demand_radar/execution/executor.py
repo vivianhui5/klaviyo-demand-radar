@@ -4,7 +4,8 @@ Each action becomes two kinds of write, both on documented, stable endpoints:
 
 * the product's catalog ``custom_metadata`` gets ``radar_*`` fields (promote or
   not, substitutes, pre-order cap), which email templates read through
-  Klaviyo's catalog lookup;
+  Klaviyo's catalog lookup. Klaviyo only accepts strings, numbers and
+  booleans there, so lists are written comma-separated;
 * the action's audience goes into a Klaviyo list, and a flow triggered by
   joining that list sends the message.
 
@@ -24,6 +25,14 @@ from demand_radar.execution.audiences import Audiences
 from demand_radar.execution.audit import AuditLog
 
 VIP_AUDIENCE_PER_UNIT = 3  # invite about three VIPs per reserved unit; not all will buy
+METADATA_TYPES = (str, int, float, bool)
+
+
+def check_metadata(updates: dict[str, Any]) -> None:
+    """Reject values Klaviyo's catalog ``custom_metadata`` would refuse."""
+    bad = sorted(k for k, v in updates.items() if not isinstance(v, METADATA_TYPES))
+    if bad:
+        raise ValueError(f"custom_metadata values must be primitives: {', '.join(bad)}")
 
 
 class KlaviyoWriter(Protocol):
@@ -39,6 +48,7 @@ class DryRunWriter:
         self.calls: list[tuple[str, tuple]] = []
 
     def merge_catalog_metadata(self, external_id: str, updates: dict[str, Any]) -> dict:
+        check_metadata(updates)  # fail a dry run the way Klaviyo would fail a live one
         self.calls.append(("merge_catalog_metadata", (external_id, updates)))
         return updates
 
@@ -130,7 +140,7 @@ class Executor:
         self._metadata(action, steps, radar_status="short", radar_promote=False)
 
     def _redirect(self, action: PlannedAction, steps: list) -> None:
-        subs = list(action.params.get("substitutes", []))
+        subs = ",".join(action.params.get("substitutes", []))
         self._metadata(action, steps, radar_substitutes=subs)
         self._audience(action, steps, "Substitutes", self._aud.viewers_without_purchase(action.sku))
 
