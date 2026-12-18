@@ -102,6 +102,7 @@ def events_from_klaviyo(
     until: datetime | None = None,
     mappings: Iterable[SignalMapping] = DEFAULT_MAPPINGS,
     workers: int = INGEST_WORKERS,
+    metric_ids: dict[str, str] | None = None,
 ) -> tuple[pd.DataFrame, IngestReport]:
     """Pull mapped metrics from Klaviyo into an events frame for ``build_daily_panel``.
 
@@ -109,11 +110,13 @@ def events_from_klaviyo(
     bound by round-trip time (~0.5 s a page of 200). Each metric's window is
     split into ``workers`` slices fetched in parallel, well inside Klaviyo's
     rate limit; the client retries any 429 with backoff. Rows come back in
-    metric and time order regardless of which slice finishes first.
+    metric and time order regardless of which slice finishes first. Pass
+    ``metric_ids`` to skip looking them up again.
     """
     until = until or datetime.now(UTC)
     report = IngestReport()
-    metric_ids = client.metric_ids_by_name()
+    if metric_ids is None:
+        metric_ids = client.metric_ids_by_name()
     jobs: list[tuple[SignalMapping, str, datetime, datetime]] = []
     for mapping in mappings:
         metric_id = metric_ids.get(mapping.metric)
