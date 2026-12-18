@@ -1,13 +1,18 @@
 /** Plain-English descriptions of the steps an action run performs in Klaviyo. */
 import type { RunStep } from "../api/types";
 import { formatNumber } from "./format";
-import { klaviyoFlowUrl, klaviyoListUrl } from "./klaviyo";
+import { KLAVIYO_PRODUCTS_URL, klaviyoFlowUrl, klaviyoListUrl } from "./klaviyo";
 import { humanize } from "./labels";
+
+interface KlaviyoLink {
+  label: string;
+  href: string;
+}
 
 interface StepDescription {
   title: string;
   details: [label: string, value: string][];
-  link?: { label: string; href: string };
+  link?: KlaviyoLink;
 }
 
 /** What each list is for, written to lead into its audience ("...to shoppers who"). */
@@ -100,4 +105,17 @@ export function describeStep(step: RunStep): StepDescription {
         details: entries(step, ["step"]),
       };
   }
+}
+
+/**
+ * Where to see a live run's changes in Klaviyo: each list and flow it created,
+ * and the catalog once if it updated products there (Klaviyo has no link to a
+ * single product the API can build, so the catalog is searched by SKU).
+ * Only for live runs: a dry run changed nothing.
+ */
+export function klaviyoLinks(steps: RunStep[]): KlaviyoLink[] {
+  const links = steps.map((step) => describeStep(step).link).filter((l) => l !== undefined);
+  if (steps.some((step) => step.step === "catalog_metadata"))
+    links.push({ label: "Open catalog in Klaviyo", href: KLAVIYO_PRODUCTS_URL });
+  return links;
 }
