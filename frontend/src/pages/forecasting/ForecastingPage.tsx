@@ -8,8 +8,8 @@ import { QueryState } from "../../components/ui/QueryState";
 import { Tag } from "../../components/ui/Tag";
 import { formatPercent } from "../../lib/format";
 import { CategoryTable } from "./CategoryTable";
-import { ErrorByCategoryChart } from "./ErrorByCategoryChart";
 import { ImpactSection } from "./ImpactSection";
+import { ImprovementChart } from "./ImprovementChart";
 import { SignalLeadChart } from "./SignalLeadChart";
 import { SignalPicker } from "./SignalPicker";
 
@@ -26,7 +26,7 @@ function BacktestContent({ data }: { data: Backtest }) {
         <MetricCard
           label="Forecast error, sales-only"
           value={formatPercent(overall.baseline)}
-          delta="Seasonal sales trend"
+          delta="Recent daily sales × weekday pattern"
         />
         <MetricCard
           label="Error reduction"
@@ -41,9 +41,12 @@ function BacktestContent({ data }: { data: Backtest }) {
       </div>
       <div className="grid g-main section">
         <Card>
-          <CardHead title="Error by category" sub="Weighted MAPE across all windows; lower is better" />
+          <CardHead
+            title="Improvement over a sales-only forecast"
+            sub="How much less error k:inventory makes than forecasting from past sales alone"
+          />
           <CardBody>
-            <ErrorByCategoryChart scores={[overall, ...data.by_category]} />
+            <ImprovementChart scores={[overall, ...data.by_category]} />
           </CardBody>
         </Card>
         <Card>
@@ -60,7 +63,9 @@ function BacktestContent({ data }: { data: Backtest }) {
       <Callout icon="flask" title="Method.">
         For each product, k:inventory learns how much each Klaviyo signal converts to orders and how many
         days later, rebuilds demand hidden by stockouts from waitlist signups, and falls back to the
-        sales-only trend when signals are weak. Every window is scored out of sample.
+        sales-only trend when signals are weak. Every window is scored out of sample. The sales-only
+        forecast is what most inventory tools do: average daily sales over the last 28 in-stock days,
+        adjusted for the day of the week. Comparing against it shows what Klaviyo's shopper activity adds.
       </Callout>
     </>
   );

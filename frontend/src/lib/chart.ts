@@ -33,6 +33,7 @@ export const palette = {
   baseline: "#a6a6ab",
   blue: "#155fea",
   green: "#2f6a12",
+  worse: "#c0262d",
   stockout: "rgba(192, 38, 45, 0.07)",
   stockoutSwatch: "rgba(192, 38, 45, 0.2)",
 } as const;
