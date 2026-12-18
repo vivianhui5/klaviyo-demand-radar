@@ -409,6 +409,24 @@ class KlaviyoClient:
         body = self.post("lists", {"data": {"type": "list", "attributes": {"name": name}}})
         return body["data"]["id"]
 
+    def find_flow(self, name: str) -> str | None:
+        escaped = name.replace('"', '\\"')
+        for item in self.paginate("flows", {"filter": f'equals(name,"{escaped}")'}):
+            return item["id"]
+        return None
+
+    def create_template(self, name: str, html: str) -> str:
+        """Create a hand-coded HTML email template and return its id."""
+        attributes = {"name": name, "editor_type": "CODE", "html": html}
+        body = self.post("templates", {"data": {"type": "template", "attributes": attributes}})
+        return body["data"]["id"]
+
+    def create_flow(self, name: str, definition: dict[str, Any]) -> str:
+        """Create a flow from a definition. Klaviyo creates it as a draft."""
+        attributes = {"name": name, "definition": definition}
+        body = self.post("flows", {"data": {"type": "flow", "attributes": attributes}})
+        return body["data"]["id"]
+
     def ensure_list(self, name: str) -> str:
         """Return the list with this name, creating it if needed, so retries don't duplicate."""
         return self.find_list(name) or self.create_list(name)

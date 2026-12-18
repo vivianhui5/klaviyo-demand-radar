@@ -6,12 +6,12 @@ Each action becomes two kinds of write, both on documented, stable endpoints:
   not, substitutes, pre-order cap), which email templates read through
   Klaviyo's catalog lookup. Klaviyo only accepts strings, numbers and
   booleans there, so lists are written comma-separated;
-* the action's audience goes into a Klaviyo list, and a flow triggered by
-  joining that list sends the message.
+* the action's audience goes into a Klaviyo list, with a draft flow triggered
+  by joining that list and one email written for the product (see ``flows``).
 
-So the merchant designs the messages in Klaviyo and k:inventory decides who gets
-which one and when. Purchase orders go to suppliers, not customers, and are
-only recorded.
+So k:inventory decides who gets which message and when, and the merchant
+reviews each email in Klaviyo and turns its flow on. Purchase orders go to
+suppliers, not customers, and are only recorded.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from typing import Any, Protocol
 from demand_radar.decisions.actions import ActionKind, PlannedAction
 from demand_radar.execution.audiences import Audiences
 from demand_radar.execution.audit import AuditLog
+from demand_radar.execution.flows import FlowEmail, Product, email_for, flow_definition, render_html
 
 VIP_AUDIENCE_PER_UNIT = 3  # invite about three VIPs per reserved unit; not all will buy
 METADATA_TYPES = (str, int, float, bool)
@@ -39,6 +40,9 @@ class KlaviyoWriter(Protocol):
     def merge_catalog_metadata(self, external_id: str, updates: dict[str, Any]) -> Any: ...
     def ensure_list(self, name: str) -> str: ...
     def add_profiles_to_list(self, list_id: str, profile_ids: list[str]) -> int: ...
+    def find_flow(self, name: str) -> str | None: ...
+    def create_template(self, name: str, html: str) -> str: ...
+    def create_flow(self, name: str, definition: dict[str, Any]) -> str: ...
 
 
 class DryRunWriter:
@@ -60,6 +64,17 @@ class DryRunWriter:
         self.calls.append(("add_profiles_to_list", (list_id, len(profile_ids))))
         return len(profile_ids)
 
+    def find_flow(self, name: str) -> str | None:
+        return None
+
+    def create_template(self, name: str, html: str) -> str:
+        self.calls.append(("create_template", (name,)))
+        return f"dry-run:{name}"
+
+    def create_flow(self, name: str, definition: dict[str, Any]) -> str:
+        self.calls.append(("create_flow", (name, definition)))
+        return f"dry-run:{name}"
+
 
 @dataclass
 class RunResult:
@@ -70,8 +85,12 @@ class RunResult:
     error: str | None = None
 
 
-def list_name(action: PlannedAction, label: str) -> str:
-    return f"k:inventory | {action.sku} | {label} | {action.params.get('as_of', '')}"
+def list_name(action: PlannedAction, label: str, product_name: str | None = None) -> str:
+    """Readable in Klaviyo's list and flow pages; the SKU keeps names unique."""
+    item = (
+        f"{product_name} ({action.sku})" if product_name not in (None, action.sku) else action.sku
+    )
+    return f"k:inventory | {label} | {item} | {action.params.get('as_of', '')}"
 
 
 class Executor:
@@ -81,11 +100,13 @@ class Executor:
         audit: AuditLog,
         audiences: Audiences,
         *,
+        products: dict[str, Product] | None = None,
         dry_run: bool = False,
     ) -> None:
         self._writer = writer
         self._audit = audit
         self._aud = audiences
+        self._products = products or {}
         self.dry_run = dry_run
         self._handlers: dict[ActionKind, Callable[[PlannedAction, list], None]] = {
             ActionKind.PAUSE_PROMOTIONS: self._pause_promotions,
@@ -125,16 +146,58 @@ class Executor:
     def _metadata(self, action: PlannedAction, steps: list, **fields: Any) -> None:
         updates = {"radar_updated": action.params.get("as_of"), **fields}
         self._writer.merge_catalog_metadata(action.sku, updates)
-        steps.append({"step": "catalog_metadata", "sku": action.sku, "fields": updates})
+        step = {
+            "step": "catalog_metadata",
+            "sku": action.sku,
+            "product": self._product(action.sku).name,
+            "fields": updates,
+        }
+        if subs := action.params.get("substitutes"):
+            step["names"] = {sku: self._product(sku).name for sku in subs}
+        steps.append(step)
 
-    def _audience(self, action: PlannedAction, steps: list, label: str, ids: list[str]) -> None:
+    def _audience(
+        self, action: PlannedAction, steps: list, label: str, audience: str, ids: list[str]
+    ) -> None:
+        """``audience`` says who is on the list, in words, for the run log."""
+        product = self._product(action.sku)
+        step: dict[str, Any] = {"step": "list", "label": label, "audience": audience}
         if not ids:
-            steps.append({"step": "list", "label": label, "profiles": 0, "note": "empty audience"})
+            steps.append({**step, "profiles": 0, "note": "empty audience"})
             return
-        name = list_name(action, label)
+        name = list_name(action, label, product.name)
         list_id = self._writer.ensure_list(name)
-        added = self._writer.add_profiles_to_list(list_id, ids)
-        steps.append({"step": "list", "label": label, "list_id": list_id, "profiles": added})
+        list_step = {**step, "list_id": list_id}
+        steps.append(list_step)
+        email = email_for(action, product, self._substitutes(action))
+        if email is not None:  # flow before profiles join, so it exists for them
+            self._flow(name, list_id, email, product, steps)
+        list_step["profiles"] = self._writer.add_profiles_to_list(list_id, ids)
+
+    def _flow(
+        self, name: str, list_id: str, email: FlowEmail, product: Product, steps: list
+    ) -> None:
+        """A draft flow on the list. Re-runs find the flow by name and don't duplicate it."""
+        flow_id = self._writer.find_flow(name)
+        if flow_id is None:
+            template_id = self._writer.create_template(name, render_html(email))
+            flow_id = self._writer.create_flow(
+                name, flow_definition(list_id, template_id, email, name)
+            )
+        steps.append(
+            {
+                "step": "flow",
+                "product": product.name,
+                "flow_id": flow_id,
+                "subject": email.subject,
+            }
+        )
+
+    def _product(self, sku: str) -> Product:
+        return self._products.get(sku) or Product(sku=sku, name=sku)
+
+    def _substitutes(self, action: PlannedAction) -> list[Product]:
+        return [self._product(s) for s in action.params.get("substitutes", [])]
 
     def _pause_promotions(self, action: PlannedAction, steps: list) -> None:
         self._metadata(action, steps, radar_status="short", radar_promote=False)
@@ -142,28 +205,50 @@ class Executor:
     def _redirect(self, action: PlannedAction, steps: list) -> None:
         subs = ",".join(action.params.get("substitutes", []))
         self._metadata(action, steps, radar_substitutes=subs)
-        self._audience(action, steps, "Substitutes", self._aud.viewers_without_purchase(action.sku))
+        name = self._product(action.sku).name
+        self._audience(
+            action,
+            steps,
+            "Substitutes",
+            f"shoppers who viewed {name} but didn't buy",
+            self._aud.viewers_without_purchase(action.sku),
+        )
 
     def _vip(self, action: PlannedAction, steps: list) -> None:
         reserve = int(action.params.get("reserve_units", 0))
         self._metadata(action, steps, radar_early_access=True, radar_reserved_units=reserve)
         vips = self._aud.top_customers(limit=reserve * VIP_AUDIENCE_PER_UNIT)
-        self._audience(action, steps, "VIP early access", vips)
+        self._audience(action, steps, "VIP early access", "your top customers", vips)
 
     def _preorders(self, action: PlannedAction, steps: list) -> None:
         cap = int(action.params.get("cap_units", 0))
         self._metadata(action, steps, radar_status="sold_out", radar_preorder_cap=cap)
-        self._audience(action, steps, "Pre-order", self._aud.waitlist(action.sku))
+        name = self._product(action.sku).name
+        self._audience(
+            action,
+            steps,
+            "Pre-order",
+            f"shoppers waiting for {name} to come back",
+            self._aud.waitlist(action.sku),
+        )
 
     def _boost(self, action: PlannedAction, steps: list) -> None:
         self._metadata(action, steps, radar_status="overstock", radar_promote=True)
-        self._audience(action, steps, "Boost", self._aud.viewers_without_purchase(action.sku))
+        name = self._product(action.sku).name
+        self._audience(
+            action,
+            steps,
+            "Boost",
+            f"shoppers who viewed {name} but didn't buy",
+            self._aud.viewers_without_purchase(action.sku),
+        )
 
     def _purchase_order(self, action: PlannedAction, steps: list) -> None:
         steps.append(
             {
                 "step": "purchase_order",
                 "sku": action.sku,
+                "product": self._product(action.sku).name,
                 "quantity": action.params.get("quantity"),
                 "expedite": action.params.get("expedite", False),
             }
