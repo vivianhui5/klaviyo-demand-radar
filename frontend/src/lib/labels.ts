@@ -67,16 +67,15 @@ const MODE: Record<string, TagMeta & { description: string }> = {
 export const modeMeta = (mode: string): TagMeta => lookup(MODE, mode);
 
 const RUN_STATUS: Record<string, TagMeta> = {
-  dry_run: { label: "Previewed", tone: "idle", icon: "eye" },
   succeeded: { label: "Done", tone: "ok", icon: "check" },
   failed: { label: "Failed", tone: "bad", icon: "alert-circle" },
   // A repeat live run is refused so Klaviyo isn't changed twice; the action is still done.
   skipped: { label: "Done", tone: "ok", icon: "check" },
 };
 
-/** Outcome of a run; a successful dry run reads as a preview. */
-export function runStatusMeta(status: string, dryRun = false): TagMeta {
-  return lookup(RUN_STATUS, dryRun && status === "succeeded" ? "dry_run" : status);
+/** Outcome of a live run. A dry run changed nothing, so it has no status of its own. */
+export function runStatusMeta(status: string): TagMeta {
+  return lookup(RUN_STATUS, status);
 }
 
 const SIGNAL: Record<string, string> = {

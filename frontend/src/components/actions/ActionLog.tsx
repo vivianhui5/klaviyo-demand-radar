@@ -100,7 +100,7 @@ export function DoneList({
           side={
             <>
               <span className="subtle">{formatDateTime(entry.created_at)}</span>
-              <Tag meta={runStatusMeta(entry.status, entry.dry_run)} />
+              <Tag meta={runStatusMeta(entry.status)} />
             </>
           }
         />
