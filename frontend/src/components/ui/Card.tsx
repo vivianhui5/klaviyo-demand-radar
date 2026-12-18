@@ -1,8 +1,19 @@
 import type { ReactNode } from "react";
 import "./Card.css";
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={className ? `card ${className}` : "card"}>{children}</section>;
+interface CardProps {
+  children: ReactNode;
+  className?: string;
+  /** Anchor for the guided tour's spotlight. */
+  tour?: string;
+}
+
+export function Card({ children, className, tour }: CardProps) {
+  return (
+    <section className={className ? `card ${className}` : "card"} data-tour={tour}>
+      {children}
+    </section>
+  );
 }
 
 interface CardHeadProps {

@@ -52,7 +52,7 @@ export function WhyPanel({ detail }: { detail: ProductDetail }) {
   const top = strongest(signals);
 
   return (
-    <Card>
+    <Card tour="why">
       <CardHead
         title="Why k:inventory thinks so"
         sub="Klaviyo signals that lead orders for this product, strongest first"

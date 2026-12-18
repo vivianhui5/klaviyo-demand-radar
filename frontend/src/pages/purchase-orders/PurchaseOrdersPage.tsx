@@ -20,7 +20,7 @@ function Totals({ orders }: { orders: PurchaseOrder[] }) {
   const units = lines.reduce((sum, l) => sum + l.quantity, 0);
   const sooner = lines.filter((l) => l.expedite).length;
   return (
-    <div className="grid g-3 section">
+    <div className="grid g-3 section" data-tour="po-summary">
       <MetricCard
         label="Orders to send"
         value={orders.length}
@@ -55,7 +55,7 @@ const COLUMNS = {
 function OrdersTable({ orders }: { orders: PurchaseOrder[] }) {
   const { rows, sort } = useSort(orders, COLUMNS);
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" data-tour="po-table">
       <table className="table">
         <caption className="sr-only">Draft purchase orders by supplier</caption>
         <thead>

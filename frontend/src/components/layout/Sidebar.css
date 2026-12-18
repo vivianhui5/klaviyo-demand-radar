@@ -127,3 +127,25 @@
 .dot-bad {
   background: var(--bad-ink);
 }
+.tour-start {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.tour-start:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.tour-start .ti {
+  font-size: 16px;
+}

@@ -14,6 +14,8 @@ interface ActionCardProps {
   busy: boolean;
   onRun: (actions: Action[], dryRun: boolean) => void;
   onSkip: (action: Action, skip: boolean) => void;
+  /** Anchor for the guided tour's spotlight. */
+  tour?: string;
 }
 
 /** The product's stock situation as a short pill. */
@@ -49,14 +51,26 @@ export function StockPill({ product }: { product?: ProductRow }) {
  * should bring in, and the run buttons. Opening it shows why, each step in
  * Klaviyo and the objects it creates.
  */
-export function ActionCard({ action, product, liveEnabled, busy, onRun, onSkip }: ActionCardProps) {
+export function ActionCard({
+  action,
+  product,
+  liveEnabled,
+  busy,
+  onRun,
+  onSkip,
+  tour,
+}: ActionCardProps) {
   const brief = action.brief;
   const name = product?.name ?? action.sku;
   const headline = brief?.headline ?? action.title;
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   return (
-    <article className={open ? "action-card is-open" : "action-card"} aria-label={headline}>
+    <article
+      className={open ? "action-card is-open" : "action-card"}
+      aria-label={headline}
+      data-tour={tour}
+    >
       <div className="ac-top">
         <button
           type="button"

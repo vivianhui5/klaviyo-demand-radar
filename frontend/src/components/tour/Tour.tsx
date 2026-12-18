@@ -1,0 +1,345 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useOverview } from "../../api/hooks";
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
+import { clampToView, placeCard, type Box, type Point } from "./placement";
+import { CHAPTERS, STEPS, routeOf, stepAt, type TourContext } from "./steps";
+import { TourCtx, type TourApi } from "./tourContext";
+import "./Tour.css";
+
+/** The first of the step's targets that is on the page. */
+function find(target: string | string[] | undefined): HTMLElement | null {
+  for (const id of [target ?? []].flat()) {
+    const el = document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
+    if (el) return el;
+  }
+  return null;
+}
+
+/** How long to say "Loading this page…" before treating the target as absent. */
+const WAIT_MS = 5000;
+
+/** The link or button inside a navigation step's target: what "click it" means. */
+const clickableIn = (el: HTMLElement) =>
+  el.matches("a, button") ? el : el.querySelector<HTMLElement>("a, button");
+
+const sameBox = (a: Box | null, b: Box | null) =>
+  a === b ||
+  (!!a &&
+    !!b &&
+    Math.round(a.top) === Math.round(b.top) &&
+    Math.round(a.left) === Math.round(b.left) &&
+    Math.round(a.width) === Math.round(b.width) &&
+    Math.round(a.height) === Math.round(b.height));
+
+/**
+ * Provides `useTour().start()` and renders the tour over the app. Open it at a given
+ * step with `?tour=N` (1-based), which helps when recording a demo.
+ */
+export function TourProvider({ children }: { children: ReactNode }) {
+  const [index, setIndex] = useState<number | null>(null);
+  const [params] = useSearchParams();
+  const api = useMemo<TourApi>(
+    () => ({
+      start: (step = 0) => {
+        setIndex(step);
+      },
+    }),
+    [],
+  );
+
+  // `?tour=N` opens the tour at step N. Handled while rendering (not in an effect)
+  // so the first paint already shows the tour; the overlay drops the parameter
+  // when it shows the step's page.
+  const requested = params.get("tour");
+  const [handled, setHandled] = useState<string | null>(null);
+  if (requested !== handled) {
+    setHandled(requested);
+    if (requested !== null) {
+      const n = Number(requested);
+      setIndex(Number.isInteger(n) && n >= 1 && n <= STEPS.length ? n - 1 : 0);
+    }
+  }
+
+  return (
+    <TourCtx.Provider value={api}>
+      {children}
+      {index !== null && (
+        <TourOverlay
+          index={index}
+          onIndex={setIndex}
+          onClose={() => {
+            setIndex(null);
+          }}
+        />
+      )}
+    </TourCtx.Provider>
+  );
+}
+
+interface OverlayProps {
+  index: number;
+  onIndex: (i: number) => void;
+  onClose: () => void;
+}
+
+function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const overview = useOverview().data;
+  const [productPath, setProductPath] = useState<string | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const [gaveUp, setGaveUp] = useState<number | null>(null);
+  const [cardSize, setCardSize] = useState({ width: 380, height: 220 });
+  const [view, setView] = useState({ width: window.innerWidth, height: window.innerHeight });
+  // Once dragged, the card stays where it was dropped for the rest of the tour.
+  const [pinned, setPinned] = useState<Point | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const step = stepAt(index);
+
+  const fallbackProduct = useMemo(() => {
+    const top = [...(overview?.products ?? [])].sort(
+      (a, b) => b.revenue_at_risk - a.revenue_at_risk,
+    )[0];
+    return top ? `/products/${encodeURIComponent(top.sku)}` : "/";
+  }, [overview]);
+  const ctx: TourContext = { summary: overview?.summary, productPath: productPath ?? fallbackProduct };
+
+  const go = (i: number) => {
+    if (i < 0) return;
+    if (i >= STEPS.length) onClose();
+    else onIndex(i);
+  };
+
+  /** Next: on a navigation step, click the link for the user so the app really navigates. */
+  const next = () => {
+    const el = step.click ? find(step.target) : null;
+    const link = el && clickableIn(el);
+    if (link) link.click();
+    else go(index + 1);
+  };
+
+  // Document listeners read the latest handlers through a ref, so they subscribe once.
+  const latest = useRef({ go, next, onClose, index });
+  useEffect(() => {
+    latest.current = { go, next, onClose, index };
+  });
+
+  // Show the step's page.
+  const route = routeOf(step, ctx);
+  useEffect(() => {
+    // One navigation, so dropping ?tour can't undo the move to the step's page.
+    const search = new URLSearchParams(location.search);
+    const hadTour = search.has("tour");
+    search.delete("tour");
+    if (route && location.pathname !== route) void navigate(route);
+    else if (hadTour) void navigate({ search: search.toString() }, { replace: true });
+    // Only when the step changes: the user may browse elsewhere mid-step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+
+  // Track the target. Pages load data and charts render late, so poll its box
+  // rather than measuring once; only re-render when it actually moved.
+  useEffect(() => {
+    let scrolled = false;
+    const tick = () => {
+      const el = find(step.target);
+      if (el && !scrolled) {
+        scrolled = true;
+        if (!el.closest(".sidebar")) el.scrollIntoView({ block: "center" });
+        if (step.remembersProduct) {
+          const href = clickableIn(el)?.getAttribute("href");
+          if (href) setProductPath(href);
+        }
+      }
+      const rect = el ? el.getBoundingClientRect() : null;
+      setBox((prev) => (sameBox(prev, rect) ? prev : rect));
+    };
+    const first = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 200);
+    const patience = window.setTimeout(() => {
+      setGaveUp(index);
+    }, WAIT_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearTimeout(patience);
+      window.clearInterval(timer);
+    };
+  }, [step, index]);
+
+  // The card's size depends on the step's text; placement needs it.
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      const { width, height } = el.getBoundingClientRect();
+      setCardSize({ width, height });
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+
+  useEffect(() => {
+    cardRef.current
+      ?.querySelector<HTMLButtonElement>(".tour-buttons .btn-primary")
+      ?.focus({ preventScroll: true });
+  }, [index]);
+
+  useEffect(() => {
+    const onResize = () => {
+      setView({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  // Navigation steps continue when the link in the target is clicked, by the user or by Next.
+  useEffect(() => {
+    if (!step.click) return;
+    const onClick = (e: MouseEvent) => {
+      const el = find(step.target);
+      const link = el && clickableIn(el);
+      if (link && e.target instanceof Node && link.contains(e.target)) {
+        window.setTimeout(() => {
+          const { go: goTo, index: at } = latest.current;
+          goTo(at + 1);
+        }, 0);
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [step]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const { go: goTo, next: forward, onClose: close, index: at } = latest.current;
+      if (e.key === "ArrowRight") forward();
+      else if (e.key === "ArrowLeft") goTo(at - 1);
+      else if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const onGripDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !cardRef.current) return;
+    const start = cardRef.current.getBoundingClientRect();
+    const dx = e.clientX - start.left;
+    const dy = e.clientY - start.top;
+    const grip = e.currentTarget;
+    grip.setPointerCapture(e.pointerId);
+    cardRef.current.classList.add("dragging");
+    const move = (ev: PointerEvent) => {
+      setPinned(clampToView({ top: ev.clientY - dy, left: ev.clientX - dx }, start, view));
+    };
+    const up = () => {
+      cardRef.current?.classList.remove("dragging");
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+  };
+
+  const waiting = !!step.target && !box && gaveUp !== index;
+  const pos = pinned ? clampToView(pinned, cardSize, view) : placeCard(box, cardSize, view, step.place);
+  const pad = 6;
+
+  return (
+    <div className="tour" aria-live="polite">
+      <div
+        className={box ? "tour-spot" : "tour-spot tour-spot-none"}
+        style={
+          box
+            ? {
+                top: box.top - pad,
+                left: box.left - pad,
+                width: box.width + pad * 2,
+                height: box.height + pad * 2,
+              }
+            : undefined
+        }
+      />
+      <div
+        ref={cardRef}
+        className={step.wide ? "tour-card tour-card-wide" : "tour-card"}
+        role="dialog"
+        aria-labelledby="tour-title"
+        style={{ top: pos.top, left: pos.left }}
+      >
+        <div className="tour-tools">
+          {pinned && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="pin"
+              aria-label="Put the card back next to the highlight"
+              title="Put the card back next to the highlight"
+              onClick={() => {
+                setPinned(null);
+              }}
+            />
+          )}
+          <Button variant="ghost" size="sm" icon="x" aria-label="Close tour" onClick={onClose} />
+        </div>
+        <div className="tour-grip" onPointerDown={onGripDown} title="Drag to move">
+          <Icon name="grip-vertical" />
+          {step.where}
+        </div>
+        <h2 id="tour-title">{step.title}</h2>
+        <div className="tour-body">{step.body(ctx)}</div>
+        {waiting && <p className="tour-waiting subtle">Loading this page…</p>}
+        <div className="tour-foot">
+          <ol className="tour-chapters" aria-label="Tour chapters">
+            {CHAPTERS.map((name, i) => (
+              <li
+                key={name}
+                className={i === step.chapter ? "on" : i < step.chapter ? "done" : undefined}
+                aria-current={i === step.chapter ? "step" : undefined}
+              >
+                {name}
+              </li>
+            ))}
+          </ol>
+          <div className="tour-buttons">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (index === 0) onClose();
+                else go(index - 1);
+              }}
+            >
+              {index === 0 ? "Skip" : "Back"}
+            </Button>
+            <Button variant="primary" size="sm" onClick={next}>
+              {step.next ?? "Next"}
+            </Button>
+          </div>
+        </div>
+        <p className="tour-keys subtle">
+          Step {index + 1} of {STEPS.length} · arrow keys to move · Esc to close · drag the top to
+          move this card
+        </p>
+      </div>
+    </div>
+  );
+}

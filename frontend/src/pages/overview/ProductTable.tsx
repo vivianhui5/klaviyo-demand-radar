@@ -46,10 +46,10 @@ function AtStake({ product }: { product: ProductRow }) {
   return <span className="muted">None</span>;
 }
 
-function Row({ product }: { product: ProductRow }) {
+function Row({ product, first }: { product: ProductRow; first: boolean }) {
   const status = statusMeta(product.status);
   return (
-    <tr>
+    <tr data-tour={first ? "top-product" : undefined}>
       <td>
         <ProductCell
           sku={product.sku}
@@ -121,8 +121,8 @@ export function ProductTable({ products }: { products: ProductRow[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((product) => (
-            <Row key={product.sku} product={product} />
+          {rows.map((product, i) => (
+            <Row key={product.sku} product={product} first={i === 0} />
           ))}
         </tbody>
       </table>
