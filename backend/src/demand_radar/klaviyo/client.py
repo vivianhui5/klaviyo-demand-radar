@@ -10,7 +10,7 @@ plain resource dicts.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
@@ -171,15 +171,23 @@ class KlaviyoClient:
         *,
         since: datetime | None = None,
         until: datetime | None = None,
+        fields: Sequence[str] | None = None,
     ) -> Iterator[dict[str, Any]]:
-        """Yield events for one metric, oldest first, optionally within a time window."""
+        """Yield events for one metric, oldest first, optionally within a time window.
+
+        ``fields`` limits the attributes returned (a sparse fieldset), which
+        shrinks each page; the profile relationship is always included.
+        """
         conditions = [f'equals(metric_id,"{metric_id}")']
         if since:
             conditions.append(f"greater-or-equal(datetime,{_iso(since)})")
         if until:
             conditions.append(f"less-than(datetime,{_iso(until)})")
         flt = conditions[0] if len(conditions) == 1 else f"and({','.join(conditions)})"
-        yield from self.paginate("events", {"filter": flt, "sort": "datetime"})
+        params = {"filter": flt, "sort": "datetime"}
+        if fields:
+            params["fields[event]"] = ",".join(fields)
+        yield from self.paginate("events", params)
 
     def create_event(
         self,

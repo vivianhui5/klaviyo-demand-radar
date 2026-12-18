@@ -150,18 +150,22 @@ def test_load_klaviyo_builds_store_from_account_data():
 
     from demand_radar.api.store import load_klaviyo
 
-    viewed = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+    viewed = datetime.now(UTC) - timedelta(days=3)
 
     class FakeClient:
         def metric_ids_by_name(self):
             return {"Viewed Product": "M1"}
 
-        def iter_events(self, metric_id, *, since, until):
-            assert metric_id == "M1" and since < until
-            yield {
-                "attributes": {"datetime": viewed, "event_properties": {"SKU": "SKU-1"}},
-                "relationships": {"profile": {"data": {"id": "P1"}}},
-            }
+        def iter_events(self, metric_id, *, since, until, fields=None):
+            assert metric_id == "M1"
+            if since <= viewed < until:
+                yield {
+                    "attributes": {
+                        "datetime": viewed.isoformat(),
+                        "event_properties": {"SKU": "SKU-1"},
+                    },
+                    "relationships": {"profile": {"data": {"id": "P1"}}},
+                }
 
         def iter_catalog_items(self):
             yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Parka"}}
@@ -173,3 +177,46 @@ def test_load_klaviyo_builds_store_from_account_data():
     assert data.source == "klaviyo"
     assert data.panel["views"].sum() == 1
     assert set(data.panel["sku"]) == {"SKU-1"}
+
+
+def test_time_slices_cover_the_window_without_gaps():
+    from datetime import UTC, datetime
+    from itertools import pairwise
+
+    from demand_radar.data.klaviyo_ingest import time_slices
+
+    since, until = datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 31, tzinfo=UTC)
+    slices = time_slices(since, until, 7)
+    assert len(slices) == 7
+    assert slices[0][0] == since and slices[-1][1] == until
+    assert all(a[1] == b[0] for a, b in pairwise(slices))
+
+
+def test_parallel_ingest_keeps_metric_and_time_order():
+    from datetime import UTC, datetime, timedelta
+
+    from demand_radar.data.klaviyo_ingest import events_from_klaviyo
+
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    stamps = [start + timedelta(hours=7 * i) for i in range(100)]
+
+    class FakeClient:
+        def metric_ids_by_name(self):
+            return {"Viewed Product": "V", "Ordered Product": "O"}
+
+        def iter_events(self, metric_id, *, since, until, fields=None):
+            assert fields == ("datetime", "event_properties")
+            for t in stamps:
+                if since <= t < until:
+                    yield {
+                        "attributes": {"datetime": t.isoformat(), "event_properties": {"SKU": "A"}},
+                        "relationships": {"profile": {"data": {"id": metric_id}}},
+                    }
+
+    frame, report = events_from_klaviyo(
+        FakeClient(), since=start, until=start + timedelta(days=30), workers=4
+    )
+    assert report.events_read == 200
+    assert "Added to Cart" in report.missing_metrics
+    assert list(frame["profile_id"]) == ["V"] * 100 + ["O"] * 100
+    assert list(frame["timestamp"][:100]) == [t.isoformat() for t in stamps]
