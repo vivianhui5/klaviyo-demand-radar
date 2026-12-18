@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 
+from demand_radar.api.preferences import Preferences
 from demand_radar.config import Settings
 from demand_radar.data.event_cache import EventCache
-from demand_radar.data.klaviyo_ingest import catalog_from_klaviyo, events_from_klaviyo
-from demand_radar.data.panel import build_daily_panel
+from demand_radar.data.klaviyo_ingest import (
+    DEFAULT_MAPPINGS,
+    UnusableMetric,
+    catalog_from_klaviyo,
+    discover_mappings,
+    events_from_klaviyo,
+)
+from demand_radar.data.panel import INTENT_SIGNALS, Signal, build_daily_panel
 from demand_radar.data.simulate import N_SKUS, SimulatedStore, panel_to_events, simulate_store
 from demand_radar.decisions import PlannedAction, StoreAnalysis, analyze_store
 from demand_radar.evaluate.replay import compare
@@ -20,6 +28,8 @@ from demand_radar.execution.brief import ActionBrief, brief_for, why_for
 from demand_radar.execution.executor import KlaviyoWriter
 from demand_radar.execution.flows import STORE_NAME, Product
 from demand_radar.forecast import BacktestResult, run_backtest
+from demand_radar.forecast.model import FORECAST_SIGNALS
+from demand_radar.forecast.signals import SignalScore, recommend, score_signals
 from demand_radar.klaviyo import KlaviyoClient, KlaviyoError
 
 
@@ -31,6 +41,13 @@ class StoreData:
     events: pd.DataFrame
     true_demand: pd.DataFrame | None = None
     name: str = STORE_NAME  # shown in the app; a live account's organization name
+    # Every signal the forecast could use, as panel column -> Klaviyo metric name.
+    signals: dict[str, str] = field(default_factory=lambda: dict(STANDARD_SIGNALS))
+    # The account's metrics that can't be signals, and why.
+    unusable: list[UnusableMetric] = field(default_factory=list)
+
+
+STANDARD_SIGNALS = {m.signal: m.metric for m in DEFAULT_MAPPINGS if m.signal in INTENT_SIGNALS}
 
 
 def load_demo(seed: int = 7, n_skus: int = N_SKUS, days: int = 240) -> StoreData:
@@ -44,15 +61,33 @@ def load_klaviyo(
 ) -> StoreData:
     until = datetime.now(UTC)
     since = until - timedelta(days=history_days)
+    metric_ids = client.metric_ids_by_name()
+    extra, unusable = discover_mappings(client, metric_ids)
+    mappings = [*DEFAULT_MAPPINGS, *extra]
     if cache is None:
-        events, _ = events_from_klaviyo(client, since=since, until=until)
+        events, _ = events_from_klaviyo(
+            client, since=since, until=until, mappings=mappings, metric_ids=metric_ids
+        )
     else:
-        events, _ = cache.load(client, since=since, until=until)
+        events, _ = cache.load(
+            client, since=since, until=until, mappings=mappings, metric_ids=metric_ids
+        )
+    signals = {
+        m.signal: m.metric for m in mappings if m.signal != Signal.ORDER and m.metric in metric_ids
+    }
     as_of = pd.Timestamp(until.date())
     catalog, inventory = catalog_from_klaviyo(client, as_of)
     start = history_start(events, pd.Timestamp(since.date()))
     panel = build_daily_panel(events, inventory, start=start, end=as_of)
-    return StoreData("klaviyo", panel, catalog, events, name=account_name(client))
+    return StoreData(
+        "klaviyo",
+        panel,
+        catalog,
+        events,
+        name=account_name(client),
+        signals=signals,
+        unusable=unusable,
+    )
 
 
 def account_name(client: KlaviyoClient) -> str:
@@ -93,11 +128,20 @@ class StoreService:
     """
 
     def __init__(
-        self, data: StoreData, audit: AuditLog, writer: KlaviyoWriter | None = None
+        self,
+        data: StoreData,
+        audit: AuditLog,
+        writer: KlaviyoWriter | None = None,
+        preferences: Preferences | None = None,
     ) -> None:
         self.data = data
         self.audit = audit
         self._writer = writer
+        self._prefs = preferences or Preferences()
+        self._evaluations: dict[tuple[str, ...], BacktestResult] = {}
+        self._evaluate_lock = threading.Lock()
+        self._signals_lock = threading.Lock()
+        self._recommendation: tuple[list[SignalScore], tuple[str, ...]] | None = None
         # One lock per cached result: the slow replay must not hold up the analysis or backtest.
         self._analysis_lock = threading.Lock()
         self._backtest_lock = threading.Lock()
@@ -115,14 +159,15 @@ class StoreService:
         """Serve the OAuth-connected account if there is one, else the API-key
         account when ``data_source`` is ``klaviyo``, else the demo store."""
         audit = AuditLog(settings.audit_db_path)
+        prefs = Preferences(settings.audit_db_path)
         client = connected
         if client is None and settings.data_source == "klaviyo":
             client = KlaviyoClient.from_settings(settings)
         if client is not None:
             cache = EventCache(settings.event_cache_dir) if settings.event_cache_dir else None
             data = load_klaviyo(client, settings.history_days, cache)
-            return cls(data, audit, writer=client)
-        return cls(load_demo(settings.demo_seed), audit)
+            return cls(data, audit, writer=client, preferences=prefs)
+        return cls(load_demo(settings.demo_seed), audit, preferences=prefs)
 
     @property
     def products(self) -> dict[str, Product]:
@@ -145,20 +190,95 @@ class StoreService:
     def analysis(self) -> StoreAnalysis:
         with self._analysis_lock:
             if self._analysis is None:
-                self._analysis = analyze_store(self.data.panel, self.data.catalog)
+                self._analysis = analyze_store(
+                    self.data.panel, self.data.catalog, signals=self.active_signals
+                )
             return self._analysis
 
     @property
     def backtest(self) -> BacktestResult:
         with self._backtest_lock:
             if self._backtest is None:
+                self._backtest = self.evaluate(self.active_signals)
+            return self._backtest
+
+    # Forecast signals -------------------------------------------------------
+
+    @property
+    def _signals_key(self) -> str:
+        return f"forecast_signals:{self.data.source}"
+
+    def _recommend(self) -> tuple[list[SignalScore], tuple[str, ...]]:
+        """Screen every signal, then pick the set by backtest. Runs once (up to ~15 backtests)."""
+        with self._signals_lock:
+            if self._recommendation is None:
+                scores = score_signals(self.data.panel, list(self.data.signals))
+                self._recommendation = recommend(scores, self._error)
+            return self._recommendation
+
+    def _error(self, keys: tuple[str, ...]) -> float:
+        """Backtest error for ``keys``; NaN when there's too little history to score."""
+        bt = self.evaluate(keys)
+        return float("nan") if bt.errors.empty else float(bt.wmape().iloc[0]["radar"])
+
+    @property
+    def signal_scores(self) -> list[SignalScore]:
+        return self._recommend()[0]
+
+    @property
+    def recommended_signals(self) -> tuple[str, ...]:
+        return self._recommend()[1]
+
+    @property
+    def active_signals(self) -> tuple[str, ...]:
+        """The merchant's saved choice, else our recommendation."""
+        saved = self._prefs.get(self._signals_key)
+        if saved is not None:
+            chosen = tuple(k for k in saved if k in self.data.signals)
+            if chosen:
+                return chosen
+        return self.recommended_signals or tuple(
+            k for k in FORECAST_SIGNALS if k in self.data.signals
+        )
+
+    def _check_signals(self, keys: Sequence[str]) -> tuple[str, ...]:
+        unknown = sorted(set(keys) - set(self.data.signals))
+        if unknown:
+            raise ValueError(f"Unknown signals: {', '.join(unknown)}")
+        if not keys:
+            raise ValueError("Choose at least one signal. Sales alone is already the baseline.")
+        return tuple(sorted(set(keys)))
+
+    def evaluate(self, keys: Sequence[str]) -> BacktestResult:
+        """Backtest the forecast on ``keys``; cached per selection."""
+        chosen = tuple(sorted(set(keys)))
+        with self._evaluate_lock:
+            if chosen not in self._evaluations:
                 groups = dict(
                     zip(self.data.catalog["sku"], self.data.catalog["category"], strict=True)
                 )
-                self._backtest = run_backtest(
-                    self.data.panel, true_demand=self.data.true_demand, groups=groups
+                self._evaluations[chosen] = run_backtest(
+                    self.data.panel,
+                    true_demand=self.data.true_demand,
+                    groups=groups,
+                    signals=chosen,
                 )
-            return self._backtest
+            return self._evaluations[chosen]
+
+    def check_and_evaluate(self, keys: Sequence[str]) -> BacktestResult:
+        return self.evaluate(self._check_signals(keys))
+
+    def set_signals(self, keys: Sequence[str]) -> tuple[str, ...]:
+        """Save the forecast signals and drop every result computed from the old ones."""
+        chosen = self._check_signals(keys)
+        self._prefs.set(self._signals_key, list(chosen))
+        with self._analysis_lock:
+            self._analysis = None
+        with self._briefs_lock:
+            self._briefs = None
+        with self._backtest_lock:
+            self._backtest = None
+        return chosen
 
     @property
     def impact(self) -> pd.DataFrame:

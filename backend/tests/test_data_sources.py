@@ -405,3 +405,43 @@ def test_discover_mappings_finds_product_metrics_and_explains_the_rest():
     assert reasons["Quiz Started"] == "No events yet"
     assert "don't name a product" in reasons["Opened Email"]
 
+
+def test_load_klaviyo_offers_discovered_metrics_as_signals():
+    from datetime import UTC, datetime, timedelta
+
+    from demand_radar.api.store import load_klaviyo
+
+    when = datetime.now(UTC) - timedelta(days=2)
+
+    def event(sku):
+        return {
+            "attributes": {"datetime": when.isoformat(), "event_properties": {"SKU": sku}},
+            "relationships": {"profile": {"data": {"id": "P1"}}},
+        }
+
+    class FakeClient:
+        def metric_ids_by_name(self):
+            return {"Viewed Product": "V", "Added to Wishlist": "W", "Opened Email": "E"}
+
+        def iter_events(self, metric_id, *, since=None, until=None, fields=None):
+            if metric_id == "E":
+                yield {"attributes": {"datetime": when.isoformat(), "event_properties": {}}}
+            elif since is None or since <= when < until:
+                yield event("SKU-1")
+
+        def iter_catalog_items(self):
+            yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Blazer"}}
+
+        def iter_catalog_variants(self):
+            return iter(())
+
+        def get(self, path):
+            return {"data": []}
+
+    data = load_klaviyo(FakeClient(), history_days=30)
+    assert data.signals == {
+        "views": "Viewed Product",
+        "metric_added_to_wishlist": "Added to Wishlist",
+    }
+    assert data.panel["metric_added_to_wishlist"].sum() == 1
+    assert [u.metric for u in data.unusable] == ["Opened Email"]

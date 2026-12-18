@@ -17,7 +17,10 @@ from demand_radar.api.schemas import (
     BacktestOut,
     ConnectionOut,
     DisconnectRequest,
+    EvaluationOut,
+    ForecastingOut,
     ForecastOut,
+    ForecastSignalOut,
     Health,
     History,
     ImpactOut,
@@ -33,8 +36,10 @@ from demand_radar.api.schemas import (
     RunRequest,
     Score,
     SignalOut,
+    SignalsRequest,
     SkipRequest,
     Summary,
+    UnusableMetricOut,
     optional_text,
 )
 from demand_radar.api.store import LiveRunsUnavailable, StoreService
@@ -42,6 +47,7 @@ from demand_radar.config import Settings, get_settings
 from demand_radar.data.klaviyo_ingest import UNASSIGNED_SUPPLIER
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
 from demand_radar.decisions import ActionKind, PlannedAction
+from demand_radar.forecast import BacktestResult
 from demand_radar.forecast.backtest import HORIZON_DAYS, MIN_HISTORY_DAYS, WARMUP_DAYS
 from demand_radar.oauth import Connection, OAuthApp, OAuthClient, OAuthError, TokenStore
 
@@ -82,7 +88,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["content-type"],
     )
 
@@ -277,9 +283,7 @@ def create_app(
     def activity(svc: Service, sku: str | None = None, limit: int = 100) -> list[ActivityOut]:
         return [ActivityOut(**r.__dict__) for r in svc.audit.history(sku, min(limit, 500))]
 
-    @app.get("/api/backtest", response_model=BacktestOut)
-    def backtest(svc: Service) -> BacktestOut:
-        bt = svc.backtest
+    def backtest_out(svc: StoreService, bt: BacktestResult) -> BacktestOut:
         if bt.errors.empty:
             have = svc.data.panel["date"].nunique()
             raise HTTPException(
@@ -305,6 +309,50 @@ def create_app(
             by_category=[scores(row, str(g)) for g, row in by_cat.iterrows()],
             leads={str(r.signal): float(r.lead_days) for r in bt.leads.itertuples()},
         )
+
+    @app.get("/api/backtest", response_model=BacktestOut)
+    def backtest(svc: Service) -> BacktestOut:
+        return backtest_out(svc, svc.backtest)
+
+    def forecasting_out(svc: StoreService) -> ForecastingOut:
+        active = svc.active_signals
+        scores = svc.signal_scores
+        return ForecastingOut(
+            active=list(active),
+            recommended=list(svc.recommended_signals),
+            signals=[
+                ForecastSignalOut(
+                    **s.__dict__, label=svc.data.signals[s.key], active=s.key in active
+                )
+                for s in scores
+            ],
+            unusable=[
+                UnusableMetricOut(metric=u.metric, reason=u.reason) for u in svc.data.unusable
+            ],
+        )
+
+    @app.get("/api/forecasting", response_model=ForecastingOut)
+    def forecasting(svc: Service) -> ForecastingOut:
+        """Every Klaviyo metric the forecast could use, scored, with a recommendation."""
+        return forecasting_out(svc)
+
+    @app.post("/api/forecasting/evaluate", response_model=EvaluationOut)
+    def evaluate_signals(body: SignalsRequest, svc: Service) -> EvaluationOut:
+        """Backtest a selection of signals without saving it."""
+        try:
+            bt = svc.check_and_evaluate(body.signals)
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from err
+        return EvaluationOut(signals=sorted(set(body.signals)), backtest=backtest_out(svc, bt))
+
+    @app.put("/api/forecasting", response_model=ForecastingOut)
+    def save_signals(body: SignalsRequest, svc: Service) -> ForecastingOut:
+        """Use these signals for forecasts, decisions and actions from now on."""
+        try:
+            svc.set_signals(body.signals)
+        except ValueError as err:
+            raise HTTPException(400, str(err)) from err
+        return forecasting_out(svc)
 
     @app.get("/api/impact", response_model=ImpactOut)
     def impact(svc: Service) -> ImpactOut:
