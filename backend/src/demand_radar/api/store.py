@@ -41,8 +41,23 @@ def load_klaviyo(client: KlaviyoClient, history_days: int = 180) -> StoreData:
     events, _ = events_from_klaviyo(client, since=since, until=until)
     as_of = pd.Timestamp(until.date())
     catalog, inventory = catalog_from_klaviyo(client, as_of)
-    panel = build_daily_panel(events, inventory, start=pd.Timestamp(since.date()), end=as_of)
+    start = history_start(events, pd.Timestamp(since.date()))
+    panel = build_daily_panel(events, inventory, start=start, end=as_of)
     return StoreData("klaviyo", panel, catalog, events)
+
+
+def history_start(events: pd.DataFrame, earliest: pd.Timestamp) -> pd.Timestamp:
+    """First day of the panel: the first day with events, but no earlier than ``earliest``.
+
+    An account whose events begin partway through the requested window would
+    otherwise get a run of all-zero days before them. Every signal and orders
+    then jump together on the same day, which the lead search reads as a
+    zero-day lead and drags learned leads toward zero.
+    """
+    if events.empty:
+        return earliest
+    first = pd.to_datetime(events["timestamp"], utc=True).min().tz_localize(None).normalize()
+    return max(earliest, first)
 
 
 class LiveRunsUnavailable(RuntimeError):
