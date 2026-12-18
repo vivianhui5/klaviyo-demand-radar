@@ -29,3 +29,30 @@
   white-space: pre-wrap;
   user-select: all;
 }
+.po-supplier {
+  font-weight: 600;
+  color: var(--ink);
+}
+.po-items {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+.po-thumbs {
+  display: inline-flex;
+}
+.po-thumbs .thumb {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--panel);
+}
+.po-thumbs .thumb + .thumb {
+  margin-left: -8px;
+}
+.po-open {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  white-space: nowrap;
+}

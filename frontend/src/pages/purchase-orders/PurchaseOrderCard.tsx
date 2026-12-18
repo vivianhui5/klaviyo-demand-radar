@@ -90,7 +90,7 @@ export function PurchaseOrderCard({ order, storeName }: { order: PurchaseOrder; 
                   <ProductCell
                     sku={line.sku}
                     name={line.name}
-                    category={order.supplier}
+                    category={line.category}
                     imageUrl={line.image_url}
                   />
                 </td>

@@ -1,13 +1,18 @@
-import { useOverview, usePurchaseOrders } from "../../api/hooks";
+import { Link } from "react-router-dom";
+import { usePurchaseOrders } from "../../api/hooks";
 import type { PurchaseOrder } from "../../api/types";
 import { PageHeader } from "../../components/layout/PageHeader";
-import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
 import { Card } from "../../components/ui/Card";
+import { Icon } from "../../components/ui/Icon";
 import { MetricCard } from "../../components/ui/MetricCard";
+import { ProductThumb } from "../../components/ui/ProductThumb";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
-import { formatCurrency, formatNumber } from "../../lib/format";
-import { PurchaseOrderCard } from "./PurchaseOrderCard";
+import { Tag } from "../../components/ui/Tag";
+import { formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
+import { orderPath } from "../../lib/purchaseOrder";
+import "../../components/ui/Table.css";
+import "./PurchaseOrders.css";
 
 function Totals({ orders }: { orders: PurchaseOrder[] }) {
   const lines = orders.flatMap((o) => o.lines);
@@ -29,25 +34,49 @@ function Totals({ orders }: { orders: PurchaseOrder[] }) {
   );
 }
 
+/** One row per supplier: what to order and when it lands. The order itself is a click away. */
+function OrderRow({ order }: { order: PurchaseOrder }) {
+  const units = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const rush = order.lines.filter((line) => line.expedite).length;
+  const arrives = order.lines.map((line) => line.arrives).sort()[0];
+  const names = order.lines.map((line) => line.name);
+  return (
+    <tr className="po-row">
+      <td>
+        <Link className="po-supplier" to={orderPath(order.supplier)}>
+          {order.supplier}
+        </Link>
+        <div className="po-items subtle" title={names.join(", ")}>
+          <span className="po-thumbs" aria-hidden="true">
+            {order.lines.slice(0, 3).map((line) => (
+              <ProductThumb key={line.sku} category="" imageUrl={line.image_url} />
+            ))}
+          </span>
+          {names.length === 1 ? names[0] : `${names[0]} and ${names.length - 1} more`}
+        </div>
+      </td>
+      <td className="r">{formatNumber(units)}</td>
+      <td className="r">{formatCurrency(order.total)}</td>
+      <td className="nowrap">
+        {arrives ? formatShortDate(arrives) : "—"}{" "}
+        {rush > 0 && <Tag meta={{ label: `${rush} rush`, tone: "warn", icon: "bolt" }} />}
+      </td>
+      <td className="r">
+        <Link to={orderPath(order.supplier)} className="po-open">
+          Open order <Icon name="chevron-right" />
+        </Link>
+      </td>
+    </tr>
+  );
+}
+
 export function PurchaseOrdersPage() {
   const orders = usePurchaseOrders();
-  const storeName = useOverview().data?.store_name ?? "Our store";
   return (
     <>
       <PageHeader
         title="Purchase orders"
-        description="Draft reorders sized to forecast demand over each supplier's lead time, plus a safety buffer, minus stock on hand."
-        actions={
-          <Button
-            icon="download"
-            disabled={!orders.data?.length}
-            onClick={() => {
-              window.print();
-            }}
-          >
-            Download PDF
-          </Button>
-        }
+        description="Draft reorders sized to forecast demand over each supplier's lead time, plus a safety buffer, minus stock on hand. Open one to see its lines, the email to send and a PDF."
       />
       <QueryState
         query={orders}
@@ -63,14 +92,37 @@ export function PurchaseOrdersPage() {
         {(data) => (
           <>
             <Totals orders={data} />
-            <div className="stack section">
-              {data.map((order) => (
-                <PurchaseOrderCard key={order.supplier} order={order} storeName={storeName} />
-              ))}
-            </div>
-            <Callout icon="info-circle" title="Suppliers stand in for categories.">
-              The demo store has no supplier data, so each product category is treated as one
-              supplier. Orders stay drafts until you send them.
+            <Card className="section">
+              <div className="table-scroll">
+                <table className="table">
+                  <caption className="sr-only">Draft purchase orders by supplier</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Supplier</th>
+                      <th scope="col" className="r">
+                        Units
+                      </th>
+                      <th scope="col" className="r">
+                        Total
+                      </th>
+                      <th scope="col">Arrives</th>
+                      <th scope="col">
+                        <span className="sr-only">Open</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.map((order) => (
+                      <OrderRow key={order.supplier} order={order} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+            <Callout icon="info-circle" title="Where suppliers come from.">
+              Each product's supplier is read from its Klaviyo catalog item (the{" "}
+              <code>supplier</code> field, next to lead time and unit cost). Products without one
+              are grouped under "No supplier set". Orders stay drafts until you send them.
             </Callout>
           </>
         )}

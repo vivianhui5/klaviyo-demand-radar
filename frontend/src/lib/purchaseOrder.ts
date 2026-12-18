@@ -16,9 +16,9 @@ export function supplierEmail(order: PurchaseOrder, storeName: string): { subjec
   const earliest = order.lines.map((line) => line.arrives).sort()[0];
   const by = earliest ? formatShortDate(earliest) : "the earliest date you can";
   const body = [
-    "Hello,",
+    `Hello ${order.supplier} team,`,
     "",
-    `We'd like to place the following ${order.supplier} order (${formatNumber(units)} units, ${formatCurrency(order.total)} total):`,
+    `We'd like to place the following order (${formatNumber(units)} units, ${formatCurrency(order.total)} total):`,
     "",
     ...lines,
     "",
@@ -31,7 +31,11 @@ export function supplierEmail(order: PurchaseOrder, storeName: string): { subjec
     storeName,
   ].join("\n");
   return {
-    subject: `Purchase order from ${storeName}: ${order.supplier}, ${formatNumber(units)} units`,
+    subject: `Purchase order from ${storeName}: ${formatNumber(units)} units`,
     body,
   };
 }
+
+/** Route of one supplier's order page. */
+export const orderPath = (supplier: string): string =>
+  `/purchase-orders/${encodeURIComponent(supplier)}`;
