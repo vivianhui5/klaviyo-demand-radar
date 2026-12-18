@@ -217,7 +217,7 @@ export function SignalPicker({ data }: { data: Forecasting }) {
     : data.signals;
 
   return (
-    <Card className="section">
+    <Card className="section" tour="signals">
       <CardHead
         title="Signals"
         sub={`Using ${inUse.length ? listLabels(inUse) : "the sales trend only"}${suggestion}`}

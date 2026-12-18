@@ -45,3 +45,5 @@ npm run dev        # http://localhost:3000
 ```
 
 Set `VITE_API_URL` (see `frontend/.env.example`) to point at another API. `npm run gen:api` regenerates `src/api/schema.d.ts` from the running API's OpenAPI document. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+
+**Guided tour.** *Take the tour* in the sidebar walks through the app on live data in five chapters: Connect, See, Plan, Act and Order. Steps that move between pages ask you to click the real link, the card can be dragged anywhere, and `?tour=N` opens it at step N (for example `http://localhost:3000/?tour=9`), which helps when recording a demo. Steps live in `frontend/src/components/tour/steps.tsx` and point at `data-tour` anchors on each page; a test fails if an anchor goes missing.

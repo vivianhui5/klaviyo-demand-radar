@@ -49,7 +49,7 @@ function ProductContent({ detail }: { detail: ProductDetail }) {
       <ProductMetrics detail={detail} />
       <div className="grid g-main">
         <div className="stack">
-          <Card>
+          <Card tour="demand-chart">
             <CardHead
               title="Daily demand"
               sub="Intent-based forecast vs a forecast that only uses past sales"

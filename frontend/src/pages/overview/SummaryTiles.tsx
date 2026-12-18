@@ -5,7 +5,7 @@ import { formatCurrency, formatNumber } from "../../lib/format";
 export function SummaryTiles({ summary }: { summary: Summary }) {
   const atRisk = summary.short + summary.sold_out;
   return (
-    <div className="grid g-4 section">
+    <div className="grid g-4 section" data-tour="summary">
       <MetricCard
         icon="alert-triangle"
         label="Supply short"

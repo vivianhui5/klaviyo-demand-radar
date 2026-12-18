@@ -32,6 +32,8 @@ const isTab = (value: string | null): value is Tab => value !== null && TAB_IDS.
 interface GoalProps {
   goal: (typeof GOALS)[number];
   actions: Action[];
+  /** How many of this goal's suggestions were previewed and wait under Previewed. */
+  previewed: number;
   products: Map<string, ProductRow>;
   liveEnabled: boolean;
   busy: boolean;
@@ -40,7 +42,16 @@ interface GoalProps {
 }
 
 /** Suggestions nobody has looked at yet for one goal (slow down, sell more, win back). */
-function GoalTab({ goal, actions, products, liveEnabled, busy, onRun, onSkip }: GoalProps) {
+function GoalTab({
+  goal,
+  actions,
+  previewed,
+  products,
+  liveEnabled,
+  busy,
+  onRun,
+  onSkip,
+}: GoalProps) {
   const total = actions.reduce((sum, a) => sum + a.expected_revenue, 0);
   return (
     <>
@@ -71,13 +82,18 @@ function GoalTab({ goal, actions, products, liveEnabled, busy, onRun, onSkip }: 
       {actions.length === 0 ? (
         <Card>
           <EmptyState icon="circle-check" title="All caught up">
-            Nothing to review here. New suggestions appear as stock and demand change.
+            {previewed === 0
+              ? "Nothing to review here. New suggestions appear as stock and demand change."
+              : previewed === 1
+                ? "The suggestion here was previewed and waits under Previewed, ready to run."
+                : `All ${previewed} suggestions here were previewed and wait under Previewed, ready to run.`}
           </EmptyState>
         </Card>
       ) : (
-        actions.map((action) => (
+        actions.map((action, i) => (
           <ActionCard
             key={action.key}
+            tour={i === 0 ? "first-action" : undefined}
             action={action}
             product={products.get(action.sku)}
             liveEnabled={liveEnabled}
@@ -117,6 +133,7 @@ export function ActionsPage() {
         <GoalTab
           goal={goal}
           actions={groups.to_review.filter((a) => a.mode === goal.mode)}
+          previewed={groups.previewed.filter((a) => a.mode === goal.mode).length}
           products={products}
           liveEnabled={liveEnabled}
           busy={busy}
@@ -198,28 +215,30 @@ export function ActionsPage() {
           <LiveRunNote />
         </div>
       )}
-      <Tabs
-        label="Actions by goal and stage"
-        value={tab}
-        onChange={(id) => {
-          setParams(id === "slow" ? {} : { tab: id }, { replace: true });
-        }}
-        options={[
-          ...GOALS.map((g) => ({
-            id: g.id,
-            label: g.label,
-            count: groups.to_review.filter((a) => a.mode === g.mode).length,
-          })),
-          {
-            id: "previewed",
-            label: "Previewed",
-            count: groups.previewed.length,
-            divider: true,
-          },
-          { id: "done", label: "Done", count: runs.length },
-          { id: "skipped", label: "Skipped", count: groups.skipped.length },
-        ]}
-      />
+      <div data-tour="action-tabs">
+        <Tabs
+          label="Actions by goal and stage"
+          value={tab}
+          onChange={(id) => {
+            setParams(id === "slow" ? {} : { tab: id }, { replace: true });
+          }}
+          options={[
+            ...GOALS.map((g) => ({
+              id: g.id,
+              label: g.label,
+              count: groups.to_review.filter((a) => a.mode === g.mode).length,
+            })),
+            {
+              id: "previewed",
+              label: "Previewed",
+              count: groups.previewed.length,
+              divider: true,
+            },
+            { id: "done", label: "Done", count: runs.length },
+            { id: "skipped", label: "Skipped", count: groups.skipped.length },
+          ]}
+        />
+      </div>
       <QueryState query={actions}>{() => content()}</QueryState>
       <RunResultDrawer {...runner.drawer} />
     </>

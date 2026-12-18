@@ -42,7 +42,7 @@ function MethodNote({ data }: { data: Backtest }) {
 function AccuracySummary({ data, using }: { data: Backtest; using: string | undefined }) {
   const { overall } = data;
   return (
-    <div className="grid g-2 section">
+    <div className="grid g-2 section" data-tour="accuracy">
       <MetricCard
         label="Improvement from Klaviyo events"
         value={formatPercent(overall.improvement, 0)}

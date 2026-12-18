@@ -139,7 +139,7 @@ export function ConnectPage() {
         ))}
       </ol>
       <div className="grid g-main">
-        <div className="stack">
+        <div className="stack" data-tour="connect">
           <QueryState query={health} loadingLabel="Checking connection">
             {(data) => (
               <>
@@ -158,7 +158,7 @@ export function ConnectPage() {
             )}
           </QueryState>
         </div>
-        <Card className="align-start">
+        <Card className="align-start" tour="scopes">
           <CardHead title="Permissions" sub="OAuth scopes k:inventory will ask for" />
           <CardBody>
             <ul className="scopes">
