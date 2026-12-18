@@ -25,7 +25,10 @@ function ResultCard({ result, title }: { result: RunResult; title: string }) {
     <article className="result">
       <div className="result-head">
         <h3 className="result-title">{title}</h3>
-        <Tag meta={runStatusMeta(result.status, result.dry_run)} />
+        {/* A dry run that went through changed nothing, so it gets no status; a failure still shows. */}
+        {!(result.dry_run && result.status === "succeeded") && (
+          <Tag meta={runStatusMeta(result.status)} />
+        )}
       </div>
       {result.steps.length > 0 && (
         <ol className="steps">
