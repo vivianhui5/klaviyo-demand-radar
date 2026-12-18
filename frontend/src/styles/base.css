@@ -172,3 +172,24 @@ p {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Printing (Download PDF on purchase orders): just the page content. */
+@media print {
+  .sidebar,
+  .skip-link,
+  .head-actions,
+  .no-print {
+    display: none !important;
+  }
+  .app {
+    display: block;
+  }
+  body,
+  .main {
+    background: #fff;
+  }
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
