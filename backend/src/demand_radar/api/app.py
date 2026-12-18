@@ -33,6 +33,7 @@ from demand_radar.api.schemas import (
     Score,
     SignalOut,
     Summary,
+    optional_text,
 )
 from demand_radar.api.store import LiveRunsUnavailable, StoreService
 from demand_radar.config import Settings, get_settings
@@ -310,6 +311,7 @@ def create_app(
                     PurchaseOrderLine(
                         sku=sku,
                         name=str(meta.get("name", sku)),
+                        image_url=optional_text(meta.get("image_url")),
                         quantity=qty,
                         unit_cost=cost,
                         total=round(qty * cost, 2),

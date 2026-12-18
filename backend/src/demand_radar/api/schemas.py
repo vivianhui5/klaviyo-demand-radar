@@ -12,6 +12,11 @@ from demand_radar.decisions import ActionKind, InventoryDecision, Mode, PlannedA
 from demand_radar.decisions.service import StoreSummary
 
 
+def optional_text(x: Any) -> str | None:
+    """A catalog value as text, or None when missing (pandas gives NaN)."""
+    return x if isinstance(x, str) and x else None
+
+
 def _finite(x: float) -> float | None:
     """JSON has no infinity; a runway that never ends is sent as null."""
     return None if math.isinf(x) or math.isnan(x) else round(float(x), 2)
@@ -76,6 +81,7 @@ class ProductRow(BaseModel):
     sku: str
     name: str
     category: str
+    image_url: str | None = None
     price: float
     status: Status
     on_hand: float
@@ -104,6 +110,7 @@ class ProductRow(BaseModel):
             sku=d.sku,
             name=str(info.get("name", d.sku)),
             category=str(info.get("category", "")),
+            image_url=optional_text(info.get("image_url")),
             price=float(info.get("price", 0.0)),
             status=d.status,
             on_hand=on_hand,
@@ -212,6 +219,7 @@ class BacktestOut(BaseModel):
 class PurchaseOrderLine(BaseModel):
     sku: str
     name: str
+    image_url: str | None = None
     quantity: int
     unit_cost: float
     total: float

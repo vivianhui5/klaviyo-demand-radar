@@ -163,11 +163,12 @@ def catalog_from_klaviyo(
             {
                 "sku": str(sku),
                 "name": attrs.get("title") or str(sku),
+                "image_url": attrs.get("image_full_url") or None,
                 "price": float(attrs.get("price") or 0.0),
                 **{k: meta.get(k, v) for k, v in CATALOG_DEFAULTS.items()},
             }
         )
-    catalog = pd.DataFrame(rows, columns=["sku", "name", "price", *CATALOG_DEFAULTS])
+    catalog = pd.DataFrame(rows, columns=["sku", "name", "image_url", "price", *CATALOG_DEFAULTS])
 
     stock: dict[str, float] = {}
     for variant in client.iter_catalog_variants():

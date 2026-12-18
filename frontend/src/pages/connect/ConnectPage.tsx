@@ -87,7 +87,7 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
               {connection?.connected
                 ? (connection.account_name ?? "Connected Klaviyo account")
                 : demo
-                  ? "Simulated store (Ember & Leaf)"
+                  ? "Simulated store (Monday Atelier)"
                   : "Klaviyo account (private API key)"}
             </dd>
           </div>

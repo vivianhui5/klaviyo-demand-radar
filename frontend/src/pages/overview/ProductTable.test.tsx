@@ -5,9 +5,10 @@ import { ProductTable } from "./ProductTable";
 
 const base: ProductRow = {
   sku: "SKU-1001",
-  name: "Ethiopia Yirgacheffe, 12 oz",
-  category: "Single origin",
-  price: 22,
+  name: "Wrap midi dress, emerald",
+  category: "Dresses",
+  price: 141,
+  image_url: "/products/sku-1001.svg",
   status: "short",
   on_hand: 196,
   runway_days: 5.06,
@@ -27,7 +28,8 @@ const base: ProductRow = {
 const healthy: ProductRow = {
   ...base,
   sku: "SKU-1020",
-  name: "Camp mug, slate",
+  name: "Pearl stud earrings",
+  image_url: null,
   status: "healthy",
   runway_days: null,
   gap_days: 0,
@@ -49,8 +51,19 @@ describe("ProductTable", () => {
     renderTable([base, healthy]);
     const [, first, second, ...rest] = screen.getAllByRole("row");
     expect(rest).toHaveLength(0);
-    expect(first && within(first).getByText("Ethiopia Yirgacheffe, 12 oz")).toBeInTheDocument();
-    expect(second && within(second).getByText("Camp mug, slate")).toBeInTheDocument();
+    expect(first && within(first).getByText("Wrap midi dress, emerald")).toBeInTheDocument();
+    expect(second && within(second).getByText("Pearl stud earrings")).toBeInTheDocument();
+  });
+
+  it("shows the product image, or the category icon when there is none", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ProductTable products={[base, healthy]} />
+      </MemoryRouter>,
+    );
+    const images = container.querySelectorAll(".thumb img");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute("src", "/products/sku-1001.svg");
   });
 
   it("shows status, runway, restock gap and money at stake", () => {

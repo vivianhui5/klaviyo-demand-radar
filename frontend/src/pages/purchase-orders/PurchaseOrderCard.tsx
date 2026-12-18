@@ -43,7 +43,12 @@ export function PurchaseOrderCard({ order }: { order: PurchaseOrder }) {
             {order.lines.map((line) => (
               <tr key={line.sku}>
                 <td>
-                  <ProductCell sku={line.sku} name={line.name} category={order.supplier} />
+                  <ProductCell
+                    sku={line.sku}
+                    name={line.name}
+                    category={order.supplier}
+                    imageUrl={line.image_url}
+                  />
                 </td>
                 <td className="r">{formatNumber(line.quantity)}</td>
                 <td className="r">{formatCurrency(line.unit_cost, { cents: true })}</td>

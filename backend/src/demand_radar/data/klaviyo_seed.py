@@ -19,7 +19,7 @@ from demand_radar.data.panel import Signal
 from demand_radar.klaviyo import KlaviyoClient
 
 METRIC_FOR_SIGNAL = {m.signal: m.metric for m in DEFAULT_MAPPINGS}
-STORE_URL = "https://demo.emberandleaf.example"
+STORE_URL = "https://demo.mondayatelier.example"
 
 
 @dataclass
@@ -73,9 +73,17 @@ def seed_account(
     catalog: pd.DataFrame,
     events: pd.DataFrame,
     on_hand: dict[str, int],
+    image_base: str | None = None,
 ) -> SeedReport:
+    """Load a simulated store into a Klaviyo account.
+
+    Item images are ``image_base`` plus each item's ``image_url`` path, so
+    they resolve wherever the frontend serving them is hosted.
+    """
     report = SeedReport()
     for item in catalog.itertuples(index=False):
+        path = getattr(item, "image_url", None)
+        image = f"{image_base.rstrip('/')}{path}" if image_base and isinstance(path, str) else None
         client.upsert_catalog_item(
             item.sku,
             title=item.name,
@@ -88,6 +96,7 @@ def seed_account(
                 "lead_time_days": int(item.lead_time_days),
                 "unit_cost": float(item.unit_cost),
             },
+            image_url=image,
         )
         report.catalog_items += 1
 

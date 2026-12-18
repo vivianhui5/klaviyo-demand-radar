@@ -455,6 +455,8 @@ export interface components {
             name: string;
             /** Category */
             category: string;
+            /** Image Url */
+            image_url?: string | null;
             /** Price */
             price: number;
             status: components["schemas"]["Status"];
@@ -503,6 +505,8 @@ export interface components {
             sku: string;
             /** Name */
             name: string;
+            /** Image Url */
+            image_url?: string | null;
             /** Quantity */
             quantity: number;
             /** Unit Cost */

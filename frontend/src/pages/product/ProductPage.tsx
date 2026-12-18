@@ -27,7 +27,7 @@ function ProductContent({ detail }: { detail: ProductDetail }) {
       <PageHeader
         title={product.name}
         crumbs={[{ label: "Overview", to: "/" }, { label: product.category }, { label: product.sku }]}
-        leading={<ProductThumb category={product.category} large />}
+        leading={<ProductThumb category={product.category} imageUrl={product.image_url} large />}
         tag={<Tag meta={statusMeta(product.status)} />}
         description={`${formatCurrency(product.price)} · ${product.category} · Earliest restock ${formatShortDate(product.earliest_restock)}`}
       />

@@ -29,7 +29,12 @@ function Row({ product }: { product: ProductRow }) {
   return (
     <tr>
       <td>
-        <ProductCell sku={product.sku} name={product.name} category={product.category} />
+        <ProductCell
+          sku={product.sku}
+          name={product.name}
+          category={product.category}
+          imageUrl={product.image_url}
+        />
       </td>
       <td>
         <Tag meta={status} />

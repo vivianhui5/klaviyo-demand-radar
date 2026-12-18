@@ -16,11 +16,12 @@ import pandas as pd
 
 from demand_radar.config import get_settings
 from demand_radar.data import build_daily_panel, validate_panel
+from demand_radar.data.illustrations import draw
 from demand_radar.data.klaviyo_ingest import events_from_klaviyo
 from demand_radar.data.klaviyo_seed import seed_account
 from demand_radar.data.panel import EVENT_COLUMNS
 from demand_radar.data.rees46 import load_rees46
-from demand_radar.data.simulate import panel_to_events, simulate_store
+from demand_radar.data.simulate import image_path, panel_to_events, product_for, simulate_store
 from demand_radar.klaviyo import KlaviyoClient
 
 
@@ -46,11 +47,28 @@ def _seed(args: argparse.Namespace) -> None:
     )
     last = panel.sort_values("date").groupby("sku")["on_hand"].last()
     with KlaviyoClient.from_settings(get_settings()) as client:
-        report = seed_account(client, catalog, events, last.fillna(0).astype(int).to_dict())
+        report = seed_account(
+            client,
+            catalog,
+            events,
+            last.fillna(0).astype(int).to_dict(),
+            image_base=get_settings().frontend_url,
+        )
     print(
         f"Seeded {report.catalog_items} catalog items and {report.events:,} events "
         f"in {report.jobs} bulk jobs"
     )
+
+
+def _draw(args: argparse.Namespace) -> None:
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for i in range(args.skus):
+        _, product = product_for(i)
+        sku = f"SKU-{1000 + i}"
+        path = out / Path(image_path(sku)).name
+        path.write_text(draw(product.shape, product.color, title=product.name))
+    print(f"Drew {args.skus} product illustrations in {out}/")
 
 
 def _ingest(args: argparse.Namespace) -> None:
@@ -93,6 +111,11 @@ def main(argv: list[str] | None = None) -> None:
         "--catalog-only", action="store_true", help="update catalog items and stock, send no events"
     )
     p.set_defaults(func=_seed)
+
+    p = sub.add_parser("draw-products", help="write an SVG illustration per simulated product")
+    p.add_argument("--out", default="../frontend/public/products")
+    p.add_argument("--skus", type=int, default=24)
+    p.set_defaults(func=_draw)
 
     p = sub.add_parser("ingest", help="build a panel from the connected Klaviyo account")
     p.add_argument("--days", type=int, default=120)

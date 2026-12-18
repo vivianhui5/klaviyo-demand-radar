@@ -103,11 +103,11 @@ def test_invalid_grant_means_uninstalled():
 def test_tokens_are_encrypted_at_rest(tmp_path):
     path = tmp_path / "t.sqlite"
     store = TokenStore(path, KEY)
-    store.save(tokens(access="secret-access-token"), "acct", "Ember & Leaf")
+    store.save(tokens(access="secret-access-token"), "acct", "Monday Atelier")
     assert b"secret-access-token" not in path.read_bytes()
     loaded, info = store.load()
     assert loaded.access_token.get_secret_value() == "secret-access-token"
-    assert info["account_name"] == "Ember & Leaf"
+    assert info["account_name"] == "Monday Atelier"
     assert TokenStore(path, SecretStr(TokenStore.generate_key())).load() is None
 
 
@@ -196,7 +196,7 @@ def test_full_connect_and_disconnect(connected_app):
                     {
                         "id": "AB12",
                         "attributes": {
-                            "contact_information": {"organization_name": "Ember & Leaf"}
+                            "contact_information": {"organization_name": "Monday Atelier"}
                         },
                     }
                 ]
@@ -206,7 +206,7 @@ def test_full_connect_and_disconnect(connected_app):
     response = api.get("/oauth/callback", params={"code": "c", "state": state})
     assert response.headers["location"] == "http://localhost:3000/connect?connected=1"
     status = api.get("/api/connection").json()
-    assert status["connected"] and status["account_name"] == "Ember & Leaf"
+    assert status["connected"] and status["account_name"] == "Monday Atelier"
     assert status["scopes"] == ["accounts:read", "catalogs:read"]
 
     # A cross-site form post (no JSON body) can't disconnect.

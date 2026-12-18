@@ -39,6 +39,11 @@ def api(demo_data):
     return TestClient(create_app(StoreService(demo_data, AuditLog())))
 
 
+def test_products_carry_their_illustration(api):
+    products = api.get("/api/overview").json()["products"]
+    assert all(p["image_url"] == f"/products/{p['sku'].lower()}.svg" for p in products)
+
+
 def test_overview_ranks_products_by_money_at_stake(api):
     body = api.get("/api/overview").json()
     assert body["source"] == "demo" and body["live_enabled"] is False

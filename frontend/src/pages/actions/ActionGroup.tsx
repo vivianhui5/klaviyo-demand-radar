@@ -70,6 +70,7 @@ export function ActionGroup({ mode, actions, products, liveEnabled, busy, onRun 
                       sku={action.sku}
                       name={product?.name ?? action.sku}
                       category={product?.category}
+                      imageUrl={product?.image_url}
                     />
                   </td>
                   <td>
