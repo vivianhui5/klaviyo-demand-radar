@@ -22,6 +22,8 @@ Then open:
 | Product, supply short (calm mode) | `sku-calm.html` |
 | Product, overstocked (boost mode) | `sku-boost.html` |
 | Forecast accuracy (backtest) | `backtest.html` |
+| Actions, plain-language | `actions-review.html` |
+| Actions log, tabbed | `log-tabs.html` |
 | Actions log | `activity.html` |
 | Purchase order | `purchase-order.html` |
 | Klaviyo connection (OAuth setup) | `connect.html` |
