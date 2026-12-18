@@ -61,6 +61,18 @@
   font-size: 13px;
   margin-bottom: 4px;
 }
+.step-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--link);
+  text-decoration: none;
+}
+.step-link:hover {
+  text-decoration: underline;
+}
 .result-error {
   color: var(--bad-ink);
   font-size: 13px;
