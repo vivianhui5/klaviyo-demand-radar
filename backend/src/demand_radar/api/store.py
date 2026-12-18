@@ -16,6 +16,7 @@ from demand_radar.data.simulate import N_SKUS, SimulatedStore, panel_to_events, 
 from demand_radar.decisions import PlannedAction, StoreAnalysis, analyze_store
 from demand_radar.evaluate.replay import compare
 from demand_radar.execution import Audiences, AuditLog, DryRunWriter, Executor, RunResult
+from demand_radar.execution.brief import ActionBrief, brief_for, why_for
 from demand_radar.execution.executor import KlaviyoWriter
 from demand_radar.execution.flows import Product
 from demand_radar.forecast import BacktestResult, run_backtest
@@ -90,6 +91,8 @@ class StoreService:
         self._analysis_lock = threading.Lock()
         self._backtest_lock = threading.Lock()
         self._impact_lock = threading.Lock()
+        self._briefs_lock = threading.Lock()
+        self._briefs: dict[str, ActionBrief] | None = None
         self._analysis: StoreAnalysis | None = None
         self._backtest: BacktestResult | None = None
         self._impact: pd.DataFrame | None = None
@@ -159,6 +162,25 @@ class StoreService:
                 store = SimulatedStore(self.data.panel, self.data.catalog, self.data.true_demand)
                 self._impact = compare(store)
             return self._impact
+
+    @property
+    def briefs(self) -> dict[str, ActionBrief]:
+        """A plain-language brief per planned action, keyed by action key."""
+        with self._briefs_lock:
+            if self._briefs is None:
+                a = self.analysis
+                audiences = Audiences(self.data.events, a.as_of)
+                products = self.products
+                info = self.data.catalog.set_index("sku")
+                latest = self.data.panel.sort_values("date").groupby("sku")["on_hand"].last()
+                out: dict[str, ActionBrief] = {}
+                for sku, acts in a.actions.items():
+                    lead = int(info.at[sku, "lead_time_days"]) if sku in info.index else 30
+                    why = why_for(a.decisions[sku], float(latest.get(sku, 0.0)), lead)
+                    for x in acts:
+                        out[x.key] = brief_for(x, products, audiences, why)
+                self._briefs = out
+            return self._briefs
 
     def actions_by_key(self) -> dict[str, PlannedAction]:
         return {a.key: a for acts in self.analysis.actions.values() for a in acts}

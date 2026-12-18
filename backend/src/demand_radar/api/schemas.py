@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from demand_radar.decisions import ActionKind, InventoryDecision, Mode, PlannedAction, Status
 from demand_radar.decisions.service import StoreSummary
+from demand_radar.execution.brief import ActionBrief
 
 
 def optional_text(x: Any) -> str | None:
@@ -49,6 +50,15 @@ class Summary(BaseModel):
         return cls(**s.__dict__)
 
 
+class BriefOut(BaseModel):
+    headline: str
+    why: str
+    steps: list[str]
+    creates: list[str]
+    audience_size: int | None = None
+    email_subject: str | None = None
+
+
 class ActionOut(BaseModel):
     key: str
     kind: ActionKind
@@ -60,9 +70,17 @@ class ActionOut(BaseModel):
     expected_revenue: float
     params: dict[str, Any]
     last_status: LastStatus | None = None
+    brief: BriefOut | None = None
+    skipped_at: str | None = None
 
     @classmethod
-    def of(cls, a: PlannedAction, last_status: LastStatus | None = None) -> ActionOut:
+    def of(
+        cls,
+        a: PlannedAction,
+        last_status: LastStatus | None = None,
+        brief: ActionBrief | None = None,
+        skipped_at: str | None = None,
+    ) -> ActionOut:
         return cls(
             key=a.key,
             kind=a.kind,
@@ -74,6 +92,8 @@ class ActionOut(BaseModel):
             expected_revenue=a.expected_revenue,
             params=a.params,
             last_status=last_status,
+            brief=BriefOut(**brief.__dict__) if brief else None,
+            skipped_at=skipped_at,
         )
 
 
@@ -178,6 +198,11 @@ class ProductDetail(BaseModel):
 class RunRequest(BaseModel):
     keys: list[str]
     dry_run: bool = True
+
+
+class SkipRequest(BaseModel):
+    keys: list[str]
+    skip: bool = True  # False restores
 
 
 class RunOut(BaseModel):

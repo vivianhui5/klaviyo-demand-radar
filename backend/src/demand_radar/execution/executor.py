@@ -85,6 +85,38 @@ class RunResult:
     error: str | None = None
 
 
+@dataclass(frozen=True)
+class Audience:
+    """Who an action's list holds: a short label, the people in words, and their ids."""
+
+    label: str
+    who: str
+    ids: list[str]
+
+
+def audience_for(action: PlannedAction, aud: Audiences, product_name: str) -> Audience | None:
+    """The shoppers an action reaches, or None for actions without a list.
+
+    Shared by the executor and the action briefs, so a brief's head count is
+    exactly the list a run would build.
+    """
+    sku = action.sku
+    if action.kind is ActionKind.REDIRECT_TO_SUBSTITUTES:
+        who = f"shoppers who viewed {product_name} but didn't buy"
+        return Audience("Substitutes", who, aud.viewers_without_purchase(sku))
+    if action.kind is ActionKind.BOOST_VIEWERS:
+        who = f"shoppers who viewed {product_name} but didn't buy"
+        return Audience("Boost", who, aud.viewers_without_purchase(sku))
+    if action.kind is ActionKind.VIP_EARLY_ACCESS:
+        reserve = int(action.params.get("reserve_units", 0))
+        vips = aud.top_customers(limit=reserve * VIP_AUDIENCE_PER_UNIT)
+        return Audience("VIP early access", "your top customers", vips)
+    if action.kind is ActionKind.OPEN_PREORDERS:
+        who = f"shoppers waiting for {product_name} to come back"
+        return Audience("Pre-order", who, aud.waitlist(sku))
+    return None
+
+
 def list_name(action: PlannedAction, label: str, product_name: str | None = None) -> str:
     """Readable in Klaviyo's list and flow pages; the SKU keeps names unique."""
     item = (
@@ -156,12 +188,12 @@ class Executor:
             step["names"] = {sku: self._product(sku).name for sku in subs}
         steps.append(step)
 
-    def _audience(
-        self, action: PlannedAction, steps: list, label: str, audience: str, ids: list[str]
-    ) -> None:
-        """``audience`` says who is on the list, in words, for the run log."""
+    def _audience(self, action: PlannedAction, steps: list) -> None:
         product = self._product(action.sku)
-        step: dict[str, Any] = {"step": "list", "label": label, "audience": audience}
+        audience = audience_for(action, self._aud, product.name)
+        assert audience is not None, f"{action.kind} has no audience"
+        label, ids = audience.label, audience.ids
+        step: dict[str, Any] = {"step": "list", "label": label, "audience": audience.who}
         if not ids:
             steps.append({**step, "profiles": 0, "note": "empty audience"})
             return
@@ -205,43 +237,21 @@ class Executor:
     def _redirect(self, action: PlannedAction, steps: list) -> None:
         subs = ",".join(action.params.get("substitutes", []))
         self._metadata(action, steps, radar_substitutes=subs)
-        name = self._product(action.sku).name
-        self._audience(
-            action,
-            steps,
-            "Substitutes",
-            f"shoppers who viewed {name} but didn't buy",
-            self._aud.viewers_without_purchase(action.sku),
-        )
+        self._audience(action, steps)
 
     def _vip(self, action: PlannedAction, steps: list) -> None:
         reserve = int(action.params.get("reserve_units", 0))
         self._metadata(action, steps, radar_early_access=True, radar_reserved_units=reserve)
-        vips = self._aud.top_customers(limit=reserve * VIP_AUDIENCE_PER_UNIT)
-        self._audience(action, steps, "VIP early access", "your top customers", vips)
+        self._audience(action, steps)
 
     def _preorders(self, action: PlannedAction, steps: list) -> None:
         cap = int(action.params.get("cap_units", 0))
         self._metadata(action, steps, radar_status="sold_out", radar_preorder_cap=cap)
-        name = self._product(action.sku).name
-        self._audience(
-            action,
-            steps,
-            "Pre-order",
-            f"shoppers waiting for {name} to come back",
-            self._aud.waitlist(action.sku),
-        )
+        self._audience(action, steps)
 
     def _boost(self, action: PlannedAction, steps: list) -> None:
         self._metadata(action, steps, radar_status="overstock", radar_promote=True)
-        name = self._product(action.sku).name
-        self._audience(
-            action,
-            steps,
-            "Boost",
-            f"shoppers who viewed {name} but didn't buy",
-            self._aud.viewers_without_purchase(action.sku),
-        )
+        self._audience(action, steps)
 
     def _purchase_order(self, action: PlannedAction, steps: list) -> None:
         steps.append(

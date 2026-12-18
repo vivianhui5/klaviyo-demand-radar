@@ -95,6 +95,29 @@ def test_live_runs_are_idempotent_when_connected(demo_data):
     assert first[0]["status"] == "succeeded" and again[0]["status"] == "skipped"
 
 
+def test_actions_carry_a_plain_language_brief(api, demo_data):
+    actions = api.get("/api/actions").json()
+    names = dict(zip(demo_data.catalog["sku"], demo_data.catalog["name"], strict=True))
+    for a in actions:
+        brief = a["brief"]
+        assert brief["headline"] and brief["why"] and brief["steps"]
+        assert names[a["sku"]] in brief["headline"]  # names the product, not the SKU
+        if brief["audience_size"]:
+            assert f"{brief['audience_size']:,}" in brief["headline"]
+            assert "Flow (draft)" in brief["creates"] and brief["email_subject"]
+
+
+def test_skip_sets_an_action_aside_until_restored(api):
+    key = api.get("/api/actions").json()[0]["key"]
+    (skipped,) = api.post("/api/actions/skip", json={"keys": [key]}).json()
+    assert skipped["skipped_at"]
+    listed = next(a for a in api.get("/api/actions").json() if a["key"] == key)
+    assert listed["skipped_at"] == skipped["skipped_at"]
+    (restored,) = api.post("/api/actions/skip", json={"keys": [key], "skip": False}).json()
+    assert restored["skipped_at"] is None
+    assert api.post("/api/actions/skip", json={"keys": ["nope"]}).status_code == 404
+
+
 def test_purchase_orders_group_reorders_by_supplier(api):
     orders = api.get("/api/purchase-orders").json()
     assert orders
