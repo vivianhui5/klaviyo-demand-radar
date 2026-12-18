@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useBacktest, useSaveSignals, useSignalEvaluation } from "../../api/hooks";
 import type { Forecasting, ForecastSignal, UnusableMetric } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
 import { Card, CardHead } from "../../components/ui/Card";
+import { SearchInput } from "../../components/ui/SearchInput";
 import { Tag } from "../../components/ui/Tag";
 import { formatNumber, formatPercent } from "../../lib/format";
 import { leadRange, listLabels, normalize, sameSelection, strength, verdict } from "../../lib/signals";
@@ -76,6 +77,13 @@ function SignalTable({
           </tr>
         </thead>
         <tbody>
+          {signals.length === 0 && (
+            <tr>
+              <td colSpan={7} className="muted">
+                No events match your search.
+              </td>
+            </tr>
+          )}
           {signals.map((s) => {
             const id = `signal-${s.key}`;
             return (
@@ -103,7 +111,7 @@ function SignalTable({
                     {strength(s.correlation)}
                   </span>
                 </td>
-                <td className="muted">{s.note}</td>
+                <td className="muted signal-note">{s.note}</td>
               </tr>
             );
           })}
@@ -166,6 +174,9 @@ function Unusable({ metrics }: { metrics: UnusableMetric[] }) {
 export function SignalPicker({ data }: { data: Forecasting }) {
   const [selected, setSelected] = useState(() => new Set(data.active));
   const [tested, setTested] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const bodyId = useId();
   const current = useBacktest().data?.overall.radar;
   const save = useSaveSignals();
 
@@ -179,45 +190,77 @@ export function SignalPicker({ data }: { data: Forecasting }) {
     setSelected(next);
   };
 
+  const inUse = data.signals.filter((s) => s.active);
+  const suggestion = sameSelection(data.recommended, data.active)
+    ? " · matches our recommendation"
+    : recommended.length > 0
+      ? ` · we suggest ${listLabels(recommended)}`
+      : "";
+  const term = query.trim().toLowerCase();
+  const shown = term
+    ? data.signals.filter((s) => s.label.toLowerCase().includes(term))
+    : data.signals;
+
   return (
     <Card className="section">
       <CardHead
         title="Signals"
-        sub="Events from your Klaviyo account that name a product. Pick the ones the forecast learns from."
+        sub={`Using ${inUse.length ? listLabels(inUse) : "the sales trend only"}${suggestion}`}
+        aside={
+          <Button
+            size="sm"
+            icon={open ? "chevron-up" : "adjustments-horizontal"}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => { setOpen(!open); }}
+          >
+            {open ? "Close" : "Choose signals"}
+          </Button>
+        }
       />
-      <div className="signal-body">
-        <Recommendation
-          signals={recommended}
-          usingIt={sameSelection(choice, data.recommended)}
-          onUse={() => { setSelected(new Set(data.recommended)); }}
-        />
+      <div id={bodyId} hidden={!open}>
+        <div className="signal-body">
+          <Recommendation
+            signals={recommended}
+            usingIt={sameSelection(choice, data.recommended)}
+            onUse={() => { setSelected(new Set(data.recommended)); }}
+          />
+          <div className="signal-search">
+            <SearchInput
+              label="Search Klaviyo events"
+              placeholder="Search events"
+              value={query}
+              onChange={setQuery}
+            />
+          </div>
+        </div>
+        <SignalTable signals={shown} selected={selected} onToggle={toggle} />
+        <div className="signal-actions">
+          <span className="muted">
+            {choice.length} of {data.signals.length} selected
+            {unsaved && " · not saved"}
+          </span>
+          <Button
+            icon="flask"
+            size="sm"
+            disabled={choice.length === 0}
+            onClick={() => { setTested(choice); }}
+          >
+            Test accuracy
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={!unsaved || choice.length === 0 || save.isPending}
+            onClick={() => { save.mutate(choice); }}
+          >
+            {save.isPending ? "Saving…" : "Save and use"}
+          </Button>
+        </div>
+        {save.isError && <p className="signal-result down">{save.error.message}</p>}
+        {tested && <TestResult tested={tested} current={current} />}
+        <Unusable metrics={data.unusable} />
       </div>
-      <SignalTable signals={data.signals} selected={selected} onToggle={toggle} />
-      <div className="signal-actions">
-        <span className="muted">
-          {choice.length} of {data.signals.length} selected
-          {unsaved && " · not saved"}
-        </span>
-        <Button
-          icon="flask"
-          size="sm"
-          disabled={choice.length === 0}
-          onClick={() => { setTested(choice); }}
-        >
-          Test accuracy
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={!unsaved || choice.length === 0 || save.isPending}
-          onClick={() => { save.mutate(choice); }}
-        >
-          {save.isPending ? "Saving…" : "Save and use"}
-        </Button>
-      </div>
-      {save.isError && <p className="signal-result down">{save.error.message}</p>}
-      {tested && <TestResult tested={tested} current={current} />}
-      <Unusable metrics={data.unusable} />
     </Card>
   );
 }

@@ -85,3 +85,53 @@
   display: grid;
   gap: 6px;
 }
+.signal-search {
+  margin-top: 12px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.method-note {
+  position: relative;
+}
+.method-note summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.method-note summary::-webkit-details-marker {
+  display: none;
+}
+.method-note summary:hover {
+  color: var(--ink);
+}
+.method-pop {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  width: min(440px, 80vw);
+  margin-top: 8px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.method-pop p {
+  margin: 0;
+}
+.method-pop p + p {
+  margin-top: 8px;
+}
+.signal-table .signal-note {
+  min-width: 240px;
+}
