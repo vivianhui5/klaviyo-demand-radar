@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { ApiError } from "./api/client";
 import { AppShell } from "./components/layout/AppShell";
 import { ActionsPage } from "./pages/actions/ActionsPage";
-import { ActivityPage } from "./pages/activity/ActivityPage";
 import { ConnectPage } from "./pages/connect/ConnectPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OverviewPage } from "./pages/overview/OverviewPage";
@@ -39,7 +38,8 @@ const router = createBrowserRouter([
       { path: "actions", element: <ActionsPage /> },
       { path: "backtest", element: <BacktestPage /> },
       { path: "purchase-orders", element: <PurchaseOrdersPage /> },
-      { path: "activity", element: <ActivityPage /> },
+      // The actions log merged into Actions; keep old links working.
+      { path: "activity", element: <Navigate to="/actions?tab=done" replace /> },
       { path: "connect", element: <ConnectPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

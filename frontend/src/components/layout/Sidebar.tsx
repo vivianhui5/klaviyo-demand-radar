@@ -87,7 +87,6 @@ export function Sidebar() {
         items={[
           { to: "/actions", icon: "bolt", label: "Actions", count: toReview || undefined },
           { to: "/purchase-orders", icon: "file-invoice", label: "Purchase orders" },
-          { to: "/activity", icon: "history", label: "Actions log" },
         ]}
       />
       <NavGroup
