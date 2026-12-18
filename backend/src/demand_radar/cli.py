@@ -18,6 +18,7 @@ from demand_radar.config import get_settings
 from demand_radar.data import build_daily_panel, validate_panel
 from demand_radar.data.klaviyo_ingest import events_from_klaviyo
 from demand_radar.data.klaviyo_seed import seed_account
+from demand_radar.data.panel import EVENT_COLUMNS
 from demand_radar.data.rees46 import load_rees46
 from demand_radar.data.simulate import panel_to_events, simulate_store
 from demand_radar.klaviyo import KlaviyoClient
@@ -38,7 +39,11 @@ def _seed(args: argparse.Namespace) -> None:
     panel = pd.read_csv(sim / "panel.csv", parse_dates=["date"])
     catalog = pd.read_csv(sim / "catalog.csv")
     recent = panel[panel["date"] >= panel["date"].max() - pd.Timedelta(days=args.days - 1)]
-    events = panel_to_events(recent, max_profiles=args.max_profiles)
+    events = (
+        pd.DataFrame(columns=list(EVENT_COLUMNS))
+        if args.catalog_only
+        else panel_to_events(recent, max_profiles=args.max_profiles)
+    )
     last = panel.sort_values("date").groupby("sku")["on_hand"].last()
     with KlaviyoClient.from_settings(get_settings()) as client:
         report = seed_account(client, catalog, events, last.fillna(0).astype(int).to_dict())
@@ -84,6 +89,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--sim", default="data/sim")
     p.add_argument("--days", type=int, default=60, help="how many recent days of events to send")
     p.add_argument("--max-profiles", type=int, default=200)
+    p.add_argument(
+        "--catalog-only", action="store_true", help="update catalog items and stock, send no events"
+    )
     p.set_defaults(func=_seed)
 
     p = sub.add_parser("ingest", help="build a panel from the connected Klaviyo account")

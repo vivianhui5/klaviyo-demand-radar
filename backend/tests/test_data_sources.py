@@ -124,9 +124,9 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
                 "id": "$custom:::$default:::SKU-1",
                 "attributes": {
                     "external_id": "SKU-1",
-                    "title": "Trail parka",
+                    "title": "Ceremonial matcha",
                     "price": 180,
-                    "custom_metadata": {"category": "Outerwear", "lead_time_days": 60},
+                    "custom_metadata": {"category": "Matcha", "lead_time_days": 60},
                 },
             }
             yield {"id": "$custom:::$default:::SKU-2", "attributes": {"title": "Mug"}}
@@ -168,7 +168,7 @@ def test_load_klaviyo_builds_store_from_account_data():
                 }
 
         def iter_catalog_items(self):
-            yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Parka"}}
+            yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Matcha"}}
 
         def iter_catalog_variants(self):
             yield {"attributes": {"sku": "SKU-1", "inventory_quantity": 4}}

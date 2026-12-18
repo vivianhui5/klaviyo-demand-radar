@@ -21,7 +21,7 @@ import pandas as pd
 from demand_radar.data.panel import INTENT_SIGNALS, PANEL_COLUMNS, Signal
 
 # How many days each signal leads orders, and how many distinct profiles show
-# that signal per unit of demand. Rough shapes for a mid-priced apparel store.
+# that signal per unit of demand. Rough shapes for an online coffee and matcha shop.
 SIGNAL_LEAD_DAYS = {
     Signal.VIEW: 9,
     Signal.EMAIL_CLICK: 7,
@@ -36,21 +36,54 @@ SIGNAL_RATE = {
 }
 BACK_IN_STOCK_RATE = 0.9  # signups per unit of unmet demand while sold out
 
+# A small online coffee and matcha shop. Lead time is the supplier's: matcha
+# ships from Japan, single origins wait on green coffee from importers, gear
+# and blends restock from domestic suppliers.
 CATEGORIES = {
-    "Outerwear": {"price": (120, 220), "lead": 60, "icon": "shirt"},
-    "Footwear": {"price": (90, 160), "lead": 45, "icon": "shoe"},
-    "Bags": {"price": (60, 140), "lead": 30, "icon": "backpack"},
-    "Layers": {"price": (40, 90), "lead": 30, "icon": "hanger"},
-    "Camp": {"price": (15, 45), "lead": 21, "icon": "mug"},
+    "Matcha": {"lead": 60, "icon": "leaf"},
+    "Single origin": {"lead": 45, "icon": "coffee"},
+    "Brewing gear": {"lead": 30, "icon": "filter"},
+    "Blends": {"lead": 30, "icon": "paper-bag"},
+    "Drinkware": {"lead": 21, "icon": "mug"},
 }
-FADING_EVERY = 6  # every sixth product is an end-of-season item with falling demand
-COLORS = ["olive", "beige", "navy", "khaki", "slate", "rust", "black", "cream"]
+FADING_EVERY = 6  # every sixth product is a seasonal item with falling demand
+# Products per category with their price range in dollars, assigned in order.
 PRODUCTS = {
-    "Outerwear": "Field jacket",
-    "Footwear": "Trail runner",
-    "Bags": "Day pack 22L",
-    "Layers": "Merino base layer",
-    "Camp": "Enamel camp mug",
+    "Matcha": [
+        ("Ceremonial matcha, 30 g", (28, 40)),
+        ("Daily matcha, 100 g", (24, 34)),
+        ("Culinary matcha, 200 g", (22, 30)),
+        ("Hojicha powder, 80 g", (16, 24)),
+        ("Matcha latte mix, 250 g", (18, 26)),
+    ],
+    "Single origin": [
+        ("Ethiopia Yirgacheffe, 12 oz", (19, 24)),
+        ("Colombia Huila, 12 oz", (17, 22)),
+        ("Kenya Nyeri, 12 oz", (21, 26)),
+        ("Guatemala Huehuetenango, 12 oz", (18, 23)),
+        ("Sumatra Gayo, 12 oz", (18, 23)),
+    ],
+    "Brewing gear": [
+        ("Bamboo matcha whisk", (24, 34)),
+        ("Ceramic pour-over dripper", (28, 40)),
+        ("Gooseneck kettle", (60, 90)),
+        ("Burr grinder", (140, 190)),
+        ("Cold brew maker", (32, 45)),
+    ],
+    "Blends": [
+        ("House espresso, 12 oz", (16, 20)),
+        ("Morning blend, 12 oz", (15, 19)),
+        ("Swiss water decaf, 12 oz", (17, 21)),
+        ("French roast, 12 oz", (15, 19)),
+        ("Cold brew blend, 2 lb", (32, 40)),
+    ],
+    "Drinkware": [
+        ("Matcha bowl", (30, 42)),
+        ("Stoneware mug", (18, 26)),
+        ("Double-wall glass, 2 pack", (22, 30)),
+        ("Travel tumbler", (26, 36)),
+        ("Cold brew bottle", (20, 28)),
+    ],
 }
 
 
@@ -79,12 +112,12 @@ def simulate_store(
         cat = cats[i % len(cats)]
         spec = CATEGORIES[cat]
         sku = f"SKU-{1000 + i}"
-        color = COLORS[(i // len(cats)) % len(COLORS)]
-        price = float(rng.integers(*spec["price"]))
+        name, price_range = PRODUCTS[cat][(i // len(cats)) % len(PRODUCTS[cat])]
+        price = float(rng.integers(*price_range))
         catalog_rows.append(
             {
                 "sku": sku,
-                "name": f"{PRODUCTS[cat]}, {color}",
+                "name": name,
                 "category": cat,
                 "price": price,
                 "unit_cost": round(price * rng.uniform(0.25, 0.4), 2),

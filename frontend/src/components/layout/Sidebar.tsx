@@ -98,7 +98,7 @@ export function Sidebar() {
             {demo ? "NT" : <Icon name="building-store" />}
           </span>
           <div>
-            <div className="account-name">{demo ? "Northtrail Outfitters" : "Your store"}</div>
+            <div className="account-name">{demo ? "Ember & Leaf" : "Your store"}</div>
             <div className="subtle">{demo ? "Demo account" : "Klaviyo account"}</div>
           </div>
         </div>

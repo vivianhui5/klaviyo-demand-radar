@@ -167,14 +167,14 @@ def test_merge_catalog_metadata_keeps_existing_fields(client):
     respx.get(f"{BASE}/catalog-items/{ITEM}").mock(
         return_value=httpx.Response(
             200,
-            json={"data": {"id": ITEM, "attributes": {"custom_metadata": {"category": "Bags"}}}},
+            json={"data": {"id": ITEM, "attributes": {"custom_metadata": {"category": "Blends"}}}},
         )
     )
     patch = respx.patch(f"{BASE}/catalog-items/{ITEM}").mock(
         return_value=httpx.Response(200, json={"data": {}})
     )
     merged = client.merge_catalog_metadata("SKU-1", {"radar_promote": False})
-    assert merged == {"category": "Bags", "radar_promote": False}
+    assert merged == {"category": "Blends", "radar_promote": False}
     sent = json.loads(patch.calls.last.request.content)
     assert sent["data"]["attributes"] == {"custom_metadata": merged}
 
