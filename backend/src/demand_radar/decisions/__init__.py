@@ -1,6 +1,12 @@
 """Inventory decisions and demand-shaping plans built on the forecast."""
 
-from demand_radar.decisions.actions import ActionKind, Mode, PlannedAction, plan_actions
+from demand_radar.decisions.actions import (
+    KLAVIYO_MODES,
+    ActionKind,
+    Mode,
+    PlannedAction,
+    plan_actions,
+)
 from demand_radar.decisions.inventory import (
     InventoryDecision,
     Status,
@@ -11,6 +17,7 @@ from demand_radar.decisions.inventory import (
 from demand_radar.decisions.service import StoreAnalysis, StoreSummary, analyze_store
 
 __all__ = [
+    "KLAVIYO_MODES",
     "ActionKind",
     "InventoryDecision",
     "Mode",

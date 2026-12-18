@@ -55,6 +55,11 @@ MODE_FOR = {
 }
 
 
+# Modes whose actions change something in Klaviyo. Supply actions become
+# purchase orders, which go to a supplier, not to Klaviyo.
+KLAVIYO_MODES = frozenset({Mode.CALM, Mode.BOOST, Mode.RECOVER})
+
+
 @dataclass(frozen=True)
 class PlannedAction:
     kind: ActionKind
