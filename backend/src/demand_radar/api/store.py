@@ -38,7 +38,7 @@ def load_demo(seed: int = 7, n_skus: int = 24, days: int = 240) -> StoreData:
 def load_klaviyo(client: KlaviyoClient, history_days: int = 180) -> StoreData:
     until = datetime.now(UTC)
     since = until - timedelta(days=history_days)
-    events, _ = events_from_klaviyo(client, since, until)
+    events, _ = events_from_klaviyo(client, since=since, until=until)
     as_of = pd.Timestamp(until.date())
     catalog, inventory = catalog_from_klaviyo(client, as_of)
     panel = build_daily_panel(events, inventory, start=pd.Timestamp(since.date()), end=as_of)

@@ -143,3 +143,33 @@ def test_catalog_from_klaviyo_reads_supply_terms_and_stock():
     assert inventory.to_dict("records") == [
         {"sku": "SKU-1", "date": pd.Timestamp("2026-12-01"), "on_hand": 12.0}
     ]
+
+
+def test_load_klaviyo_builds_store_from_account_data():
+    from datetime import UTC, datetime, timedelta
+
+    from demand_radar.api.store import load_klaviyo
+
+    viewed = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+
+    class FakeClient:
+        def metric_ids_by_name(self):
+            return {"Viewed Product": "M1"}
+
+        def iter_events(self, metric_id, *, since, until):
+            assert metric_id == "M1" and since < until
+            yield {
+                "attributes": {"datetime": viewed, "event_properties": {"SKU": "SKU-1"}},
+                "relationships": {"profile": {"data": {"id": "P1"}}},
+            }
+
+        def iter_catalog_items(self):
+            yield {"id": "$custom:::$default:::SKU-1", "attributes": {"title": "Parka"}}
+
+        def iter_catalog_variants(self):
+            yield {"attributes": {"sku": "SKU-1", "inventory_quantity": 4}}
+
+    data = load_klaviyo(FakeClient(), history_days=30)
+    assert data.source == "klaviyo"
+    assert data.panel["views"].sum() == 1
+    assert set(data.panel["sku"]) == {"SKU-1"}
