@@ -180,6 +180,7 @@ def test_load_klaviyo_builds_store_from_account_data():
     assert data.source == "klaviyo"
     assert data.panel["views"].sum() == 1
     assert set(data.panel["sku"]) == {"SKU-1"}
+    assert data.panel["date"].min() == pd.Timestamp(viewed.date())  # no empty lead-in
 
 
 def test_time_slices_cover_the_window_without_gaps():
@@ -254,3 +255,37 @@ def test_seed_sends_absolute_image_urls():
         ("SKU-1000", "https://boutique.example/products/sku-1000.svg"),
         ("SKU-1001", "https://boutique.example/products/sku-1001.svg"),
     ]
+
+
+def test_history_starts_at_the_first_event_within_the_window():
+    from demand_radar.api.store import history_start
+
+    earliest = pd.Timestamp("2026-10-01")
+    events = pd.DataFrame({"timestamp": ["2026-11-15T09:30:00Z", "2026-12-01T10:00:00Z"]})
+    assert history_start(events, earliest) == pd.Timestamp("2026-11-15")
+    older = pd.DataFrame({"timestamp": ["2026-09-01T00:00:00Z"]})
+    assert history_start(older, earliest) == earliest
+    assert history_start(events.iloc[0:0], earliest) == earliest
+
+
+def test_short_history_without_empty_lead_in_recovers_signal_leads():
+    from demand_radar.api.store import history_start
+    from demand_radar.data.panel import Signal
+    from demand_radar.data.simulate import SIGNAL_LEAD_DAYS
+    from demand_radar.forecast.model import pooled_leads
+
+    store = simulate_store(seed=7)
+    recent = store.panel[store.panel["date"] > store.panel["date"].max() - pd.Timedelta(days=60)]
+    events = panel_to_events(recent, max_profiles=200)
+    end = recent["date"].max()
+    window_start = end - pd.Timedelta(days=119)  # asks for 120 days, has 60
+
+    padded = build_daily_panel(events, start=window_start, end=end)
+    trimmed = build_daily_panel(events, start=history_start(events, window_start), end=end)
+
+    def view_lead(panel):
+        return pooled_leads(panel)["all"][Signal.VIEW]["lead"]
+
+    true_lead = SIGNAL_LEAD_DAYS[Signal.VIEW]
+    assert abs(view_lead(trimmed) - true_lead) <= 2
+    assert view_lead(padded) < view_lead(trimmed)
