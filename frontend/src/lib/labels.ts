@@ -65,7 +65,6 @@ const MODE: Record<string, TagMeta & { description: string }> = {
 } satisfies Record<Mode, TagMeta & { description: string }>;
 
 export const modeMeta = (mode: string): TagMeta => lookup(MODE, mode);
-export const modeDescription = (mode: string): string => MODE[mode]?.description ?? "";
 
 const RUN_STATUS: Record<string, TagMeta> = {
   dry_run: { label: "Previewed", tone: "idle", icon: "eye" },
@@ -89,18 +88,17 @@ const SIGNAL: Record<string, string> = {
 
 export const signalLabel = (signal: string): string => SIGNAL[signal] ?? humanize(signal);
 
-/** Each action kind's name and the Klaviyo objects it touches (shown as badges). */
-const KIND: Record<string, { label: string; objects: string[] }> = {
-  pause_promotions: { label: "Pause promotions", objects: ["Catalog"] },
-  redirect_to_substitutes: { label: "Redirect to alternatives", objects: ["Catalog", "List"] },
-  vip_early_access: { label: "VIP early access", objects: ["Catalog", "List"] },
-  open_preorders: { label: "Open pre-orders", objects: ["Catalog", "List"] },
-  boost_viewers: { label: "Boost to viewers", objects: ["Catalog", "List"] },
-  draft_purchase_order: { label: "Draft purchase order", objects: ["Purchase order"] },
-} satisfies Record<ActionKind, { label: string; objects: string[] }>;
+/** Each action kind's short name. */
+const KIND: Record<string, string> = {
+  pause_promotions: "Pause promotions",
+  redirect_to_substitutes: "Redirect to alternatives",
+  vip_early_access: "VIP early access",
+  open_preorders: "Open pre-orders",
+  boost_viewers: "Boost to viewers",
+  draft_purchase_order: "Draft purchase order",
+} satisfies Record<ActionKind, string>;
 
-export const kindLabel = (kind: string): string => KIND[kind]?.label ?? humanize(kind);
-export const kindObjects = (kind: string): string[] => KIND[kind]?.objects ?? [];
+export const kindLabel = (kind: string): string => KIND[kind] ?? humanize(kind);
 
 const CATEGORY_ICON: Record<string, string> = {
   "Blazers & coats": "hanger",
