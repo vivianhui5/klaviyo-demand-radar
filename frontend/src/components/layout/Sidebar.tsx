@@ -79,13 +79,21 @@ export function Sidebar() {
         label="Store"
         items={[
           { to: "/", icon: "package", label: "Products", count: atRisk },
-          { to: "/forecasting", icon: "chart-line", label: "Forecasting" },
         ]}
+      />
+      <NavGroup
+        label="Plan"
+        items={[{ to: "/forecasting", icon: "chart-line", label: "Forecasting" }]}
       />
       <NavGroup
         label="Act"
         items={[
-          { to: "/actions", icon: "bolt", label: "Actions", count: toReview || undefined },
+          {
+            to: "/actions",
+            icon: "bolt",
+            label: "Klaviyo actions",
+            count: toReview || undefined,
+          },
           { to: "/purchase-orders", icon: "file-invoice", label: "Purchase orders" },
         ]}
       />

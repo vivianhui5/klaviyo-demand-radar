@@ -215,7 +215,7 @@ export function ActionsPage() {
   return (
     <>
       <PageHeader
-        title="Actions"
+        title="Klaviyo actions"
         description="What k:inventory suggests, one product at a time. Preview shows exactly what would change in Klaviyo. Emails are created as drafts, so nothing reaches a shopper until you turn the flow on in Klaviyo."
       />
       {!liveEnabled && (
