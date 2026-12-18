@@ -5,6 +5,7 @@ import { runStatusMeta } from "../../lib/labels";
 import { describeStep } from "../../lib/steps";
 import { Button } from "../ui/Button";
 import { Callout } from "../ui/Callout";
+import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/QueryState";
 import { Tag } from "../ui/Tag";
 import "./RunResultDrawer.css";
@@ -29,10 +30,16 @@ function ResultCard({ result, title }: { result: RunResult; title: string }) {
       {result.steps.length > 0 && (
         <ol className="steps">
           {result.steps.map((step, i) => {
-            const { title: stepTitle, details } = describeStep(step);
+            const { title: stepTitle, details, link } = describeStep(step);
             return (
               <li key={i}>
                 <div className="step-title">{stepTitle}</div>
+                {link && (
+                  <a className="step-link" href={link.href} target="_blank" rel="noreferrer">
+                    {link.label}
+                    <Icon name="external-link" />
+                  </a>
+                )}
                 <dl className="kv">
                   {details.map(([label, value]) => (
                     <div key={label} className="kv-row">

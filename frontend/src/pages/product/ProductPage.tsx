@@ -8,8 +8,10 @@ import { PageHeader } from "../../components/layout/PageHeader";
 import { Card, CardBody, CardHead } from "../../components/ui/Card";
 import { ProductThumb } from "../../components/ui/ProductThumb";
 import { EmptyState, ErrorState, Loading } from "../../components/ui/QueryState";
+import { Icon } from "../../components/ui/Icon";
 import { Tag } from "../../components/ui/Tag";
 import { formatCurrency, formatShortDate } from "../../lib/format";
+import { KLAVIYO_PRODUCTS_URL } from "../../lib/klaviyo";
 import { statusMeta } from "../../lib/labels";
 import { DemandChart } from "./DemandChart";
 import { PlanCard } from "./PlanCard";
@@ -30,6 +32,18 @@ function ProductContent({ detail }: { detail: ProductDetail }) {
         leading={<ProductThumb category={product.category} imageUrl={product.image_url} large />}
         tag={<Tag meta={statusMeta(product.status)} />}
         description={`${formatCurrency(product.price)} · ${product.category} · Earliest restock ${formatShortDate(product.earliest_restock)}`}
+        actions={
+          <a
+            className="btn btn-default btn-sm"
+            href={KLAVIYO_PRODUCTS_URL}
+            target="_blank"
+            rel="noreferrer"
+            title={`Opens Klaviyo's catalog. Search ${product.sku} to find this item.`}
+          >
+            <Icon name="external-link" />
+            View in Klaviyo
+          </a>
+        }
       />
       <StatusCallout product={product} />
       <ProductMetrics detail={detail} />
