@@ -8,7 +8,6 @@ import { MetricCard } from "../../components/ui/MetricCard";
 import { ProductThumb } from "../../components/ui/ProductThumb";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
 import { SortHeader } from "../../components/ui/SortHeader";
-import { Tag } from "../../components/ui/Tag";
 import { formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
 import { orderPath } from "../../lib/purchaseOrder";
 import { useSort, type Columns } from "../../lib/sort";
@@ -19,17 +18,24 @@ function Totals({ orders }: { orders: PurchaseOrder[] }) {
   const lines = orders.flatMap((o) => o.lines);
   const total = orders.reduce((sum, o) => sum + o.total, 0);
   const units = lines.reduce((sum, l) => sum + l.quantity, 0);
-  const expedite = lines.filter((l) => l.expedite).length;
+  const sooner = lines.filter((l) => l.expedite).length;
   return (
-    <div className="grid g-4 section">
-      <MetricCard label="Draft orders" value={orders.length} delta="One per supplier" />
-      <MetricCard label="Total cost" value={formatCurrency(total)} delta="At unit cost" />
-      <MetricCard label="Units" value={formatNumber(units)} delta={`${lines.length} products`} />
+    <div className="grid g-3 section">
       <MetricCard
-        label="Need expediting"
-        value={expedite}
-        alert={expedite > 0}
-        delta="Restock lands after projected sellout"
+        label="Orders to send"
+        value={orders.length}
+        delta={orders.length === 1 ? "To one supplier" : `One to each of ${orders.length} suppliers`}
+      />
+      <MetricCard
+        label="Order cost"
+        value={formatCurrency(total)}
+        delta={`${formatNumber(units)} units of ${lines.length} products, at supplier prices`}
+      />
+      <MetricCard
+        label="Needed sooner"
+        value={sooner}
+        alert={sooner > 0}
+        delta="Would sell out before a normal delivery arrives"
       />
     </div>
   );
@@ -105,8 +111,14 @@ function OrderRow({ order }: { order: PurchaseOrder }) {
       <td className="r">{formatNumber(units)}</td>
       <td className="r">{formatCurrency(order.total)}</td>
       <td className="nowrap">
-        {arrives ? formatShortDate(arrives) : "—"}{" "}
-        {rush > 0 && <Tag meta={{ label: `${rush} rush`, tone: "warn", icon: "bolt" }} />}
+        {arrives ? formatShortDate(arrives) : "—"}
+        {rush > 0 && (
+          <div className="needed-sooner">
+            {rush === order.lines.length && rush > 1
+              ? "All needed sooner"
+              : `${rush} ${rush === 1 ? "product" : "products"} needed sooner`}
+          </div>
+        )}
       </td>
       <td className="r">
         <Link to={orderPath(order.supplier)} className="po-open">

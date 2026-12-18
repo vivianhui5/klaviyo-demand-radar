@@ -115,8 +115,8 @@ export function PurchaseOrderCard({ order, storeName }: { order: PurchaseOrder; 
                 <td className="r">{formatCurrency(line.unit_cost, { cents: true })}</td>
                 <td className="r">{formatCurrency(line.total)}</td>
                 <td className="nowrap">
-                  {formatShortDate(line.arrives)}{" "}
-                  {line.expedite && <Tag meta={{ label: "Expedite", tone: "warn", icon: "bolt" }} />}
+                  {formatShortDate(line.arrives)}
+                  {line.expedite && <div className="needed-sooner">Needed sooner</div>}
                 </td>
               </tr>
             ))}
