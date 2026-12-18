@@ -112,7 +112,7 @@ def render_html(email: FlowEmail) -> str:
 <tr><td style="padding:20px 32px 0;font-size:26px;line-height:1.25">
 {escape(email.heading)}</td></tr>
 <tr><td style="padding:12px 32px 0;font-family:Helvetica,Arial,sans-serif;font-size:15px;
-  line-height:1.55">Hi {{{{ first_name|default:'there' }}}}, {escape(email.body)}</td></tr>
+  line-height:1.55">Hi {{{{ first_name|default:'there' }}}},<br>{escape(email.body)}</td></tr>
 <tr><td style="padding:20px 32px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>{cards}</tr></table>
 </td></tr>
