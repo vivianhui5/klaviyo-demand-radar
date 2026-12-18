@@ -8,9 +8,10 @@ secrets/
 credentials*.json
 
 # Data dumps (raw datasets stay local; scripts fetch them)
-data/raw/
-data/*.csv
-data/*.parquet
+**/data/raw/
+**/data/sim/
+**/data/*.csv
+**/data/*.parquet
 *.sqlite
 *.db
 
