@@ -7,7 +7,8 @@ sku, date
 views, carts, checkouts, back_in_stock, email_clicks
     Distinct profiles that showed each kind of intent that day. Counting
     profiles rather than raw events stops one shopper refreshing a page ten
-    times from looking like ten shoppers.
+    times from looking like ten shoppers. Any other product-level metric the
+    account has (``metric_*``) gets a column of its own after these.
 orders
     Units ordered that day.
 on_hand
@@ -95,7 +96,9 @@ def build_daily_panel(
     )
 
     panel = pd.DataFrame(index=index)
-    for signal in INTENT_SIGNALS:
+    # Standard signals always get a column; any other metric's signal is added after them.
+    extra = sorted(set(intent_counts.columns) - set(INTENT_SIGNALS))
+    for signal in (*INTENT_SIGNALS, *extra):
         if signal in intent_counts:
             panel[signal] = intent_counts[signal].reindex(index, fill_value=0)
         else:
@@ -111,7 +114,8 @@ def build_daily_panel(
         panel["on_hand"] = np.nan
     panel["in_stock"] = panel["on_hand"].isna() | (panel["on_hand"] > 0)
 
-    return panel.reset_index().loc[:, list(PANEL_COLUMNS)]
+    columns = ["sku", "date", *INTENT_SIGNALS, *extra, Signal.ORDER, "on_hand", "in_stock"]
+    return panel.reset_index().loc[:, columns]
 
 
 def validate_panel(panel: pd.DataFrame) -> None:
