@@ -65,7 +65,7 @@ function SignalTable({
 }) {
   const { rows, sort } = useSort(signals, COLUMNS);
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" data-tour="signal-table">
       <table className="table signal-table">
         <caption className="sr-only">Klaviyo events the forecast can use</caption>
         <thead>
@@ -227,6 +227,7 @@ export function SignalPicker({ data }: { data: Forecasting }) {
             icon={open ? "chevron-up" : "adjustments-horizontal"}
             aria-expanded={open}
             aria-controls={bodyId}
+            data-tour="choose-signals"
             onClick={() => { setOpen(!open); }}
           >
             {open ? "Close" : "Choose signals"}
@@ -234,7 +235,7 @@ export function SignalPicker({ data }: { data: Forecasting }) {
         }
       />
       <div id={bodyId} hidden={!open}>
-        <div className="signal-body">
+        <div className="signal-body" data-tour="signal-recommend">
           <Recommendation
             signals={recommended}
             usingIt={sameSelection(choice, data.recommended)}
@@ -250,7 +251,7 @@ export function SignalPicker({ data }: { data: Forecasting }) {
           </div>
         </div>
         <SignalTable signals={shown} selected={selected} onToggle={toggle} />
-        <div className="signal-actions">
+        <div className="signal-actions" data-tour="signal-actions">
           <span className="muted">
             {choice.length} of {data.signals.length} selected
             {unsaved && " · not saved"}

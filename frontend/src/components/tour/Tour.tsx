@@ -15,11 +15,11 @@ import { CHAPTERS, STEPS, routeOf, stepAt, type TourContext } from "./steps";
 import { TourCtx, type TourApi } from "./tourContext";
 import "./Tour.css";
 
-/** The first of the step's targets that is on the page. */
+/** The first of the step's targets that is on the page and visible (not inside a closed panel). */
 function find(target: string | string[] | undefined): HTMLElement | null {
   for (const id of [target ?? []].flat()) {
     const el = document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
-    if (el) return el;
+    if (el && el.getClientRects().length > 0) return el;
   }
   return null;
 }
@@ -123,7 +123,8 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   const next = () => {
     const el = step.click ? find(step.target) : null;
     const link = el && clickableIn(el);
-    if (link) link.click();
+    // A toggle that is already open (e.g. Choose signals on the way back) stays open.
+    if (link && link.getAttribute("aria-expanded") !== "true") link.click();
     else go(index + 1);
   };
 
@@ -150,7 +151,15 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   // rather than measuring once; only re-render when it actually moved.
   useEffect(() => {
     let scrolled = false;
+    let opened = false;
     const tick = () => {
+      if (step.opens && !opened) {
+        const toggle = find(step.opens);
+        if (toggle) {
+          opened = true;
+          if (toggle.getAttribute("aria-expanded") === "false") toggle.click();
+        }
+      }
       const el = find(step.target);
       if (el && !scrolled) {
         scrolled = true;
@@ -239,7 +248,7 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     };
   }, []);
 
-  const onGripDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const onGripDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0 || !cardRef.current) return;
     const start = cardRef.current.getBoundingClientRect();
     const dx = e.clientX - start.left;
@@ -300,25 +309,32 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
           )}
           <Button variant="ghost" size="sm" icon="x" aria-label="Close tour" onClick={onClose} />
         </div>
-        <div className="tour-grip" onPointerDown={onGripDown} title="Drag to move">
-          <Icon name="grip-vertical" />
-          {step.where}
-        </div>
+        <ol
+          className="tour-timeline"
+          aria-label="Tour chapters"
+          onPointerDown={onGripDown}
+          title="Drag to move"
+        >
+          {CHAPTERS.map((name, i) => (
+            <li
+              key={name}
+              className={i === step.chapter ? "on" : i < step.chapter ? "done" : undefined}
+              aria-current={i === step.chapter ? "step" : undefined}
+            >
+              <span className="tour-dot" aria-hidden="true">
+                {i < step.chapter && <Icon name="check" />}
+              </span>
+              {name}
+            </li>
+          ))}
+        </ol>
         <h2 id="tour-title">{step.title}</h2>
         <div className="tour-body">{step.body(ctx)}</div>
         {waiting && <p className="tour-waiting subtle">Loading this page…</p>}
         <div className="tour-foot">
-          <ol className="tour-chapters" aria-label="Tour chapters">
-            {CHAPTERS.map((name, i) => (
-              <li
-                key={name}
-                className={i === step.chapter ? "on" : i < step.chapter ? "done" : undefined}
-                aria-current={i === step.chapter ? "step" : undefined}
-              >
-                {name}
-              </li>
-            ))}
-          </ol>
+          <span className="tour-count subtle">
+            {index + 1} of {STEPS.length}
+          </span>
           <div className="tour-buttons">
             <Button
               variant="ghost"
@@ -335,10 +351,6 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
             </Button>
           </div>
         </div>
-        <p className="tour-keys subtle">
-          Step {index + 1} of {STEPS.length} · arrow keys to move · Esc to close · drag the top to
-          move this card
-        </p>
       </div>
     </div>
   );
