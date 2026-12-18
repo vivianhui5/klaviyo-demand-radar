@@ -18,6 +18,7 @@ import pandas as pd
 
 from demand_radar.config import get_settings
 from demand_radar.data import build_daily_panel, validate_panel
+from demand_radar.data.event_cache import EventCache
 from demand_radar.data.illustrations import draw
 from demand_radar.data.klaviyo_ingest import events_from_klaviyo
 from demand_radar.data.klaviyo_seed import seed_account
@@ -62,18 +63,24 @@ def _seed(args: argparse.Namespace) -> None:
         else panel_to_events(recent, max_profiles=args.max_profiles)
     )
     last = panel.sort_values("date").groupby("sku")["on_hand"].last()
-    with KlaviyoClient.from_settings(get_settings()) as client:
+    settings = get_settings()
+    with KlaviyoClient.from_settings(settings) as client:
         report = seed_account(
             client,
             catalog,
             events,
             last.fillna(0).astype(int).to_dict(),
-            image_base=get_settings().frontend_url,
+            image_base=settings.frontend_url,
         )
     print(
         f"Seeded {report.catalog_items} catalog items and {report.events:,} events "
         f"in {report.jobs} bulk jobs"
     )
+    if report.events and settings.event_cache_dir:
+        # Seeded events carry past timestamps, inside the window the cache
+        # already holds, so the next load has to read the account afresh.
+        EventCache(settings.event_cache_dir).clear()
+        print("Cleared the local event cache")
 
 
 def _draw(args: argparse.Namespace) -> None:
