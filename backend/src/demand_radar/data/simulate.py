@@ -202,15 +202,15 @@ def panel_to_events(
     *,
     max_profiles: int = 200,
     seed: int = 7,
-    email_domain: str = "example.com",
 ) -> pd.DataFrame:
     """Expand a panel into individual events over a fixed pool of fake profiles.
 
     Klaviyo's free tier caps active profiles, so events reuse a small pool.
-    ``example.com`` is reserved for documentation and never receives mail.
+    Profiles are external ids, not emails: no address can receive mail, and
+    Klaviyo silently drops events for reserved domains such as example.com.
     """
     rng = np.random.default_rng(seed)
-    pool = np.array([f"shopper{n:04d}@{email_domain}" for n in range(max_profiles)])
+    pool = np.array([f"shopper{n:04d}" for n in range(max_profiles)])
     records = []
     for row in panel.itertuples(index=False):
         for signal in (*INTENT_SIGNALS, Signal.ORDER):
@@ -219,13 +219,13 @@ def panel_to_events(
                 continue
             n = count if signal != Signal.ORDER else max(1, count // 2)
             who = rng.choice(pool, size=min(n, max_profiles), replace=False)
-            for k, email in enumerate(who):
+            for k, profile in enumerate(who):
                 qty = 1 if signal != Signal.ORDER else count // len(who) + (k < count % len(who))
                 seconds = int(rng.integers(8 * 3600, 22 * 3600))
                 records.append(
                     {
                         "sku": row.sku,
-                        "profile_id": email,
+                        "profile_id": profile,
                         "timestamp": row.date + pd.Timedelta(seconds=seconds),
                         "signal": str(signal),
                         "quantity": int(qty),

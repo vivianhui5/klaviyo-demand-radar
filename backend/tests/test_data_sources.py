@@ -50,6 +50,11 @@ def test_panel_to_events_round_trips_through_build(store):
     assert (merged["views"] == merged["views_rebuilt"]).all()
 
 
+def test_simulated_profiles_are_ids_not_email_addresses(store):
+    events = panel_to_events(store.panel.head(40), max_profiles=50)
+    assert not events["profile_id"].str.contains("@").any()
+
+
 def test_checkout_items_are_exploded_into_one_row_per_sku():
     event = {
         "attributes": {

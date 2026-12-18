@@ -120,6 +120,22 @@ def test_create_event_builds_jsonapi_payload(client):
 
 
 @respx.mock
+def test_bulk_create_events_identifies_profiles_by_external_id(client):
+    route = respx.post(f"{BASE}/event-bulk-create-jobs").mock(return_value=httpx.Response(202))
+    when = datetime(2027, 1, 5, 12, 0, tzinfo=UTC)
+    client.bulk_create_events(
+        {"shopper0001": [{"metric": "Viewed Product", "properties": {"SKU": "A"}, "time": when}]}
+    )
+    body = json.loads(route.calls.last.request.content)
+    (profile,) = body["data"]["attributes"]["events-bulk-create"]["data"]
+    attrs = profile["attributes"]
+    assert attrs["profile"]["data"]["attributes"] == {"external_id": "shopper0001"}
+    (event,) = attrs["events"]["data"]
+    assert event["attributes"]["metric"]["data"]["attributes"]["name"] == "Viewed Product"
+    assert event["attributes"]["time"] == "2027-01-05T12:00:00Z"
+
+
+@respx.mock
 def test_iter_events_filters_by_metric_and_window(client):
     route = respx.get(f"{BASE}/events").mock(return_value=httpx.Response(200, json={"data": []}))
     list(
