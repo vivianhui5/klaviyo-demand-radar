@@ -156,20 +156,20 @@ def test_each_audience_gets_a_draft_flow_on_its_list(audiences):
     from demand_radar.execution.flows import Product
 
     products = {
-        "A": Product("A", "Wrap midi dress, emerald", 141.0, "https://img/a.svg"),
-        "B": Product("B", "Slip dress, navy", 128.0, None),
+        "A": Product("A", "Seraphine Wrap Dress in Bordeaux", 248.0, "https://img/a.svg"),
+        "B": Product("B", "Audrey Sheath Dress in Onyx", 218.0, None),
     }
     writer = DryRunWriter()
     ex = Executor(writer, AuditLog(), audiences, products=products, dry_run=True)
     result = ex.execute(action(ActionKind.REDIRECT_TO_SUBSTITUTES, substitutes=["B"]))
 
     name, definition = next(args for call, args in writer.calls if call == "create_flow")
-    assert name == "k:inventory | Substitutes | Wrap midi dress, emerald (A) | 2026-12-01"
+    assert name == "k:inventory | Substitutes | Seraphine Wrap Dress in Bordeaux (A) | 2026-12-01"
     assert definition["triggers"] == [{"type": "list", "id": f"dry-run:{name}"}]
     email = definition["actions"][0]
     assert definition["entry_action_id"] == email["temporary_id"]
     assert email["type"] == "send-email" and email["data"]["status"] == "draft"
-    assert "Wrap midi dress, emerald" in email["data"]["message"]["subject_line"]
+    assert "Seraphine Wrap Dress in Bordeaux" in email["data"]["message"]["subject_line"]
     flow_step = next(s for s in result.steps if s["step"] == "flow")
     assert flow_step["flow_id"] == f"dry-run:{name}"
 
