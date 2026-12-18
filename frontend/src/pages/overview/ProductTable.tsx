@@ -4,7 +4,7 @@ import { ProductCell } from "../../components/ui/ProductThumb";
 import { RunwayBar } from "../../components/ui/RunwayBar";
 import { SortHeader } from "../../components/ui/SortHeader";
 import { Tag } from "../../components/ui/Tag";
-import { formatChange, formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
+import { formatCurrency, formatNumber, formatShortDate } from "../../lib/format";
 import { statusMeta } from "../../lib/labels";
 import { useSort, type Columns } from "../../lib/sort";
 import "../../components/ui/Table.css";
@@ -22,21 +22,11 @@ const COLUMNS = {
   product: (p) => p.name,
   status: (p) => STATUS_RANK[p.status] ?? 0,
   onHand: (p) => p.on_hand,
-  demand: (p) => p.surge_ratio,
   runway: (p) => p.runway_days,
   restock: (p) => p.earliest_restock,
   stake: (p) => p.revenue_at_risk + p.excess_capital,
   action: (p) => p.next_action,
 } satisfies Columns<ProductRow, string>;
-
-/** k:inventory this far above or below the sales trend gets colored. */
-const NOTABLE_CHANGE = 0.1;
-
-function DemandChange({ ratio }: { ratio: number }) {
-  const notable = Math.abs(ratio - 1) >= NOTABLE_CHANGE;
-  const tone = !notable ? "muted" : ratio > 1 ? "up" : "down";
-  return <span className={tone}>{formatChange(ratio)}</span>;
-}
 
 function AtStake({ product }: { product: ProductRow }) {
   if (product.revenue_at_risk > 0) {
@@ -62,9 +52,6 @@ function Row({ product, first }: { product: ProductRow; first: boolean }) {
         <Tag meta={status} />
       </td>
       <td className="r">{formatNumber(product.on_hand)}</td>
-      <td className="r">
-        <DemandChange ratio={product.surge_ratio} />
-      </td>
       <td>
         <RunwayBar days={product.runway_days} tone={status.tone} />
       </td>
@@ -102,9 +89,6 @@ export function ProductTable({ products }: { products: ProductRow[] }) {
             </SortHeader>
             <SortHeader column="onHand" sort={sort} className="r">
               On hand
-            </SortHeader>
-            <SortHeader column="demand" sort={sort} className="r">
-              Demand vs trend
             </SortHeader>
             <SortHeader column="runway" sort={sort}>
               Runway
