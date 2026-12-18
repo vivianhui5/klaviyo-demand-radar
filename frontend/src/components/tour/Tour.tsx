@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useOverview } from "../../api/hooks";
 import { Button } from "../ui/Button";
@@ -95,7 +96,11 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const overview = useOverview().data;
-  const [productPath, setProductPath] = useState<string | null>(null);
+  // The product and order the user opened during the tour, for the steps that follow.
+  const [opened, setOpened] = useState<Partial<Record<"productPath" | "orderPath", string>>>({});
+  // An open modal <dialog> (the preview drawer) puts everything outside it out of reach,
+  // so the tour renders inside it while one is open.
+  const [host, setHost] = useState<HTMLDialogElement | null>(null);
   const [box, setBox] = useState<Box | null>(null);
   const [gaveUp, setGaveUp] = useState<number | null>(null);
   const [cardSize, setCardSize] = useState({ width: 380, height: 220 });
@@ -111,7 +116,11 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     )[0];
     return top ? `/products/${encodeURIComponent(top.sku)}` : "/";
   }, [overview]);
-  const ctx: TourContext = { summary: overview?.summary, productPath: productPath ?? fallbackProduct };
+  const ctx: TourContext = {
+    summary: overview?.summary,
+    productPath: opened.productPath ?? fallbackProduct,
+    orderPath: opened.orderPath ?? "/purchase-orders",
+  };
 
   const go = (i: number) => {
     if (i < 0) return;
@@ -137,6 +146,9 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   // Show the step's page.
   const route = routeOf(step, ctx);
   useEffect(() => {
+    // Leaving the preview drawer's step closes it (its close event updates the page's state).
+    if (!step.inDialog)
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) dialog.close();
     // One navigation, so dropping ?tour can't undo the move to the step's page.
     const search = new URLSearchParams(location.search);
     const hadTour = search.has("tour");
@@ -153,22 +165,27 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     let scrolled = false;
     let opened = false;
     const tick = () => {
-      if (step.opens && !opened) {
+      // Open what hides the target, unless its first choice already shows (Preview,
+      // say, mustn't run twice; a fallback showing doesn't count).
+      if (step.opens && !opened && !find([step.target ?? []].flat()[0])) {
         const toggle = find(step.opens);
         if (toggle) {
           opened = true;
-          if (toggle.getAttribute("aria-expanded") === "false") toggle.click();
+          if (toggle.getAttribute("aria-expanded") !== "true") toggle.click();
         }
       }
       const el = find(step.target);
       if (el && !scrolled) {
         scrolled = true;
         if (!el.closest(".sidebar")) el.scrollIntoView({ block: "center" });
-        if (step.remembersProduct) {
-          const href = clickableIn(el)?.getAttribute("href");
-          if (href) setProductPath(href);
+        const key = step.remembers;
+        const href = key && clickableIn(el)?.getAttribute("href");
+        if (key && href) {
+          setOpened((prev) => ({ ...prev, [key]: href }));
         }
       }
+      const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      setHost((prev) => (prev === dialog ? prev : dialog));
       const rect = el ? el.getBoundingClientRect() : null;
       setBox((prev) => (sameBox(prev, rect) ? prev : rect));
     };
@@ -196,14 +213,13 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     return () => {
       observer.disconnect();
     };
-  }, []);
-
+  }, [host]);
 
   useEffect(() => {
     cardRef.current
       ?.querySelector<HTMLButtonElement>(".tour-buttons .btn-primary")
       ?.focus({ preventScroll: true });
-  }, [index]);
+  }, [index, host]);
 
   useEffect(() => {
     const onResize = () => {
@@ -272,7 +288,7 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   const pos = pinned ? clampToView(pinned, cardSize, view) : placeCard(box, cardSize, view, step.place);
   const pad = 6;
 
-  return (
+  return createPortal(
     <div className="tour" aria-live="polite">
       <div
         className={box ? "tour-spot" : "tour-spot tour-spot-none"}
@@ -352,6 +368,7 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    host ?? document.body,
   );
 }

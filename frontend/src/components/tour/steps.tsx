@@ -6,10 +6,11 @@ import { ClickHint, Stat } from "./TourText";
 
 export const CHAPTERS = ["Connect", "See", "Plan", "Act", "Order"] as const;
 
-/** What a step's text and route can depend on: live figures and the product the user opened. */
+/** What a step's text and route can depend on: live figures, and the product and order the user opened. */
 export interface TourContext {
   summary: Summary | undefined;
   productPath: string;
+  orderPath: string;
 }
 
 export interface TourStep {
@@ -31,10 +32,15 @@ export interface TourStep {
    * you get around the app.
    */
   click?: boolean;
-  /** A collapsed panel's toggle (`data-tour` id) to open first, if it is closed. */
+  /**
+   * What to click first (`data-tour` id) so the target is showing, e.g. a collapsed
+   * panel's toggle; one that is already open (`aria-expanded="true"`) is left alone.
+   */
   opens?: string;
-  /** Remember the link inside the target as the product the next steps are about. */
-  remembersProduct?: boolean;
+  /** Remember the link inside the target as the product or order the next steps are about. */
+  remembers?: "productPath" | "orderPath";
+  /** The step points into a modal dialog (the preview drawer); other steps close it. */
+  inDialog?: boolean;
   next?: string;
   wide?: boolean;
 }
@@ -124,7 +130,7 @@ export const STEPS: TourStep[] = [
     target: "top-product",
     place: "below",
     click: true,
-    remembersProduct: true,
+    remembers: "productPath",
     title: "Open the product with the most at stake",
     body: () => (
       <>
@@ -289,9 +295,67 @@ export const STEPS: TourStep[] = [
     body: () => (
       <p>
         Each product shows its stock situation once, with its Klaviyo actions underneath and the
-        sales they should keep. Open an action to see each step. Preview shows it without touching
-        Klaviyo; Run creates the list, catalog fields and email flow, with the flow as a{" "}
-        <b>draft</b> until you set it live.
+        sales they should keep. The biggest is first.
+      </p>
+    ),
+  },
+  {
+    chapter: 3,
+    route: "/actions",
+    target: "action-toggle",
+    place: "right",
+    click: true,
+    title: "Open an action",
+    body: () => (
+      <>
+        <p>Every action explains itself before you run it.</p>
+        <ClickHint>Click the arrow</ClickHint>
+      </>
+    ),
+    next: "Open it",
+  },
+  {
+    chapter: 3,
+    route: "/actions",
+    target: ["action-details", "first-action"],
+    opens: "action-toggle",
+    place: "above",
+    title: "Why, what happens, what it's worth",
+    body: () => (
+      <p>
+        Which forecast triggered it, each step it takes in Klaviyo, the email it drafts, and the
+        sales it should bring in. The badges list exactly what it changes in your account.
+      </p>
+    ),
+  },
+  {
+    chapter: 3,
+    route: "/actions",
+    target: "action-preview",
+    place: "left",
+    click: true,
+    title: "Preview before anything changes",
+    body: () => (
+      <>
+        <p>Preview runs the action as a dry run: every step, nothing sent to Klaviyo.</p>
+        <ClickHint>Click Preview</ClickHint>
+      </>
+    ),
+    next: "Preview it",
+  },
+  {
+    chapter: 3,
+    route: "/actions",
+    target: "run-result",
+    opens: "action-preview",
+    inDialog: true,
+    place: "left",
+    title: "Exactly what Run would do",
+    body: () => (
+      <p>
+        The list it would create, the catalog fields it would set and the email flow it would
+        draft, with links into Klaviyo once it's live. <b>Run</b> does it for real, and the flow
+        stays a <b>draft</b> until you switch it on.
       </p>
     ),
   },
@@ -328,13 +392,42 @@ export const STEPS: TourStep[] = [
   {
     chapter: 4,
     route: "/purchase-orders",
-    target: "po-table",
+    target: "top-order",
     place: "below",
+    click: true,
+    remembers: "orderPath",
+    title: "Open a supplier's order",
+    body: () => (
+      <>
+        <p>One row per supplier: units, cost and when it would arrive.</p>
+        <ClickHint>Click the supplier</ClickHint>
+      </>
+    ),
+    next: "Open order",
+  },
+  {
+    chapter: 4,
+    route: ({ orderPath }) => orderPath,
+    target: ["po-lines", "po-table"],
+    place: "below",
+    title: "Every product, sized for you",
+    body: () => (
+      <p>
+        Each short product with the quantity to order, its cost and when it lands. <b>Needed
+        sooner</b> marks the ones to rush.
+      </p>
+    ),
+  },
+  {
+    chapter: 4,
+    route: ({ orderPath }) => orderPath,
+    target: ["po-message", "po-table"],
+    place: "above",
     title: "Send it to the supplier",
     body: () => (
       <p>
-        Open a supplier to see each product and why that quantity, then copy a ready-to-send email
-        or download the order as a PDF.
+        The email is written from the order. Copy it or open it in your mail app, and attach the
+        order with <b>Download PDF</b> at the top.
       </p>
     ),
   },

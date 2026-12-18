@@ -78,8 +78,8 @@ function OrdersTable({ orders }: { orders: PurchaseOrder[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((order) => (
-            <OrderRow key={order.supplier} order={order} />
+          {rows.map((order, i) => (
+            <OrderRow key={order.supplier} order={order} first={i === 0} />
           ))}
         </tbody>
       </table>
@@ -88,13 +88,13 @@ function OrdersTable({ orders }: { orders: PurchaseOrder[] }) {
 }
 
 /** One row per supplier: what to order and when it lands. The order itself is a click away. */
-function OrderRow({ order }: { order: PurchaseOrder }) {
+function OrderRow({ order, first }: { order: PurchaseOrder; first: boolean }) {
   const units = unitsOf(order);
   const rush = order.lines.filter((line) => line.expedite).length;
   const arrives = arrivesOf(order);
   const names = order.lines.map((line) => line.name);
   return (
-    <tr className="po-row">
+    <tr className="po-row" data-tour={first ? "top-order" : undefined}>
       <td>
         <Link className="po-supplier" to={orderPath(order.supplier)}>
           {order.supplier}
