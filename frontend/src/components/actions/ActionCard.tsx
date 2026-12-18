@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Action, ProductRow } from "../../api/types";
 import { formatCurrency, formatNumber } from "../../lib/format";
@@ -44,24 +45,60 @@ export function StockPill({ product }: { product?: ProductRow }) {
 }
 
 /**
- * One suggestion in plain words: who it reaches, why now, what changes in
- * Klaviyo and what it should bring in. Klaviyo object names come last.
+ * One suggestion, collapsed to a single row: the product, what to do, what it
+ * should bring in, and the run buttons. Opening it shows why, each step in
+ * Klaviyo and the objects it creates.
  */
 export function ActionCard({ action, product, liveEnabled, busy, onRun, onSkip }: ActionCardProps) {
   const brief = action.brief;
   const name = product?.name ?? action.sku;
   const headline = brief?.headline ?? action.title;
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
   return (
-    <article className="action-card" aria-label={headline}>
+    <article className={open ? "action-card is-open" : "action-card"} aria-label={headline}>
       <div className="ac-top">
-        <ProductThumb category={product?.category ?? ""} imageUrl={product?.image_url} large />
-        <div>
+        <button
+          type="button"
+          className="ac-toggle"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          aria-label={`${open ? "Hide" : "Show"} details: ${headline}`}
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          <Icon name="chevron-right" />
+        </button>
+        <ProductThumb category={product?.category ?? ""} imageUrl={product?.image_url} />
+        <div className="ac-summary">
           <div className="ac-kicker">
             <Link to={`/products/${encodeURIComponent(action.sku)}`}>{name}</Link>
-            <span>· {action.sku}</span>
             <StockPill product={product} />
           </div>
-          <h3 className="ac-headline">{headline}</h3>
+          <h3 className="ac-headline">
+            <button
+              type="button"
+              className="ac-headline-btn"
+              aria-expanded={open}
+              aria-controls={detailsId}
+              onClick={() => {
+                setOpen(!open);
+              }}
+            >
+              {headline}
+            </button>
+          </h3>
+        </div>
+        <div className="ac-value">
+          {action.expected_revenue > 0 ? (
+            <>
+              <b>≈ {formatCurrency(action.expected_revenue)}</b>
+              <span>expected sales</span>
+            </>
+          ) : (
+            <span>Protects sales</span>
+          )}
         </div>
         <div className="ac-buttons">
           <Button
@@ -102,65 +139,67 @@ export function ActionCard({ action, product, liveEnabled, busy, onRun, onSkip }
           )}
         </div>
       </div>
-      <div className="ac-cols">
-        <section className="ac-col">
-          <h4>
-            <Icon name="help-circle" />
-            Why
-          </h4>
-          <p>{brief?.why ?? action.rationale}</p>
-        </section>
-        <section className="ac-col">
-          <h4>
-            <Icon name="list-check" />
-            What happens
-          </h4>
-          {brief && brief.steps.length > 0 ? (
-            <ol className="ac-steps">
-              {brief.steps.map((step, i) => (
-                <li key={step}>
-                  <span aria-hidden="true">{i + 1}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>{action.title}</p>
-          )}
-          {brief?.email_subject && (
-            <div className="ac-email">
-              <Icon name="mail" />
-              <span>
-                <b>“{brief.email_subject}”</b> · draft email, you turn it on in Klaviyo
-              </span>
-            </div>
-          )}
-        </section>
-        <section className="ac-col">
-          <h4>
-            <Icon name="coin" />
-            Expected
-          </h4>
-          {action.expected_revenue > 0 ? (
-            <>
-              <div className="ac-big">≈ {formatCurrency(action.expected_revenue)}</div>
-              <p>in sales, about {formatNumber(action.expected_units)} units</p>
-            </>
-          ) : (
-            <p>No direct sales. It protects the ones you have.</p>
-          )}
-        </section>
-      </div>
-      {brief && brief.creates.length > 0 && (
-        <div className="ac-foot">
-          Changes in Klaviyo:
-          {brief.creates.map((object) => (
-            <span key={object} className="kbadge">
-              {object}
-            </span>
-          ))}
+      <div id={detailsId} className="ac-details" hidden={!open}>
+        <div className="ac-cols">
+          <section className="ac-col">
+            <h4>
+              <Icon name="help-circle" />
+              Why
+            </h4>
+            <p>{brief?.why ?? action.rationale}</p>
+          </section>
+          <section className="ac-col">
+            <h4>
+              <Icon name="list-check" />
+              What happens
+            </h4>
+            {brief && brief.steps.length > 0 ? (
+              <ol className="ac-steps">
+                {brief.steps.map((step, i) => (
+                  <li key={step}>
+                    <span aria-hidden="true">{i + 1}</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p>{action.title}</p>
+            )}
+            {brief?.email_subject && (
+              <div className="ac-email">
+                <Icon name="mail" />
+                <span>
+                  <b>“{brief.email_subject}”</b> · draft email, you turn it on in Klaviyo
+                </span>
+              </div>
+            )}
+          </section>
+          <section className="ac-col">
+            <h4>
+              <Icon name="coin" />
+              Expected
+            </h4>
+            {action.expected_revenue > 0 ? (
+              <>
+                <div className="ac-big">≈ {formatCurrency(action.expected_revenue)}</div>
+                <p>in sales, about {formatNumber(action.expected_units)} units</p>
+              </>
+            ) : (
+              <p>No direct sales. It protects the ones you have.</p>
+            )}
+          </section>
         </div>
-      )}
+        {brief && brief.creates.length > 0 && (
+          <div className="ac-foot">
+            Changes in Klaviyo:
+            {brief.creates.map((object) => (
+              <span key={object} className="kbadge">
+                {object}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
