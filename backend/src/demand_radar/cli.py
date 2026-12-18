@@ -2,6 +2,7 @@
 
 uv run demand-radar simulate --out data/sim
 uv run demand-radar seed --sim data/sim --max-profiles 200
+uv run demand-radar seed --days 180 --before 2026-10-28   # backfill older history
 uv run demand-radar ingest --days 120 --out data/klaviyo_panel.csv
 uv run demand-radar rees46 path/to/2019-Oct.csv --out data/rees46_panel.csv
 """
@@ -40,6 +41,10 @@ def _seed(args: argparse.Namespace) -> None:
     panel = pd.read_csv(sim / "panel.csv", parse_dates=["date"])
     catalog = pd.read_csv(sim / "catalog.csv")
     recent = panel[panel["date"] >= panel["date"].max() - pd.Timedelta(days=args.days - 1)]
+    if args.before:
+        # Backfill: days already in the account would get new random event ids
+        # if sent again, and Klaviyo would store them twice.
+        recent = recent[recent["date"] < pd.Timestamp(args.before)]
     events = (
         pd.DataFrame(columns=list(EVENT_COLUMNS))
         if args.catalog_only
@@ -106,6 +111,10 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("seed", help="load a simulated store into a Klaviyo test account")
     p.add_argument("--sim", default="data/sim")
     p.add_argument("--days", type=int, default=60, help="how many recent days of events to send")
+    p.add_argument(
+        "--before",
+        help="only send days before this date (YYYY-MM-DD), to backfill older history",
+    )
     p.add_argument("--max-profiles", type=int, default=200)
     p.add_argument(
         "--catalog-only", action="store_true", help="update catalog items and stock, send no events"
