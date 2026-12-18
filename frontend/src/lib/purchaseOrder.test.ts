@@ -16,7 +16,8 @@ const order: PurchaseOrder = { supplier: "Dresses", total: 3800, lines: [line] }
 describe("supplierEmail", () => {
   it("lists every line, asks to rush flagged items and signs with the store", () => {
     const { subject, body } = supplierEmail(order, "Monday's Best");
-    expect(subject).toBe("Purchase order from Monday's Best: 40 units");
+    expect(subject).toBe("Purchase order from Monday's Best: Dresses, 40 units");
+    expect(body).toContain("following Dresses order");
     expect(body).toContain("- Ines Knit Midi Dress in Oat (SKU-1016): 40 units at $95.00, $3,800 (rush)");
     expect(body).toContain("Could you rush the item");
     expect(body.trim().endsWith("Monday's Best")).toBe(true);

@@ -70,7 +70,8 @@ const RUN_STATUS: Record<string, TagMeta> = {
   dry_run: { label: "Previewed", tone: "idle", icon: "eye" },
   succeeded: { label: "Done", tone: "ok", icon: "check" },
   failed: { label: "Failed", tone: "bad", icon: "alert-circle" },
-  skipped: { label: "Skipped", tone: "idle", icon: "player-skip-forward" },
+  // The run was refused because the action had already been done live.
+  skipped: { label: "Already done", tone: "idle", icon: "check" },
 };
 
 /** Outcome of a run; a successful dry run reads as a preview. */
