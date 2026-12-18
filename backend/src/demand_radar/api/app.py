@@ -1,5 +1,6 @@
 """HTTP API. Run locally with ``uv run uvicorn demand_radar.api.app:app --reload``."""
 
+import threading
 from collections import defaultdict
 from typing import Annotated
 
@@ -69,6 +70,10 @@ def create_app(
     settings = get_settings()
     app = FastAPI(title="k:inventory", version=__version__)
     app.state.service = service
+    # Loading a live account reads hundreds of thousands of events. Without a
+    # lock, every request that arrives during the load starts its own, and the
+    # parallel readers trip Klaviyo's rate limit and slow each other down.
+    service_lock = threading.Lock()
     app.state.connection = (
         connection if connection is not None else connection_from_settings(settings)
     )
@@ -80,11 +85,13 @@ def create_app(
     )
 
     def get_service(request: Request) -> StoreService:
-        if request.app.state.service is None:
-            conn: Connection | None = request.app.state.connection
-            client = conn.client() if conn is not None and conn.status().connected else None
-            request.app.state.service = StoreService.from_settings(get_settings(), client)
-        return request.app.state.service
+        """The loaded store, loading it once even when requests arrive together."""
+        with service_lock:
+            if request.app.state.service is None:
+                conn: Connection | None = request.app.state.connection
+                client = conn.client() if conn is not None and conn.status().connected else None
+                request.app.state.service = StoreService.from_settings(get_settings(), client)
+            return request.app.state.service
 
     def get_connection(request: Request) -> Connection:
         conn = request.app.state.connection

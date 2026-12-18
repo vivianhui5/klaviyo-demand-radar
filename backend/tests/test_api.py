@@ -170,3 +170,25 @@ def test_slow_replay_does_not_block_other_results(demo_data):
     _ = svc.analysis
     assert time.monotonic() - t0 < 1.0
     worker.join()
+
+
+def test_concurrent_first_requests_load_the_store_once(demo_data, monkeypatch):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    calls = []
+    started = threading.Event()
+
+    def slow_load(settings, connected=None):
+        calls.append(1)
+        started.set()
+        time.sleep(0.2)  # a live load takes minutes; requests pile up meanwhile
+        return StoreService(demo_data, AuditLog())
+
+    monkeypatch.setattr(StoreService, "from_settings", staticmethod(slow_load))
+    client = TestClient(create_app())
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda path: client.get(path).status_code, ["/api/overview"] * 4))
+    assert codes == [200] * 4
+    assert len(calls) == 1
