@@ -44,7 +44,7 @@ function KlaviyoLinks({ entry }: { entry: ActivityEntry }) {
       {klaviyoLinks(entry.steps).map((link) => (
         <a
           key={link.href}
-          className="btn btn-default btn-sm"
+          className="log-link"
           href={link.href}
           target="_blank"
           rel="noreferrer"
