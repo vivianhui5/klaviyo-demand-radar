@@ -85,7 +85,13 @@ export function RunResultDrawer({
   const heading = dryRun ? "Preview" : "Run results";
 
   return (
-    <dialog ref={ref} className="drawer" aria-labelledby="run-drawer-title" onClose={onClose}>
+    <dialog
+      ref={ref}
+      className="drawer"
+      aria-labelledby="run-drawer-title"
+      onClose={onClose}
+      data-tour="run-result"
+    >
       <div className="drawer-inner">
         <div className="drawer-head">
           <h2 id="run-drawer-title">{heading}</h2>

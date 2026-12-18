@@ -31,11 +31,29 @@ describe("tour steps", () => {
     for (const step of STEPS.filter((s) => s.click)) expect(step.target).toBeDefined();
   });
 
-  it("routes the product steps to the product the user opened", () => {
-    const ctx = { summary: undefined, productPath: "/products/SKU-1" };
-    const productSteps = STEPS.filter((s) => typeof s.route === "function");
-    expect(productSteps.length).toBeGreaterThan(0);
-    for (const step of productSteps) expect(routeOf(step, ctx)).toBe("/products/SKU-1");
+  it("routes the product and order steps to the ones the user opened", () => {
+    const ctx = {
+      summary: undefined,
+      productPath: "/products/SKU-1",
+      orderPath: "/purchase-orders/Acme",
+    };
+    const routes = STEPS.filter((s) => typeof s.route === "function").map((s) => routeOf(s, ctx));
+    expect(routes).toContain("/products/SKU-1");
+    expect(routes).toContain("/purchase-orders/Acme");
+    expect(routes.every((r) => r === ctx.productPath || r === ctx.orderPath)).toBe(true);
+  });
+
+  it("remembers each opened page on a step that clicks into it", () => {
+    const remembering = STEPS.filter((s) => s.remembers);
+    expect(remembering.map((s) => s.remembers)).toEqual(["productPath", "orderPath"]);
+    for (const step of remembering) expect(step.click).toBe(true);
+  });
+
+  it("keeps the preview drawer open only on its own step", () => {
+    const inDialog = STEPS.filter((s) => s.inDialog);
+    expect(inDialog.map((s) => s.target)).toEqual(["run-result"]);
+    const at = STEPS.indexOf(inDialog[0] ?? stepAt(0));
+    expect(stepAt(at - 1).target).toBe("action-preview");
   });
 
   it("refuses a step that does not exist", () => {

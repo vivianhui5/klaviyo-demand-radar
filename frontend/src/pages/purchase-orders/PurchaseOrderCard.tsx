@@ -18,7 +18,7 @@ function SupplierMessage({ order, storeName }: { order: PurchaseOrder; storeName
   const text = `Subject: ${subject}\n\n${body}`;
   const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return (
-    <div className="supplier-message">
+    <div className="supplier-message" data-tour="po-message">
       <div className="supplier-message-head">
         <div>
           <h3>Message to supplier</h3>
@@ -71,7 +71,7 @@ export function PurchaseOrderCard({ order, storeName }: { order: PurchaseOrder; 
         sub={`${order.lines.length} ${order.lines.length === 1 ? "line" : "lines"} · ${formatNumber(units)} units`}
         aside={<Tag meta={{ label: "Draft", tone: "idle", icon: "pencil" }} />}
       />
-      <div className="table-scroll">
+      <div className="table-scroll" data-tour="po-lines">
         <table className="table table-fixed">
           <caption className="sr-only">Purchase order lines for {order.supplier}</caption>
           <colgroup>

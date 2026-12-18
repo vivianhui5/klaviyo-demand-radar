@@ -14,8 +14,8 @@ interface ActionCardProps {
   busy: boolean;
   onRun: (actions: Action[], dryRun: boolean) => void;
   onSkip: (action: Action, skip: boolean) => void;
-  /** Anchor for the guided tour's spotlight. */
-  tour?: string;
+  /** Anchor the guided tour's spotlight on this card's toggle, details and Preview button. */
+  tourAnchors?: boolean;
   /** Inside a product's stack: the product is shown once above, so leave it out here. */
   compact?: boolean;
 }
@@ -60,7 +60,7 @@ export function ActionCard({
   busy,
   onRun,
   onSkip,
-  tour,
+  tourAnchors = false,
   compact = false,
 }: ActionCardProps) {
   const brief = action.brief;
@@ -74,12 +74,12 @@ export function ActionCard({
         .filter(Boolean)
         .join(" ")}
       aria-label={headline}
-      data-tour={tour}
     >
       <div className="ac-top">
         <button
           type="button"
           className="ac-toggle"
+          data-tour={tourAnchors ? "action-toggle" : undefined}
           aria-expanded={open}
           aria-controls={detailsId}
           aria-label={`${open ? "Hide" : "Show"} details: ${headline}`}
@@ -140,6 +140,7 @@ export function ActionCard({
             icon="eye"
             disabled={busy}
             aria-label={`Preview: ${headline}`}
+            data-tour={tourAnchors ? "action-preview" : undefined}
             onClick={() => {
               onRun([action], true);
             }}
@@ -162,7 +163,12 @@ export function ActionCard({
           )}
         </div>
       </div>
-      <div id={detailsId} className="ac-details" hidden={!open}>
+      <div
+        id={detailsId}
+        className="ac-details"
+        hidden={!open}
+        data-tour={tourAnchors ? "action-details" : undefined}
+      >
         <div className="ac-cols">
           <section className="ac-col">
             <h4>

@@ -72,7 +72,7 @@ export function ProductActions({
         )}
       </header>
       <div className="pa-stack">
-        {group.actions.map((action) => (
+        {group.actions.map((action, i) => (
           <ActionCard
             key={action.key}
             action={action}
@@ -81,6 +81,7 @@ export function ProductActions({
             busy={busy}
             onRun={onRun}
             onSkip={onSkip}
+            tourAnchors={!!tour && i === 0}
             compact
           />
         ))}
