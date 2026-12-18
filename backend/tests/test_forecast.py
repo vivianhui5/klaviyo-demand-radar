@@ -100,3 +100,62 @@ def test_estimates_lost_demand_during_recent_stockout(store, groups):
     panel.loc[recent, "back_in_stock"] = 12
     fc = forecast_panel(panel, groups=groups)[sku]
     assert fc.lost_units_30d >= 120
+
+
+def test_score_signals_recommends_leading_events_and_explains_the_rest(store):
+    from demand_radar.forecast.signals import score_signals
+
+    panel = store.panel.copy()
+    panel["metric_added_to_wishlist"] = panel["views"]  # leads orders like views do
+    rng = np.random.default_rng(0)
+    panel["metric_quiz_started"] = rng.poisson(2, len(panel))  # unrelated to orders
+    keys = ["views", "back_in_stock", "metric_added_to_wishlist", "metric_quiz_started", "gone"]
+    scores = {s.key: s for s in score_signals(panel, keys)}
+
+    assert scores["views"].recommended and scores["views"].lead_days > 0
+    assert scores["metric_added_to_wishlist"].recommended
+    assert scores["views"].note == f"Moves {scores['views'].lead_days} days ahead of orders"
+    assert not scores["back_in_stock"].recommended
+    assert "sold out" in scores["back_in_stock"].note
+    assert not scores["metric_quiz_started"].recommended
+    assert scores["gone"].shoppers == 0 and scores["gone"].note == "No events in this window"
+    assert scores["views"].products == panel["sku"].nunique()
+
+
+def _score(key, corr):
+    from demand_radar.forecast.signals import SignalScore
+
+    return SignalScore(key, 100, 5, 4, corr, corr >= 0.3, "Moves 4 days ahead of orders")
+
+
+def test_recommend_keeps_only_signals_that_cut_backtest_error():
+    from demand_radar.forecast.signals import recommend
+
+    scores = [_score("views", 0.6), _score("carts", 0.5), _score("clicks", 0.4), _score("bis", 0.1)]
+    errors = {
+        ("views",): 0.30,
+        ("carts", "views"): 0.27,  # helps
+        ("carts", "clicks", "views"): 0.269,  # below the margin
+    }
+    tried = []
+
+    def error_of(keys):
+        tried.append(keys)
+        return errors[keys]
+
+    out, chosen = recommend(scores, error_of)
+    assert chosen == ("carts", "views")
+    assert tried == list(errors)  # strongest first; the screened-out signal is never tried
+    by_key = {s.key: s for s in out}
+    assert by_key["views"].recommended and by_key["carts"].recommended
+    assert not by_key["clicks"].recommended
+    assert "adds no accuracy" in by_key["clicks"].note
+    assert by_key["bis"].note == "Moves 4 days ahead of orders"  # untouched
+
+
+def test_recommend_falls_back_to_the_screen_without_enough_history():
+    from demand_radar.forecast.signals import recommend
+
+    scores = [_score("views", 0.6), _score("carts", 0.5)]
+    out, chosen = recommend(scores, lambda keys: float("nan"))
+    assert chosen == ("carts", "views") and out == scores
