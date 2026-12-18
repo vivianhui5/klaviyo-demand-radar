@@ -314,8 +314,11 @@ def test_seed_before_sends_only_older_days(tmp_path, monkeypatch):
     assert days.min() >= store.panel["date"].max() - pd.Timedelta(days=29)
 
 
-def test_seed_from_sku_sends_only_new_products(tmp_path, monkeypatch):
+def test_seed_from_sku_sends_only_new_products(tmp_path, monkeypatch, isolated_event_cache):
     from demand_radar import cli
+
+    isolated_event_cache.mkdir()
+    (isolated_event_cache / "events-old.json").write_text("{}")
 
     store = simulate_store(n_skus=6, days=40, seed=1)
     store.panel.to_csv(tmp_path / "panel.csv", index=False)
@@ -334,6 +337,7 @@ def test_seed_from_sku_sends_only_new_products(tmp_path, monkeypatch):
 
     assert set(sent["events"]["sku"]) == {"SKU-1004", "SKU-1005"}
     assert len(sent["catalog"]) == 6  # the whole catalog is still upserted
+    assert not list(isolated_event_cache.iterdir())  # seeding clears the configured cache
 
 
 class _NullClient:
