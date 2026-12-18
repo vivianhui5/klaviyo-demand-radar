@@ -67,6 +67,10 @@ def catalog_item_id(external_id: str) -> str:
     return f"$custom:::$default:::{external_id}"
 
 
+def _integration(metric: dict[str, Any]) -> str | None:
+    return ((metric.get("attributes") or {}).get("integration") or {}).get("name")
+
+
 def _iso(dt: datetime) -> str:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
@@ -163,7 +167,11 @@ class KlaviyoClient:
         return list(self.paginate("metrics"))
 
     def metric_ids_by_name(self) -> dict[str, str]:
-        return {m["attributes"]["name"]: m["id"] for m in self.list_metrics()}
+        """Metric id per name. Names aren't unique: Klaviyo's own "Clicked Email" can
+        sit beside a store integration's. Product events come from integrations, so
+        on a clash the integration's metric wins over Klaviyo's."""
+        metrics = sorted(self.list_metrics(), key=lambda m: _integration(m) != "Klaviyo")
+        return {m["attributes"]["name"]: m["id"] for m in metrics}
 
     def iter_events(
         self,
