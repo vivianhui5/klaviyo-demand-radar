@@ -128,7 +128,10 @@ class StoreService:
     def impact(self) -> pd.DataFrame:
         """Policy replay totals. Needs a simulated store, where true demand is known."""
         if self.data.true_demand is None:
-            raise LookupError("policy replay needs a simulated store with known demand")
+            raise LookupError(
+                "Policy replay runs on the demo store, where true demand is known. "
+                "A live account only records what sold, not what shoppers wanted."
+            )
         with self._impact_lock:
             if self._impact is None:
                 store = SimulatedStore(self.data.panel, self.data.catalog, self.data.true_demand)

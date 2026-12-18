@@ -74,7 +74,11 @@ export function BacktestPage() {
         tag={<Tag meta={{ label: "Backtest", tone: "idle" }} />}
         description="How the intent-based forecast would have performed on past data, and what its decisions are worth in stockouts, lost revenue and stock carried."
       />
-      <QueryState query={backtest} loadingLabel="Running backtest">
+      <QueryState
+        query={backtest}
+        loadingLabel="Running backtest"
+        unavailableTitle="Not enough history yet"
+      >
         {(data) => <BacktestContent data={data} />}
       </QueryState>
       <ImpactSection />

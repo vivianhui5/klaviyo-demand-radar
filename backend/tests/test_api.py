@@ -1,3 +1,4 @@
+import pandas as pd
 from fastapi.testclient import TestClient
 
 from demand_radar.api.app import app
@@ -135,6 +136,19 @@ def test_impact_needs_known_demand(demo_data):
     live_like = replace(demo_data, source="klaviyo", true_demand=None)
     api = TestClient(create_app(StoreService(live_like, AuditLog())))
     assert api.get("/api/impact").status_code == 422
+
+
+def test_backtest_says_how_much_history_it_needs(demo_data):
+    from dataclasses import replace
+
+    recent = demo_data.panel[
+        demo_data.panel["date"] >= demo_data.panel["date"].max() - pd.Timedelta(days=51)
+    ]
+    short = replace(demo_data, panel=recent, true_demand=None)
+    res = TestClient(create_app(StoreService(short, AuditLog()))).get("/api/backtest")
+    assert res.status_code == 422
+    assert "needs 120 days" in res.json()["detail"]
+    assert "has 52" in res.json()["detail"]
 
 
 def test_slow_replay_does_not_block_other_results(demo_data):

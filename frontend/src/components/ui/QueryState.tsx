@@ -56,6 +56,13 @@ interface QueryStateProps<T> {
   isEmpty?: (data: T) => boolean;
   empty?: ReactNode;
   loadingLabel?: string;
+  /** Title for a 422: the API can't compute this for the current store. */
+  unavailableTitle?: string;
+}
+
+/** A 422 means "not computable for this store", which retrying won't change. */
+function isUnavailable(error: Error): error is ApiError {
+  return error instanceof ApiError && error.status === 422;
 }
 
 /** Renders loading, error and empty states for a query, then `children` with its data. */
@@ -65,8 +72,16 @@ export function QueryState<T>({
   isEmpty,
   empty,
   loadingLabel,
+  unavailableTitle = "Not available for this store",
 }: QueryStateProps<T>) {
   if (query.isPending) return <Loading label={loadingLabel} />;
+  if (query.isError && isUnavailable(query.error)) {
+    return (
+      <EmptyState icon="info-circle" title={unavailableTitle}>
+        {query.error.detail}
+      </EmptyState>
+    );
+  }
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (isEmpty?.(query.data)) return <>{empty}</>;
   return <>{children(query.data)}</>;

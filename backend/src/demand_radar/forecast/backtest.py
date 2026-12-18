@@ -36,11 +36,16 @@ class BacktestResult:
         return out
 
 
+HORIZON_DAYS = 30
+WARMUP_DAYS = 90
+MIN_HISTORY_DAYS = WARMUP_DAYS + HORIZON_DAYS  # one origin: train, then score a horizon
+
+
 def run_backtest(
     panel: pd.DataFrame,
     *,
-    horizon: int = 30,
-    warmup_days: int = 90,
+    horizon: int = HORIZON_DAYS,
+    warmup_days: int = WARMUP_DAYS,
     step_days: int = 15,
     true_demand: pd.DataFrame | None = None,
     groups: dict[str, str] | None = None,
