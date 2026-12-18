@@ -70,8 +70,8 @@ const RUN_STATUS: Record<string, TagMeta> = {
   dry_run: { label: "Previewed", tone: "idle", icon: "eye" },
   succeeded: { label: "Done", tone: "ok", icon: "check" },
   failed: { label: "Failed", tone: "bad", icon: "alert-circle" },
-  // The run was refused because the action had already been done live.
-  skipped: { label: "Already done", tone: "idle", icon: "check" },
+  // A repeat live run is refused so Klaviyo isn't changed twice; the action is still done.
+  skipped: { label: "Done", tone: "ok", icon: "check" },
 };
 
 /** Outcome of a run; a successful dry run reads as a preview. */

@@ -53,7 +53,11 @@ function ResultCard({ result, title }: { result: RunResult; title: string }) {
           })}
         </ol>
       )}
-      {result.error && <p className="result-error">{result.error}</p>}
+      {result.status === "skipped" ? (
+        <p className="subtle">This ran earlier today, so Klaviyo wasn't changed a second time.</p>
+      ) : (
+        result.error && <p className="result-error">{result.error}</p>
+      )}
     </article>
   );
 }
