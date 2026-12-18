@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
-import { useHealth, useOverview } from "../../api/hooks";
+import { useActions, useHealth, useOverview } from "../../api/hooks";
+import { actionState } from "../../lib/actionState";
 import { Icon } from "../ui/Icon";
 import "./Sidebar.css";
 
@@ -59,9 +60,12 @@ function ConnectionStatus() {
 }
 
 export function Sidebar() {
-  const summary = useOverview().data?.summary;
+  const overview = useOverview().data;
+  const summary = overview?.summary;
   const atRisk = summary ? summary.short + summary.sold_out : undefined;
+  const toReview = useActions().data?.filter((a) => actionState(a) === "to_review").length;
   const demo = useHealth().data?.data_source !== "klaviyo";
+  const storeName = overview?.store_name ?? (demo ? "Monday's Best" : "Your store");
 
   return (
     <aside className="sidebar">
@@ -69,21 +73,19 @@ export function Sidebar() {
         <span className="brand-mark">
           <Icon name="packages" />
         </span>
-        <span>
-          k:inventory<small>for Klaviyo</small>
-        </span>
+        <span>k:inventory</span>
       </NavLink>
       <NavGroup
-        label="Monitor"
+        label="Store"
         items={[
-          { to: "/", icon: "layout-dashboard", label: "Overview", count: atRisk },
+          { to: "/", icon: "package", label: "Products", count: atRisk },
           { to: "/backtest", icon: "chart-line", label: "Accuracy and impact" },
         ]}
       />
       <NavGroup
         label="Act"
         items={[
-          { to: "/actions", icon: "bolt", label: "Actions" },
+          { to: "/actions", icon: "bolt", label: "Actions", count: toReview || undefined },
           { to: "/purchase-orders", icon: "file-invoice", label: "Purchase orders" },
           { to: "/activity", icon: "history", label: "Actions log" },
         ]}
@@ -95,10 +97,10 @@ export function Sidebar() {
       <div className="sidebar-foot">
         <div className="account">
           <span className="avatar" aria-hidden="true">
-            {demo ? "NT" : <Icon name="building-store" />}
+            {storeName.slice(0, 1).toUpperCase()}
           </span>
           <div>
-            <div className="account-name">{demo ? "Monday Atelier" : "Your store"}</div>
+            <div className="account-name">{storeName}</div>
             <div className="subtle">{demo ? "Demo account" : "Klaviyo account"}</div>
           </div>
         </div>
