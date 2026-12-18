@@ -55,3 +55,8 @@
   align-items: center;
   white-space: nowrap;
 }
+/* Plain text under the date: the arrival is the fact, the urgency qualifies it. */
+.needed-sooner {
+  font-size: 12px;
+  color: var(--warn-ink);
+}
