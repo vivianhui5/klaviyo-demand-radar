@@ -98,22 +98,24 @@ def recommend(
 ) -> tuple[list[SignalScore], tuple[str, ...]]:
     """Pick signals by forward selection on backtest error, among those that passed screening.
 
-    ``error_of`` returns the backtest error for a set of signals. Candidates are
-    tried strongest first; each joins only if it cuts the error by ``min_gain``.
+    ``error_of`` returns the backtest error for a set of signals. Each round tries
+    every remaining candidate on top of the chosen set and keeps the one with the
+    lowest error; the first round takes the best single signal, and later rounds
+    stop once the best addition cuts the error by less than ``min_gain``.
     Returns the scores with ``recommended`` and ``note`` updated, and the chosen keys.
     """
-    candidates = sorted(
-        (s for s in scores if s.recommended), key=lambda s: s.correlation or 0, reverse=True
-    )
+    candidates = [s.key for s in scores if s.recommended]
     chosen: tuple[str, ...] = ()
     best = float("inf")
-    for s in candidates:
-        trial = (*chosen, s.key)
-        error = error_of(tuple(sorted(trial)))
-        if math.isnan(error):  # too little history to backtest: keep the screened set
-            return list(scores), tuple(sorted(c.key for c in candidates))
-        if not chosen or error <= best - min_gain:
-            chosen, best = trial, error
+    while remaining := [k for k in candidates if k not in chosen]:
+        trials = {k: error_of(tuple(sorted((*chosen, k)))) for k in remaining}
+        if any(math.isnan(e) for e in trials.values()):
+            # Too little history to backtest: keep the screened set.
+            return list(scores), tuple(sorted(candidates))
+        key, error = min(trials.items(), key=lambda kv: kv[1])
+        if chosen and error > best - min_gain:
+            break
+        chosen, best = (*chosen, key), error
     picked = set(chosen)
     out = []
     for s in scores:
