@@ -35,14 +35,14 @@ The cost is flexibility. The model assumes each signal has a single dominant lea
 
 Rolling-origin backtest: fit on data up to each origin, forecast 30 days, score against what happened. Scoring uses true demand when known (simulation). Otherwise it uses orders on in-stock days only. The metric is weighted MAPE (total absolute error over total demand), so high-volume products count more and near-zero days don't blow up the ratio.
 
-On two simulated stores (24 products including four end-of-season items with fading demand, 240 days, 30-day horizon, origins every 15 days):
+On two simulated stores (40 products including six end-of-season items with fading demand, 240 days, 30-day horizon, origins every 15 days):
 
 | Store | k:inventory error | Sales-only error | Improvement |
 |---|---|---|---|
-| seed 7 | 23.5% | 29.8% | 21% |
-| seed 11 | 25.7% | 31.3% | 18% |
+| seed 7 | 24.5% | 31.9% | 23% |
+| seed 11 | 25.8% | 32.3% | 20% |
 
-Recovered leads match the simulator's hidden values within a day or two: views 9 days (true 9), email clicks 6–7 (true 7), cart adds 3–4 (true 4), checkouts 1 (true 2). The simulator is our own, so these numbers show the model does what it claims, not that real stores behave this way. The REES46 loader exists to check the leading-signal effect on real behavior data.
+Recovered leads match the simulator's hidden values within a day or two: views 8–9 days (true 9), email clicks 6 (true 7), cart adds 3 (true 4), checkouts 1–2 (true 2). On the seeded Klaviyo test account, with 180 days read back through the API, the backtest gives 46.2% error for the intent forecast against 49.3% for sales-only (scored on in-stock orders, which are noisier than true demand), with leads of 8, 3, 1 and 6 days. The simulator is our own, so these numbers show the model does what it claims, not that real stores behave this way. The REES46 loader exists to check the leading-signal effect on real behavior data.
 
 ## Inventory decisions
 
@@ -69,19 +69,19 @@ Every policy runs the naive rule for the first 90 days, so the models have histo
 
 | Store | Policy | Lost revenue | Stockout days | Avg stock value | Fill rate |
 |---|---|---|---|---|---|
-| seed 7 | naive | $200.7k | 228 | $319k | 92.9% |
-| | baseline | $89.5k | 116 | $288k | 97.0% |
-| | k:inventory | **$89.0k** | **114** | **$284k** | **97.1%** |
-| seed 11 | naive | $198.4k | 225 | $317k | 92.2% |
-| | baseline | $116.8k | 117 | $313k | 95.2% |
-| | k:inventory | **$93.4k** | **103** | **$312k** | **96.1%** |
+| seed 7 | naive | $599.8k | 370 | $1,045k | 93.5% |
+| | baseline | $309.1k | 193 | $1,003k | 97.0% |
+| | k:inventory | **$281.4k** | **178** | **$983k** | **97.2%** |
+| seed 11 | naive | $756.8k | 378 | $950k | 91.5% |
+| | baseline | $490.2k | 225 | $922k | 94.3% |
+| | k:inventory | **$425.8k** | **212** | **$908k** | **95.0%** |
 
 Two separate effects show up:
 
-1. **Decision logic** (naive → baseline): planning around lead time plus a review period, counting open orders and sizing safety stock for forecast error cuts lost revenue by 41–55% *and* carries less stock.
-2. **Klaviyo intent signals** (baseline → k:inventory): with identical decision logic, the intent forecast loses less revenue on both stores while carrying about the same stock (within 2%). The gain is under 1% on seed 7 and 20% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
+1. **Decision logic** (naive → baseline): planning around lead time plus a review period, counting open orders and sizing safety stock for forecast error cuts lost revenue by 35–48% *and* carries less stock.
+2. **Klaviyo intent signals** (baseline → k:inventory): with identical decision logic, the intent forecast loses less revenue on both stores while carrying slightly less stock (about 2% less). The gain is 9% on seed 7 and 13% on seed 11. The size varies with how spiky a store's demand is: intent leads matter most when demand turns quickly.
 
-Sweeping the service level (z from 0.5 to 2.33) traces each policy's tradeoff between lost revenue and stock. On seed 7 the two forecasts are effectively tied at every level (within about 1% on both). On seed 11 the intent forecast loses 15–23% less revenue at every level for about the same stock, so the advantage isn't an artifact of carrying more stock.
+Sweeping the service level (z from 0.5 to 2.33) traces each policy's tradeoff between lost revenue and stock. The intent forecast loses less revenue at every level on both stores (3–15% less on seed 7, 10–15% on seed 11) while carrying 1–4% less stock, so the advantage isn't an artifact of carrying more stock. The gap widens at higher service levels, where safety stock is sized from forecast error and a tighter forecast needs less of it.
 
 ## Demand-shaping plans
 
@@ -155,6 +155,8 @@ Merchants connect through Klaviyo's OAuth flow. A private key remains available 
 - **Bulk event jobs for seeding.** One request carries up to 1,000 events instead of one request per event, which matters under rate limits.
 - **Idempotent writes.** Events carry stable `unique_id`s, so a retried or re-run job doesn't double-count.
 - **Standard metric names.** Seeded events use Klaviyo's standard e-commerce metrics and property keys, so the demo account is read through exactly the same ingestion path as a real Shopify-connected account. Metric-to-signal mappings are configuration, so other integrations need no code changes.
+- **A draft flow per action, not shared flows.** Each list an action builds gets its own list-triggered flow with one email written for that product, created through Klaviyo's flows API as a draft. The alternative is one standing flow per action type that reads the product from profile properties. That makes fewer flows, but a shopper in two actions at once would have one property overwrite the other, and the merchant couldn't review one product's email apart from the rest. Drafts keep a person in the loop: nothing reaches a shopper until someone presses "Review and turn on". The flow is created before profiles join the list, and re-runs find it by name.
+- **History starts at the first event.** Asking Klaviyo for 180 days when the account holds 50 used to pad the panel with empty days, which looked like signal and orders moving together and pulled every learned lead toward zero. The panel now starts at the first day with events.
 - **Parallel, sparse event reads.** A cursor can only be followed one page (200 events) at a time, so reading is bound by round trips, not bandwidth. Ingest splits each metric's window into 8 time slices read concurrently and asks only for the attributes it uses. On a seeded test account, 88k events went from 5 min 10 s to 1 min 24 s, still far below Klaviyo's read limit; the client's 429 backoff covers any burst.
 - **Seeded shoppers are external ids, not emails.** Klaviyo accepts events for `example.com` addresses with a 202 and then silently discards them. External ids are kept, and no simulated profile can ever receive mail.
 - **Drawn product images.** Each simulated product names a garment shape and a color, and `demand-radar draw-products` renders a matching SVG into the frontend's public folder. No stock photos or licenses are involved. Seeding sends each item's image as an absolute URL built from `FRONTEND_URL`, so images resolve wherever the frontend is hosted, and ingest reads `image_full_url` back for any catalog, seeded or real.
