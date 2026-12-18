@@ -11,7 +11,7 @@ import pandas as pd
 from demand_radar.config import Settings
 from demand_radar.data.klaviyo_ingest import catalog_from_klaviyo, events_from_klaviyo
 from demand_radar.data.panel import build_daily_panel
-from demand_radar.data.simulate import SimulatedStore, panel_to_events, simulate_store
+from demand_radar.data.simulate import N_SKUS, SimulatedStore, panel_to_events, simulate_store
 from demand_radar.decisions import PlannedAction, StoreAnalysis, analyze_store
 from demand_radar.evaluate.replay import compare
 from demand_radar.execution import Audiences, AuditLog, DryRunWriter, Executor, RunResult
@@ -30,7 +30,7 @@ class StoreData:
     true_demand: pd.DataFrame | None = None
 
 
-def load_demo(seed: int = 7, n_skus: int = 24, days: int = 240) -> StoreData:
+def load_demo(seed: int = 7, n_skus: int = N_SKUS, days: int = 240) -> StoreData:
     store = simulate_store(n_skus=n_skus, days=days, seed=seed)
     events = panel_to_events(store.panel, seed=seed)
     return StoreData("demo", store.panel, store.catalog, events, store.true_demand)

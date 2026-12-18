@@ -3,6 +3,7 @@
 uv run demand-radar simulate --out data/sim
 uv run demand-radar seed --sim data/sim --max-profiles 200
 uv run demand-radar seed --days 180 --before 2026-10-28   # backfill older history
+uv run demand-radar seed --days 180 --from-sku SKU-1024   # history for new products
 uv run demand-radar ingest --days 120 --out data/klaviyo_panel.csv
 uv run demand-radar rees46 path/to/2019-Oct.csv --out data/rees46_panel.csv
 """
@@ -22,7 +23,13 @@ from demand_radar.data.klaviyo_ingest import events_from_klaviyo
 from demand_radar.data.klaviyo_seed import seed_account
 from demand_radar.data.panel import EVENT_COLUMNS
 from demand_radar.data.rees46 import load_rees46
-from demand_radar.data.simulate import image_path, panel_to_events, product_for, simulate_store
+from demand_radar.data.simulate import (
+    N_SKUS,
+    image_path,
+    panel_to_events,
+    product_for,
+    simulate_store,
+)
 from demand_radar.klaviyo import KlaviyoClient
 
 
@@ -45,6 +52,10 @@ def _seed(args: argparse.Namespace) -> None:
         # Backfill: days already in the account would get new random event ids
         # if sent again, and Klaviyo would store them twice.
         recent = recent[recent["date"] < pd.Timestamp(args.before)]
+    if args.from_sku:
+        # New products: their events can be sent on their own without touching
+        # the history already in the account.
+        recent = recent[recent["sku"] >= args.from_sku]
     events = (
         pd.DataFrame(columns=list(EVENT_COLUMNS))
         if args.catalog_only
@@ -103,7 +114,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("simulate", help="generate a simulated store")
     p.add_argument("--out", default="data/sim")
-    p.add_argument("--skus", type=int, default=24)
+    p.add_argument("--skus", type=int, default=N_SKUS)
     p.add_argument("--days", type=int, default=240)
     p.add_argument("--seed", type=int, default=7)
     p.set_defaults(func=_simulate)
@@ -115,6 +126,10 @@ def main(argv: list[str] | None = None) -> None:
         "--before",
         help="only send days before this date (YYYY-MM-DD), to backfill older history",
     )
+    p.add_argument(
+        "--from-sku",
+        help="only send events for this SKU and later ones (e.g. SKU-1024), to add new products",
+    )
     p.add_argument("--max-profiles", type=int, default=200)
     p.add_argument(
         "--catalog-only", action="store_true", help="update catalog items and stock, send no events"
@@ -123,7 +138,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("draw-products", help="write an SVG illustration per simulated product")
     p.add_argument("--out", default="../frontend/public/products")
-    p.add_argument("--skus", type=int, default=24)
+    p.add_argument("--skus", type=int, default=N_SKUS)
     p.set_defaults(func=_draw)
 
     p = sub.add_parser("ingest", help="build a panel from the connected Klaviyo account")
