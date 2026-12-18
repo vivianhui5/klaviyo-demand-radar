@@ -36,7 +36,7 @@ SIGNAL_RATE = {
 }
 BACK_IN_STOCK_RATE = 0.9  # signups per unit of unmet demand while sold out
 
-# Monday Atelier, a women's workwear boutique. Lead time is the supplier's:
+# Monday's Best, a women's workwear boutique. Lead time is the supplier's:
 # tailored jackets are cut and sewn overseas, dresses come from a partner
 # atelier, separates and accessories restock from domestic suppliers.
 CATEGORIES = {
