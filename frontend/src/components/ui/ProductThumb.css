@@ -33,9 +33,9 @@ a.prod:hover .prod-name {
   height: 64px;
   font-size: 26px;
 }
+/* Names read as links, as in Klaviyo's own tables. */
 .prod-name {
-  font-weight: 500;
-  color: var(--ink);
+  color: var(--link);
 }
 .prod-sku {
   font-size: 12px;
