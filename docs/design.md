@@ -37,12 +37,12 @@ Rolling-origin backtest: fit on data up to each origin, forecast 30 days, score 
 
 On two simulated stores (40 products including six end-of-season items with fading demand, 240 days, 30-day horizon, origins every 15 days):
 
-| Store | k:inventory error | Sales-only error | Improvement |
-|---|---|---|---|
-| seed 7 | 24.5% | 31.9% | 23% |
-| seed 11 | 25.8% | 32.3% | 20% |
+| Store | All four signals | Recommended (views) | Sales-only error | Improvement |
+|---|---|---|---|---|
+| seed 7 | 24.5% | 22.7% | 31.9% | 29% |
+| seed 11 | 25.8% | 23.9% | 32.3% | 26% |
 
-Recovered leads match the simulator's hidden values within a day or two: views 8–9 days (true 9), email clicks 6 (true 7), cart adds 3 (true 4), checkouts 1–2 (true 2). On the seeded Klaviyo test account, with 180 days read back through the API, the backtest gives 46.2% error for the intent forecast against 49.3% for sales-only (scored on in-stock orders, which are noisier than true demand), with leads of 8, 3, 1 and 6 days. The simulator is our own, so these numbers show the model does what it claims, not that real stores behave this way. The REES46 loader exists to check the leading-signal effect on real behavior data.
+Recovered leads match the simulator's hidden values within a day or two: views 8–9 days (true 9), email clicks 6 (true 7), cart adds 3 (true 4), checkouts 1–2 (true 2). On the seeded Klaviyo test account, with 180 days read back through the API, the backtest gives 47.4% error for the recommended signals (views alone) and 48.0% for all four, against 53.2% for sales-only (scored on in-stock orders, which are noisier than true demand), with leads of 8, 3, 1 and 5 days. The simulator is our own, so these numbers show the model does what it claims, not that real stores behave this way. The REES46 loader exists to check the leading-signal effect on real behavior data.
 
 ## Inventory decisions
 
@@ -115,6 +115,22 @@ The merchant designs the messages in Klaviyo's editor and k:inventory decides wh
 
 **Purchase orders don't touch Klaviyo.** They go to suppliers, so they're recorded in the audit log for the purchase-order screen only.
 
+## Choosing forecast signals
+
+The forecast isn't tied to five fixed events. Any Klaviyo metric whose events name a product can be a signal, and the Forecasting page lets the merchant pick them, test a pick on past data, and save it. Until they do, the forecast uses our recommendation.
+
+**Discovery.** On load, every metric that isn't already mapped (or an order metric) has its first 20 events sampled. If they carry a SKU, on the event or in an `Items` list, the metric becomes a signal with its own panel column (`metric_<name>`). The rest are listed with the reason they can't be used ("No events yet", "Its events don't name a product"). Sampling costs one request per metric; reading the whole metric just to decide would cost minutes.
+
+**Recommendation, in two steps.**
+1. *Screen* on the lag-correlation curve the model already computes: a signal needs a correlation of at least 0.3 with orders at its best lead. Back-in-stock is always screened out (it only happens while sold out; see above).
+2. *Select* by forward selection on backtest error: try the screened signals strongest first and keep each only if it lowers weighted MAPE by at least 0.2 points.
+
+The second step changed the answer. Every standard signal passes the screen, but on both simulated stores and the live test account, views alone beats all four together (22.7% vs 24.5% on seed 7; 47.4% vs 48.0% live). The signals are driven by the same underlying demand, so the shorter-lead ones add little new information. Within a 30-day horizon they also fade back to the baseline sooner, which dilutes the 8-day view vote. Screening alone would have recommended all four. Forward selection costs at most n(n+1)/2 backtests (about 10s on the demo store, about 3s live), runs once, and every result is cached by its signal set, so testing the same pick again is instant. The 0.2-point margin and the correlation screen guard against picking signals that only fit noise in the backtest windows. With only four windows this is a real risk, so the merchant sees the numbers and decides.
+
+**Saving.** The choice is stored per data source in a small SQLite key-value table beside the audit log. Saving clears the cached analysis, briefs and backtest, so forecasts, decisions, actions and purchase orders all follow the new signals. A saved signal that later disappears from the account is dropped; if none are left, the recommendation is used.
+
+**Per-metric event cache.** The event cache keeps one file per metric, so choosing a newly discovered metric fetches only that metric. All metrics' missing windows are still fetched through one shared worker pool. A first version looped over metrics, and the busiest metric's tail stopped overlapping the others: a cold load went from about 2m15s to 3m10s. Planning every metric's windows first and fetching them together restored it.
+
 ## API
 
 FastAPI with typed response models, which double as the contract the frontend is built against (`/docs` serves it as OpenAPI).
@@ -126,13 +142,16 @@ FastAPI with typed response models, which double as the contract the frontend is
 | `GET /api/actions?mode=calm` | Planned actions with the last run status of each |
 | `POST /api/actions/run` | Runs actions by key; `dry_run` defaults to true |
 | `GET /api/activity` | The audit log |
-| `GET /api/backtest` | WMAPE overall and per category, and recovered leads |
+| `GET /api/backtest` | WMAPE overall and per category, and recovered leads, for the signals in use |
+| `GET /api/forecasting` | Every signal the account offers, scored, with the recommended and active sets and the metrics that can't be used |
+| `POST /api/forecasting/evaluate` | Backtests a set of signals without saving it |
+| `PUT /api/forecasting` | Saves the signals the forecast uses |
 | `GET /api/purchase-orders` | Draft orders grouped by supplier |
 | `GET /api/impact` | Policy replay totals: lost revenue saved, stockout days avoided, stock value freed (simulated stores only; about 12s cold, then cached) |
 
 - **Load once, cache derived results.** The store is loaded on the first request. The analysis is computed once (about 0.2s cold, then about 5ms per request), and the backtest only when the backtest page asks for it (about 1.5s cold, then cached). A lock keeps concurrent first requests from doing the same work twice.
 - **Live writes are opt-in twice.** A run is a dry run unless the request says otherwise, and live runs are refused (409) unless a Klaviyo account is connected. The demo store can preview every action but never writes.
-- **CORS is restricted to the local frontend's origins**, with only GET and POST allowed.
+- **CORS is restricted to the local frontend's origins**, with only GET, POST and PUT allowed.
 - **Live accounts have no stock history.** Klaviyo stores current inventory only, so a live account's history can't mark past stockouts. Back-in-stock signups still show where demand went unmet. Keeping daily inventory snapshots from first connection onward fixes this going forward.
 
 ## Connecting an account (OAuth)
