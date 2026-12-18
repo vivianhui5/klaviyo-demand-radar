@@ -22,7 +22,7 @@ not the shadow of past stockouts, and it can estimate the sales that were lost.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -115,7 +115,11 @@ def lag_correlations(
     return out
 
 
-def pooled_leads(panel: pd.DataFrame, groups: dict[str, str] | None = None) -> dict[str, dict]:
+def pooled_leads(
+    panel: pd.DataFrame,
+    groups: dict[str, str] | None = None,
+    signals: Sequence[str] = FORECAST_SIGNALS,
+) -> dict[str, dict]:
     """Best lead per signal for each group of products (category, or all).
 
     Averaging correlation curves across products in a group is much more stable
@@ -127,7 +131,9 @@ def pooled_leads(panel: pd.DataFrame, groups: dict[str, str] | None = None) -> d
         group = groups.get(sku, "all")
         demand = g[Signal.ORDER].to_numpy(float)
         valid = g["in_stock"].to_numpy(bool)
-        for signal in FORECAST_SIGNALS:
+        for signal in signals:
+            if signal not in g:
+                continue
             curve = lag_correlations(g[signal].to_numpy(float), demand, valid)
             curves.setdefault((group, signal), []).append(curve)
 
@@ -262,11 +268,12 @@ def forecast_panel(
     as_of: pd.Timestamp | None = None,
     horizon: int = 30,
     groups: dict[str, str] | None = None,
+    signals: Sequence[str] = FORECAST_SIGNALS,
 ) -> dict[str, Forecast]:
-    """Fit on data up to ``as_of`` (inclusive) and forecast every product."""
+    """Fit on data up to ``as_of`` (inclusive) and forecast every product from ``signals``."""
     data = panel if as_of is None else panel[panel["date"] <= as_of]
     data = data.sort_values(["sku", "date"])
-    group_leads = pooled_leads(data, groups)
+    group_leads = pooled_leads(data, groups, signals)
     out: dict[str, Forecast] = {}
     for sku, g in data.groupby("sku", sort=False):
         leads = group_leads.get((groups or {}).get(sku, "all"), {})

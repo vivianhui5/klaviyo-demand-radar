@@ -62,3 +62,20 @@ def test_validate_panel_catches_duplicates():
     panel = build_daily_panel(events)
     with pytest.raises(ValueError, match="duplicate"):
         validate_panel(pd.concat([panel, panel]))
+
+
+def test_extra_metric_signals_get_their_own_column():
+    events = _events(
+        [
+            ("A", "p1", "2027-01-01T10:00:00Z", "metric_added_to_wishlist", 1),
+            ("A", "p2", "2027-01-01T11:00:00Z", "metric_added_to_wishlist", 1),
+            ("A", "p1", "2027-01-02T13:00:00Z", "orders", 1),
+        ]
+    )
+    panel = build_daily_panel(events)
+    assert panel["metric_added_to_wishlist"].tolist() == [2, 0]
+    # Standard columns keep their place; extras sit just before orders.
+    assert (
+        list(panel.columns).index("metric_added_to_wishlist")
+        == list(panel.columns).index("orders") - 1
+    )

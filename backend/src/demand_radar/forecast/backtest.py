@@ -8,13 +8,14 @@ because a sold-out day's zero is not real demand.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
 from demand_radar.data.panel import Signal
-from demand_radar.forecast.model import forecast_panel
+from demand_radar.forecast.model import FORECAST_SIGNALS, forecast_panel
 
 
 @dataclass
@@ -49,6 +50,7 @@ def run_backtest(
     step_days: int = 15,
     true_demand: pd.DataFrame | None = None,
     groups: dict[str, str] | None = None,
+    signals: Sequence[str] = FORECAST_SIGNALS,
 ) -> BacktestResult:
     panel = panel.sort_values(["sku", "date"])
     dates = pd.DatetimeIndex(sorted(panel["date"].unique()))
@@ -61,7 +63,9 @@ def run_backtest(
 
     rows, lead_rows = [], []
     for origin in origins:
-        forecasts = forecast_panel(panel, as_of=origin, horizon=horizon, groups=groups)
+        forecasts = forecast_panel(
+            panel, as_of=origin, horizon=horizon, groups=groups, signals=signals
+        )
         for sku, fc in forecasts.items():
             idx = pd.MultiIndex.from_product([[sku], fc.dates])
             if truth is not None:

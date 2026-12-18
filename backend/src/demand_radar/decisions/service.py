@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import pandas as pd
@@ -19,7 +20,7 @@ from demand_radar.decisions.inventory import (
     decide,
     positions_from,
 )
-from demand_radar.forecast.model import Forecast, forecast_panel
+from demand_radar.forecast.model import FORECAST_SIGNALS, Forecast, forecast_panel
 
 
 @dataclass(frozen=True)
@@ -64,13 +65,14 @@ def analyze_store(
     *,
     as_of: pd.Timestamp | None = None,
     review_days: int = REVIEW_DAYS,
+    signals: Sequence[str] = FORECAST_SIGNALS,
 ) -> StoreAnalysis:
     data = panel if as_of is None else panel[panel["date"] <= as_of]
     as_of = pd.Timestamp(data["date"].max())
     positions = positions_from(data, catalog)
     groups = dict(zip(catalog["sku"], catalog["category"], strict=True))
     lead_max = int(catalog["lead_time_days"].max()) if len(catalog) else 30
-    forecasts = forecast_panel(data, horizon=lead_max + review_days, groups=groups)
+    forecasts = forecast_panel(data, horizon=lead_max + review_days, groups=groups, signals=signals)
     frames = {str(sku): g for sku, g in data.sort_values("date").groupby("sku")}
 
     decisions = {
