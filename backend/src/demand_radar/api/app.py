@@ -33,13 +33,14 @@ from demand_radar.api.schemas import (
     RunRequest,
     Score,
     SignalOut,
+    SkipRequest,
     Summary,
     optional_text,
 )
 from demand_radar.api.store import LiveRunsUnavailable, StoreService
 from demand_radar.config import Settings, get_settings
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
-from demand_radar.decisions import ActionKind
+from demand_radar.decisions import ActionKind, PlannedAction
 from demand_radar.forecast.backtest import HORIZON_DAYS, MIN_HISTORY_DAYS, WARMUP_DAYS
 from demand_radar.oauth import Connection, OAuthApp, OAuthClient, OAuthError, TokenStore
 
@@ -119,6 +120,14 @@ def create_app(
             out[r.action_key] = "dry_run" if r.dry_run and r.status == "succeeded" else r.status
         return out
 
+    def actions_out(svc: StoreService, actions: list[PlannedAction]) -> list[ActionOut]:
+        """Planned actions with their last run, plain-language brief and skip state."""
+        statuses, skipped, briefs = last_status(svc), svc.audit.skipped(), svc.briefs
+        return [
+            ActionOut.of(x, statuses.get(x.key), briefs.get(x.key), skipped.get((x.kind, x.sku)))
+            for x in actions
+        ]
+
     @app.get("/health", response_model=Health)
     def health() -> Health:
         s = get_settings()
@@ -193,7 +202,6 @@ def create_app(
         fc = a.forecasts[sku]
         frame = svc.data.panel[svc.data.panel["sku"] == sku].sort_values("date").tail(HISTORY_DAYS)
         on_hand = frame["on_hand"].astype(float)
-        statuses = last_status(svc)
         return ProductDetail(
             product=rows(svc)[sku],
             model=ModelOut(
@@ -225,18 +233,20 @@ def create_app(
                 baseline=np.round(fc.baseline, 2).tolist(),
                 contributions={k: np.round(v, 2).tolist() for k, v in fc.contributions.items()},
             ),
-            actions=[ActionOut.of(x, statuses.get(x.key)) for x in a.actions[sku]],
+            actions=actions_out(svc, a.actions[sku]),
         )
 
     @app.get("/api/actions", response_model=list[ActionOut])
     def actions(svc: Service, mode: str | None = None) -> list[ActionOut]:
-        statuses = last_status(svc)
-        out = [
-            ActionOut.of(x, statuses.get(x.key))
-            for acts in svc.analysis.actions.values()
-            for x in acts
-            if mode is None or x.mode == mode
-        ]
+        out = actions_out(
+            svc,
+            [
+                x
+                for acts in svc.analysis.actions.values()
+                for x in acts
+                if mode is None or x.mode == mode
+            ],
+        )
         return sorted(out, key=lambda x: (-x.expected_revenue, x.key))
 
     @app.post("/api/actions/run", response_model=list[RunOut])
@@ -248,6 +258,18 @@ def create_app(
         except KeyError as err:
             raise HTTPException(404, f"unknown action keys: {err.args[0]}") from err
         return [RunOut(**r.__dict__) for r in results]
+
+    @app.post("/api/actions/skip", response_model=list[ActionOut])
+    def skip_actions(body: SkipRequest, svc: Service) -> list[ActionOut]:
+        """Set suggestions aside (``skip``) or bring them back. Nothing touches Klaviyo."""
+        planned = svc.actions_by_key()
+        missing = [k for k in body.keys if k not in planned]
+        if missing:
+            raise HTTPException(404, f"unknown action keys: {', '.join(missing)}")
+        for key in body.keys:
+            x = planned[key]
+            (svc.audit.skip if body.skip else svc.audit.restore)(x.kind, x.sku)
+        return actions_out(svc, [planned[k] for k in body.keys])
 
     @app.get("/api/activity", response_model=list[ActivityOut])
     def activity(svc: Service, sku: str | None = None, limit: int = 100) -> list[ActivityOut]:

@@ -28,6 +28,14 @@ CREATE TABLE IF NOT EXISTS action_runs (
 CREATE UNIQUE INDEX IF NOT EXISTS one_live_success
     ON action_runs (action_key) WHERE status = 'succeeded' AND dry_run = 0;
 CREATE INDEX IF NOT EXISTS runs_by_sku ON action_runs (sku, created_at);
+-- Suggestions the merchant set aside. Keyed by kind and product, not the
+-- dated action key, so a skip holds until the suggestion itself changes.
+CREATE TABLE IF NOT EXISTS skipped_actions (
+    kind        TEXT NOT NULL,
+    sku         TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    PRIMARY KEY (kind, sku)
+);
 """
 
 
@@ -109,6 +117,22 @@ class AuditLog:
             )
             for r in rows
         ]
+
+    def skip(self, kind: str, sku: str) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR IGNORE INTO skipped_actions (kind, sku, created_at) VALUES (?, ?, ?)",
+                (kind, sku, datetime.now(UTC).isoformat(timespec="seconds")),
+            )
+
+    def restore(self, kind: str, sku: str) -> None:
+        with self._db:
+            self._db.execute("DELETE FROM skipped_actions WHERE kind = ? AND sku = ?", (kind, sku))
+
+    def skipped(self) -> dict[tuple[str, str], str]:
+        """``(kind, sku)`` of every skipped suggestion, with when it was skipped."""
+        rows = self._db.execute("SELECT kind, sku, created_at FROM skipped_actions").fetchall()
+        return {(r["kind"], r["sku"]): r["created_at"] for r in rows}
 
     def close(self) -> None:
         self._db.close()
