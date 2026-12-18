@@ -14,8 +14,6 @@ export interface TourContext {
 
 export interface TourStep {
   chapter: number;
-  /** Short location label above the title. */
-  where: string;
   title: string;
   body: (ctx: TourContext) => ReactNode;
   /** Page to show; a function when it depends on context. Omit to stay put. */
@@ -33,6 +31,8 @@ export interface TourStep {
    * you get around the app.
    */
   click?: boolean;
+  /** A collapsed panel's toggle (`data-tour` id) to open first, if it is closed. */
+  opens?: string;
   /** Remember the link inside the target as the product the next steps are about. */
   remembersProduct?: boolean;
   next?: string;
@@ -44,7 +44,6 @@ export const STEPS: TourStep[] = [
   {
     chapter: 0,
     route: "/connect",
-    where: "Welcome",
     wide: true,
     title: "Stock decisions from what shoppers do in Klaviyo",
     body: () => (
@@ -64,7 +63,6 @@ export const STEPS: TourStep[] = [
     route: "/connect",
     target: "connect",
     place: "below",
-    where: "Klaviyo connection",
     title: "First, connect Klaviyo",
     body: () => (
       <p>
@@ -78,7 +76,6 @@ export const STEPS: TourStep[] = [
     route: "/connect",
     target: "scopes",
     place: "left",
-    where: "Klaviyo connection",
     title: "Only the access it needs",
     body: () => (
       <p>
@@ -94,7 +91,6 @@ export const STEPS: TourStep[] = [
     target: "nav-products",
     place: "right",
     click: true,
-    where: "Next: See",
     title: "Now, what does Klaviyo say about your stock?",
     body: () => <ClickHint>Click Products</ClickHint>,
     next: "Go to Products",
@@ -104,7 +100,6 @@ export const STEPS: TourStep[] = [
     route: "/",
     target: "summary",
     place: "below",
-    where: "Products",
     title: "What's at stake",
     body: ({ summary }) =>
       summary ? (
@@ -130,7 +125,6 @@ export const STEPS: TourStep[] = [
     place: "below",
     click: true,
     remembersProduct: true,
-    where: "Products",
     title: "Open the product with the most at stake",
     body: () => (
       <>
@@ -145,7 +139,6 @@ export const STEPS: TourStep[] = [
     route: ({ productPath }) => productPath,
     target: "demand-chart",
     place: "right",
-    where: "Product",
     title: "Demand is coming before sales show it",
     body: () => (
       <p>
@@ -159,7 +152,6 @@ export const STEPS: TourStep[] = [
     route: ({ productPath }) => productPath,
     target: "why",
     place: "right",
-    where: "Product",
     title: "Why the forecast moved",
     body: () => (
       <p>
@@ -175,7 +167,6 @@ export const STEPS: TourStep[] = [
     target: "nav-forecasting",
     place: "right",
     click: true,
-    where: "Next: Plan",
     title: "Can we trust this forecast?",
     body: () => (
       <>
@@ -190,7 +181,6 @@ export const STEPS: TourStep[] = [
     route: "/forecasting",
     target: "accuracy",
     place: "below",
-    where: "Forecasting",
     title: "Tested on your past sales",
     body: () => (
       <p>
@@ -203,14 +193,60 @@ export const STEPS: TourStep[] = [
   {
     chapter: 2,
     route: "/forecasting",
-    target: "signals",
+    target: "choose-signals",
     place: "below",
-    where: "Forecasting",
-    title: "Only the events that help",
+    click: true,
+    title: "Choose which Klaviyo events to use",
+    body: () => (
+      <>
+        <p>
+          Every Klaviyo event in your account is a candidate signal. Open the picker to see how
+          each one scores.
+        </p>
+        <ClickHint>Click Choose signals</ClickHint>
+      </>
+    ),
+    next: "Choose signals",
+  },
+  {
+    chapter: 2,
+    route: "/forecasting",
+    target: ["signal-recommend", "signals"],
+    opens: "choose-signals",
+    place: "below",
+    title: "Start from our recommendation",
     body: () => (
       <p>
-        Every Klaviyo event in your account is tested. We add them one at a time and stop when the
-        next one doesn't make the forecast better. Use the recommendation or pick your own.
+        We add events one at a time and stop when the next one doesn't make the forecast more
+        accurate. <b>Use recommended</b> ticks exactly those.
+      </p>
+    ),
+  },
+  {
+    chapter: 2,
+    route: "/forecasting",
+    target: ["signal-table", "signals"],
+    opens: "choose-signals",
+    place: "above",
+    title: "Every event, scored",
+    body: () => (
+      <p>
+        How accurate the forecast is with each event, how many shoppers and products it covers, and
+        how many days it runs ahead of orders. Tick the ones to use; search and sort to find them.
+      </p>
+    ),
+  },
+  {
+    chapter: 2,
+    route: "/forecasting",
+    target: ["signal-actions", "signals"],
+    opens: "choose-signals",
+    place: "above",
+    title: "Test before you switch",
+    body: () => (
+      <p>
+        <b>Test accuracy</b> replays your past sales with the events you ticked, without changing
+        anything. <b>Save and use</b> re-forecasts every product with them.
       </p>
     ),
   },
@@ -221,7 +257,6 @@ export const STEPS: TourStep[] = [
     target: "nav-actions",
     place: "right",
     click: true,
-    where: "Next: Act",
     title: "Now, act on it in Klaviyo",
     body: () => (
       <>
@@ -236,7 +271,6 @@ export const STEPS: TourStep[] = [
     route: "/actions",
     target: "action-tabs",
     place: "below",
-    where: "Klaviyo actions",
     title: "Three kinds of action",
     body: () => (
       <p>
@@ -251,7 +285,6 @@ export const STEPS: TourStep[] = [
     route: "/actions",
     target: ["first-action", "action-tabs"],
     place: "below",
-    where: "Klaviyo actions",
     title: "One product, its actions stacked",
     body: () => (
       <p>
@@ -269,7 +302,6 @@ export const STEPS: TourStep[] = [
     target: "nav-orders",
     place: "right",
     click: true,
-    where: "Next: Order",
     title: "Last, restock what's running out",
     body: () => (
       <>
@@ -284,7 +316,6 @@ export const STEPS: TourStep[] = [
     route: "/purchase-orders",
     target: "po-summary",
     place: "below",
-    where: "Purchase orders",
     title: "Orders, already drafted",
     body: () => (
       <p>
@@ -299,7 +330,6 @@ export const STEPS: TourStep[] = [
     route: "/purchase-orders",
     target: "po-table",
     place: "below",
-    where: "Purchase orders",
     title: "Send it to the supplier",
     body: () => (
       <p>
@@ -311,7 +341,6 @@ export const STEPS: TourStep[] = [
   {
     chapter: 4,
     route: "/",
-    where: "That's the tour",
     wide: true,
     title: "From Klaviyo signal to action, every day",
     body: () => (

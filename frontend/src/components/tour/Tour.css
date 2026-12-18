@@ -42,7 +42,7 @@
 }
 .tour-card h2 {
   font-size: 18px;
-  margin: 4px 0 8px;
+  margin: 0 0 8px;
   letter-spacing: -0.01em;
 }
 .tour-card-wide h2 {
@@ -66,24 +66,71 @@
 .tour-waiting {
   margin: 0 0 4px;
 }
-.tour-grip {
+/* Chapter timeline across the top; it is also the handle for dragging the card. */
+.tour-timeline {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding-right: 64px;
-  font-size: 12px;
-  color: var(--ink-3);
+  margin: 0 64px 10px 0;
+  padding: 2px 0 0;
+  list-style: none;
   cursor: grab;
   user-select: none;
   touch-action: none;
 }
-.tour-card.dragging .tour-grip {
+.tour-card.dragging .tour-timeline {
   cursor: grabbing;
 }
-.tour-grip .ti {
-  font-size: 15px;
-  color: var(--line-strong);
+.tour-timeline li {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+/* The line joining each chapter to the one before it. */
+.tour-timeline li + li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+}
+.tour-timeline li.done::before,
+.tour-timeline li.on::before {
+  background: var(--ink);
+}
+.tour-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--panel);
+  color: #fff;
+  font-size: 10px;
+}
+.tour-timeline li.done .tour-dot {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.tour-timeline li.on .tour-dot {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--panel);
+  background: var(--ink);
+}
+.tour-timeline li.done,
+.tour-timeline li.on {
+  color: var(--ink);
+}
+.tour-timeline li.on {
+  font-weight: 600;
 }
 .tour-tools {
   position: absolute;
@@ -99,34 +146,12 @@
   gap: 12px;
   margin-top: 14px;
 }
-.tour-chapters {
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tour-chapters li {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: var(--r-pill);
-  background: var(--idle-bg);
-  color: var(--ink-3);
-}
-.tour-chapters li.done {
-  color: var(--ink-2);
-}
-.tour-chapters li.on {
-  background: var(--ink);
-  color: #fff;
-  font-weight: 500;
+.tour-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .tour-buttons {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
-}
-.tour-keys {
-  margin: 10px 0 0;
-  font-size: 11px;
 }
