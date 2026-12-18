@@ -58,6 +58,8 @@ def test_authorize_url_carries_pkce_state_and_space_separated_scopes():
     assert q["code_challenge"] == p.challenge and q["code_challenge_method"] == "S256"
     assert q["state"] == "st" and q["response_type"] == "code"
     assert "accounts:read" in q["scope"].split(" ")
+    # Actions draft an email flow per audience, so OAuth needs the same rights a key has.
+    assert {"flows:write", "templates:write"} <= set(q["scope"].split(" "))
 
 
 @respx.mock
