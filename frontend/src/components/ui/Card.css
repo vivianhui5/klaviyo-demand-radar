@@ -2,6 +2,7 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .card-head {
@@ -9,14 +10,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--line);
+  padding: 20px 24px 12px;
 }
 .card-head .sub {
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 2px;
 }
 .card-body {
-  padding: 18px 20px;
+  padding: 12px 24px 24px;
 }

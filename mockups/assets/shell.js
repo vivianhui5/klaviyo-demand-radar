@@ -87,11 +87,11 @@
 
   // Shared chart palette (canvas can't read CSS variables).
   window.DR = {
-    ink: "#1e1e21",
+    ink: "#1d1e20",
     ink2: "#5c5c61",
     grid: "#ededef",
-    blue: "#2f6fb7",
-    orange: "#2f6fb7",
+    blue: "#155fea",
+    orange: "#155fea",
     gray: "#a6a6ab",
     green: "#3d7a1a",
     days(n, startOffset) {

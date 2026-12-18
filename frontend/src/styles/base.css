@@ -11,7 +11,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--page);
+  background: var(--shell);
   -webkit-font-smoothing: antialiased;
 }
 a {
@@ -33,15 +33,16 @@ h3 {
   color: var(--ink);
 }
 h1 {
-  font-size: 24px;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: 20px;
+  line-height: 28px;
 }
 h2 {
   font-size: 16px;
+  line-height: 24px;
 }
 h3 {
   font-size: 14px;
+  line-height: 20px;
 }
 p {
   margin: 0;
@@ -99,7 +100,7 @@ p {
   margin-bottom: 16px;
 }
 .section-title {
-  margin: 28px 0 12px;
+  margin: 32px 0 12px;
 }
 .align-start {
   align-self: start;

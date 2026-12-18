@@ -5,11 +5,17 @@
 }
 .main {
   min-width: 0;
+  margin: 8px 8px 8px 0;
+  min-height: calc(100vh - 16px);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
 }
 .page {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 24px 32px 56px;
+  padding: 28px 32px 56px;
 }
 .skip-link {
   position: absolute;

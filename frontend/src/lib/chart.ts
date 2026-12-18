@@ -22,17 +22,17 @@ export const FONT_FAMILY =
 
 Chart.register(BarElement, CategoryScale, Filler, LinearScale, LineElement, PointElement, Tooltip);
 Chart.defaults.font.family = FONT_FAMILY;
-Chart.defaults.color = "#8b8b90";
+Chart.defaults.color = "#747576";
 
 export const palette = {
-  ink: "#1e1e21",
+  ink: "#1d1e20",
   inkFill: "rgba(30, 30, 33, 0.06)",
-  grid: "#ededef",
-  axis: "#8b8b90",
-  radar: "#2f6fb7",
+  grid: "#eaedef",
+  axis: "#747576",
+  radar: "#155fea",
   baseline: "#a6a6ab",
-  blue: "#2f6fb7",
-  green: "#3d7a1a",
+  blue: "#155fea",
+  green: "#2f6a12",
   stockout: "rgba(192, 38, 45, 0.07)",
   stockoutSwatch: "rgba(192, 38, 45, 0.2)",
 } as const;
