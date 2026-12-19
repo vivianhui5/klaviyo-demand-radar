@@ -90,6 +90,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose Workspace
+         * @description Open the shared demo store, or go back to the choice (``none``).
+         *
+         *     Your own account is opened only by connecting it, never named here.
+         */
+        post: operations["choose_workspace_api_workspace_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connection/disconnect": {
         parameters: {
             query?: never;
@@ -99,7 +121,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Disconnect */
+        /**
+         * Disconnect
+         * @description Revoke this visitor's account and delete what k:inventory kept for it.
+         *
+         *     The JSON body is required on purpose: a cross-site form can't send one
+         *     without a CORS preflight, which the origin allowlist blocks.
+         */
         post: operations["disconnect_api_connection_disconnect_post"];
         delete?: never;
         options?: never;
@@ -417,6 +445,17 @@ export interface components {
         ConnectionOut: {
             /** Oauth Configured */
             oauth_configured: boolean;
+            /**
+             * Workspace
+             * @default demo
+             * @enum {string}
+             */
+            workspace: "demo" | "account";
+            /**
+             * Chosen
+             * @default false
+             */
+            chosen: boolean;
             /** Connected */
             connected: boolean;
             /** Account Id */
@@ -796,6 +835,14 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WorkspaceRequest */
+        WorkspaceRequest: {
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "demo" | "none";
+        };
     };
     responses: never;
     parameters: never;
@@ -945,6 +992,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+        };
+    };
+    choose_workspace_api_workspace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -48,3 +48,54 @@
   color: var(--bad-ink);
   margin-top: -4px;
 }
+
+.welcome {
+  width: min(760px, 100%);
+}
+.welcome h1 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+.welcome-lede {
+  color: var(--ink-2);
+  margin: 0 0 24px;
+}
+.welcome .gate-error {
+  color: var(--bad-ink);
+  margin: 0 0 16px;
+}
+.welcome-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.welcome-option {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--panel);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+.welcome-option > i {
+  font-size: 24px;
+  color: var(--ink-2);
+}
+.welcome-option h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.welcome-option p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.welcome-option .btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.welcome-option .subtle {
+  color: var(--ink-3);
+  margin-bottom: 8px;
+}

@@ -1,6 +1,12 @@
 import { useSearchParams } from "react-router-dom";
 import { OAUTH_START_URL } from "../../api/client";
-import { useConnection, useDisconnect, useHealth, useLiveEnabled } from "../../api/hooks";
+import {
+  useChooseWorkspace,
+  useConnection,
+  useDisconnect,
+  useHealth,
+  useLiveEnabled,
+} from "../../api/hooks";
 import type { Connection, Health } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { PageHeader } from "../../components/layout/PageHeader";
@@ -27,11 +33,13 @@ const SCOPES = [
 const OAUTH_ERRORS: Record<string, string> = {
   access_denied: "Connection was cancelled in Klaviyo.",
   invalid_state: "That sign-in link expired or was already used. Try connecting again.",
+  account_unknown: "Klaviyo didn't say which account it was. Try connecting again.",
 };
 
-function ConnectButton({ connection }: { connection: Connection | undefined }) {
+function ConnectButtons({ connection }: { connection: Connection | undefined }) {
   const disconnect = useDisconnect();
-  if (connection?.connected) {
+  const choose = useChooseWorkspace();
+  if (connection?.workspace === "account") {
     return (
       <Button
         icon="plug-connected-x"
@@ -52,20 +60,32 @@ function ConnectButton({ connection }: { connection: Connection | undefined }) {
     );
   }
   return (
-    <a className="btn btn-primary" href={OAUTH_START_URL}>
-      <Icon name="plug-connected" />
-      Connect with Klaviyo
-    </a>
+    <div className="connect-buttons">
+      <Button
+        variant="ghost"
+        disabled={choose.isPending}
+        onClick={() => {
+          choose.mutate("none");
+        }}
+      >
+        Back to start
+      </Button>
+      <a className="btn btn-primary" href={OAUTH_START_URL}>
+        <Icon name="plug-connected" />
+        Connect your store
+      </a>
+    </div>
   );
 }
 
 function SourceCard({ health, connection }: { health: Health; connection?: Connection }) {
-  const demo = health.data_source === "demo" && !connection?.connected;
+  const own = connection?.workspace === "account";
+  const simulated = !own && health.data_source === "demo";
   const liveEnabled = useLiveEnabled();
-  const footnote = connection?.connected
-    ? "Disconnecting revokes k:inventory's access in Klaviyo."
+  const footnote = own
+    ? "Only this browser can open your store. Disconnecting revokes k:inventory's access in Klaviyo and deletes what it kept."
     : connection?.oauth_configured
-      ? "You'll approve the permissions on Klaviyo's own consent screen."
+      ? "The demo store is shared by everyone trying k:inventory. Connect your own to see your products; only you will see it."
       : "Set the OAuth client id, secret and token key in backend/.env to enable sign-in.";
   return (
     <Card>
@@ -74,9 +94,9 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
         aside={
           <Tag
             meta={
-              demo
-                ? { label: "Demo store", tone: "idle", icon: "flask" }
-                : { label: "Klaviyo", tone: "ok", icon: "circle-check" }
+              own
+                ? { label: "Your store", tone: "ok", icon: "circle-check" }
+                : { label: "Demo store", tone: "idle", icon: "flask" }
             }
           />
         }
@@ -86,14 +106,14 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
           <div className="kv-row">
             <dt>Data</dt>
             <dd>
-              {connection?.connected
-                ? (connection.account_name ?? "Connected Klaviyo account")
-                : demo
+              {own
+                ? (connection.account_name ?? "Your Klaviyo account")
+                : simulated
                   ? "Simulated store (Monday's Best)"
-                  : "Klaviyo account (private API key)"}
+                  : "Demo store in a Klaviyo test account"}
             </dd>
           </div>
-          {connection?.connected && connection.connected_at && (
+          {own && connection.connected_at && (
             <div className="kv-row">
               <dt>Connected</dt>
               <dd>{formatDateTime(connection.connected_at)}</dd>
@@ -111,7 +131,7 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
       </CardBody>
       <div className="connect-foot">
         <p className="subtle">{footnote}</p>
-        <ConnectButton connection={connection} />
+        <ConnectButtons connection={connection} />
       </div>
     </Card>
   );
@@ -145,7 +165,7 @@ export function ConnectPage() {
               <>
                 {params.get("connected") && (
                   <Callout tone="ok" icon="circle-check" title="Klaviyo connected.">
-                    k:inventory is now reading your account. The first analysis can take a minute.
+                    k:inventory is reading your account. The first time takes a few minutes; pages fill in when it's done.
                   </Callout>
                 )}
                 {error && (

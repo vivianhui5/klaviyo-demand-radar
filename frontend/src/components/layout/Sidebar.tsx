@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { useActions, useHealth, useOverview } from "../../api/hooks";
+import { useActions, useConnection, useHealth, useOverview } from "../../api/hooks";
 import { actionState } from "../../lib/actionState";
 import { Icon } from "../ui/Icon";
 import { useTour } from "../tour/tourContext";
@@ -44,6 +44,7 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
 
 function ConnectionStatus() {
   const health = useHealth();
+  const connection = useConnection().data;
   if (health.isPending) return <span className="conn">Checking connection…</span>;
   if (health.isError) {
     return (
@@ -53,11 +54,12 @@ function ConnectionStatus() {
       </span>
     );
   }
-  const demo = health.data.data_source === "demo";
+  const own = connection?.workspace === "account";
+  const simulated = !own && health.data.data_source === "demo";
   return (
     <span className="conn">
-      <span className={demo ? "dot dot-idle" : "dot dot-ok"} />
-      {demo ? "Demo store · simulated data" : "Klaviyo connected"}
+      <span className={simulated ? "dot dot-idle" : "dot dot-ok"} />
+      {own ? "Your Klaviyo store" : simulated ? "Demo store · simulated data" : "Demo store · in Klaviyo"}
     </span>
   );
 }

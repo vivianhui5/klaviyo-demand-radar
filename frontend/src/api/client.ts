@@ -91,6 +91,13 @@ export const api = {
   purchaseOrders: () => request<PurchaseOrder[]>("/api/purchase-orders"),
   impact: () => request<Impact>("/api/impact"),
   connection: () => request<Connection>("/api/connection"),
+  /** Open the shared demo store, or go back to choosing (`none`). */
+  chooseWorkspace: (workspace: "demo" | "none") =>
+    request<Connection>("/api/workspace", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workspace }),
+    }),
   disconnect: () =>
     request<Connection>("/api/connection/disconnect", {
       method: "POST",
@@ -98,6 +105,13 @@ export const api = {
       body: JSON.stringify({ confirm: true }),
     }),
 };
+
+/** The API's answer while a store is still loading in the background; worth retrying. */
+export const STORE_LOADING = "store_loading";
+
+export function isStoreLoading(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 503 && error.detail === STORE_LOADING;
+}
 
 /** Full-page navigation target that starts the Klaviyo OAuth consent flow. */
 export const OAUTH_START_URL = `${BASE_URL}/oauth/start`;

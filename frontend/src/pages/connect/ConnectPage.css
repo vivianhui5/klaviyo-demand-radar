@@ -65,3 +65,8 @@
   border-top: 1px solid var(--line);
   padding: 14px 20px;
 }
+.connect-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
