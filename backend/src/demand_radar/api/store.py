@@ -6,6 +6,7 @@ import threading
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 
@@ -153,21 +154,28 @@ class StoreService:
         self._impact: pd.DataFrame | None = None
 
     @classmethod
-    def from_settings(
-        cls, settings: Settings, connected: KlaviyoClient | None = None
-    ) -> StoreService:
-        """Serve the OAuth-connected account if there is one, else the API-key
-        account when ``data_source`` is ``klaviyo``, else the demo store."""
+    def demo(cls, settings: Settings) -> StoreService:
+        """The shared demo store: the API-key account when ``data_source`` is
+        ``klaviyo``, otherwise the simulated store."""
         audit = AuditLog(settings.audit_db_path)
         prefs = Preferences(settings.audit_db_path)
-        client = connected
-        if client is None and settings.data_source == "klaviyo":
+        if settings.data_source == "klaviyo":
             client = KlaviyoClient.from_settings(settings)
-        if client is not None:
             cache = EventCache(settings.event_cache_dir) if settings.event_cache_dir else None
             data = load_klaviyo(client, settings.history_days, cache)
             return cls(data, audit, writer=client, preferences=prefs)
         return cls(load_demo(settings.demo_seed), audit, preferences=prefs)
+
+    @classmethod
+    def for_account(cls, settings: Settings, client: KlaviyoClient, folder: Path) -> StoreService:
+        """A connected account's own store. Its action log, settings and event
+        cache live in ``folder``, apart from every other account's."""
+        folder.mkdir(parents=True, exist_ok=True)
+        audit = AuditLog(folder / "audit.sqlite")
+        prefs = Preferences(folder / "audit.sqlite")
+        cache = EventCache(folder / "events") if settings.event_cache_dir else None
+        data = load_klaviyo(client, settings.history_days, cache)
+        return cls(data, audit, writer=client, preferences=prefs)
 
     @property
     def products(self) -> dict[str, Product]:

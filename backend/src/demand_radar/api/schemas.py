@@ -297,6 +297,10 @@ class PurchaseOrder(BaseModel):
 
 class ConnectionOut(BaseModel):
     oauth_configured: bool
+    # Which store this browser sees: the shared demo store or its own connected account.
+    workspace: Literal["demo", "account"] = "demo"
+    # False until the visitor picks one; the frontend then offers the choice.
+    chosen: bool = False
     connected: bool
     account_id: str | None = None
     account_name: str | None = None
@@ -306,6 +310,10 @@ class ConnectionOut(BaseModel):
 
 class DisconnectRequest(BaseModel):
     confirm: bool = True
+
+
+class WorkspaceRequest(BaseModel):
+    workspace: Literal["demo", "none"]
 
 
 class PolicyTotals(BaseModel):
