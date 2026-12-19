@@ -43,7 +43,16 @@ describe("TourProvider", () => {
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(screen.getByRole("heading", { name: "First, connect Klaviyo" })).toBeInTheDocument();
 
+    // Esc hides the tour so the page can be used; the keys stop driving it until it's resumed.
     fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.click(screen.getByRole("button", { name: "Resume tour" }));
+    expect(screen.getByRole("heading", { name: "First, connect Klaviyo" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide the tour to look around" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close tour" }));
+    expect(screen.queryByRole("region", { name: "Tour paused" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

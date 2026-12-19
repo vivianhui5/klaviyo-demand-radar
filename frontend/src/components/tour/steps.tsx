@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Summary } from "../../api/types";
 import { formatCurrency } from "../../lib/format";
 import type { Side } from "./placement";
-import { ClickHint, Stat } from "./TourText";
+import { ClickHint } from "./TourText";
 
 export const CHAPTERS = ["Connect", "See", "Plan", "Act", "Order"] as const;
 
@@ -55,11 +55,14 @@ export const STEPS: TourStep[] = [
     body: () => (
       <>
         <p>
-          Klaviyo sees what shoppers want before they buy: what they view, save to wishlists and
-          add to cart. k:inventory turns those events into a 30-day demand forecast for every
-          product, then acts on it in Klaviyo and with your suppliers.
+          Shoppers tell Klaviyo what they want before they buy. They <b>view</b> products,{" "}
+          <b>save them to wishlists</b> and <b>add them to cart</b>. k:inventory turns those
+          events into a <b>30-day demand forecast</b> for every product, then helps you act on it.
         </p>
-        <p>This tour follows one store from connecting Klaviyo to sending a purchase order.</p>
+        <p>
+          We'll follow one store from connecting Klaviyo to sending a purchase order. Hide the tour
+          whenever you want to look around.
+        </p>
       </>
     ),
     next: "Start",
@@ -72,8 +75,8 @@ export const STEPS: TourStep[] = [
     title: "First, connect Klaviyo",
     body: () => (
       <p>
-        One Klaviyo sign-in. No CSV exports, no code, nothing to install in your store. Your
-        catalog and shopper events start syncing right away.
+        <b>One sign-in</b> and your catalog and shopper events start syncing. No CSV exports, no
+        code, nothing to install in your store.
       </p>
     ),
   },
@@ -85,8 +88,8 @@ export const STEPS: TourStep[] = [
     title: "Only the access it needs",
     body: () => (
       <p>
-        k:inventory reads your catalog and events. It writes only what you approve: catalog
-        fields, lists, and emails as <b>draft</b> flows that stay off until you switch them on.
+        It <b>reads</b> your catalog and events. It only <b>writes</b> what you approve, and emails
+        are always created as <b>drafts</b> that stay off until you turn them on.
       </p>
     ),
   },
@@ -97,7 +100,7 @@ export const STEPS: TourStep[] = [
     target: "nav-products",
     place: "right",
     click: true,
-    title: "Now, what does Klaviyo say about your stock?",
+    title: "Now, see what's coming",
     body: () => <ClickHint>Click Products</ClickHint>,
     next: "Go to Products",
   },
@@ -111,17 +114,19 @@ export const STEPS: TourStep[] = [
       summary ? (
         <>
           <p>
-            With Klaviyo events in the forecast, <Stat>{summary.short + summary.sold_out} products</Stat>{" "}
-            will run out before new stock can arrive, putting <Stat>{formatCurrency(summary.revenue_at_risk)}</Stat>{" "}
-            of demand at risk.
+            <b>{summary.short + summary.sold_out} products</b> will sell out before new stock can
+            arrive. That's <b>{formatCurrency(summary.revenue_at_risk)}</b> of demand at risk.
           </p>
           <p>
-            {summary.overstock} others are overstocked, with {formatCurrency(summary.excess_capital)}{" "}
-            sitting on shelves.
+            Another <b>{summary.overstock}</b> have too much stock, with{" "}
+            <b>{formatCurrency(summary.excess_capital)}</b> sitting on shelves.
           </p>
         </>
       ) : (
-        <p>Products that will sell out, and products with too much stock, with the money at stake.</p>
+        <p>
+          Products that will <b>sell out</b>, products with <b>too much stock</b>, and the money on
+          the line for each.
+        </p>
       ),
   },
   {
@@ -131,10 +136,12 @@ export const STEPS: TourStep[] = [
     place: "below",
     click: true,
     remembers: "productPath",
-    title: "Open the product with the most at stake",
+    title: "Start with the biggest risk",
     body: () => (
       <>
-        <p>Products are ranked by the money on the line. Let's look at the top one.</p>
+        <p>
+          Products are sorted by <b>money at stake</b>. Open the top one.
+        </p>
         <ClickHint>Click the product</ClickHint>
       </>
     ),
@@ -145,11 +152,11 @@ export const STEPS: TourStep[] = [
     route: ({ productPath }) => productPath,
     target: "demand-chart",
     place: "right",
-    title: "Demand is coming before sales show it",
+    title: "Demand shows up before sales do",
     body: () => (
       <p>
-        The forecast with Klaviyo events, against what past sales alone would predict. The gap is
-        demand that shoppers are signalling but haven't bought yet.
+        The forecast with Klaviyo events, next to what <b>past sales alone</b> would predict. The
+        gap is demand shoppers are already showing but <b>haven't bought yet</b>.
       </p>
     ),
   },
@@ -161,8 +168,8 @@ export const STEPS: TourStep[] = [
     title: "Why the forecast moved",
     body: () => (
       <p>
-        Which Klaviyo events changed for this product, and how far ahead of orders they usually
-        run. No black box.
+        Which Klaviyo events changed for this product, and <b>how many days ahead of orders</b>{" "}
+        they usually run. Every number can be checked.
       </p>
     ),
   },
@@ -173,10 +180,10 @@ export const STEPS: TourStep[] = [
     target: "nav-forecasting",
     place: "right",
     click: true,
-    title: "Can we trust this forecast?",
+    title: "Can you trust it?",
     body: () => (
       <>
-        <p>Before acting on a forecast, check how accurate it is.</p>
+        <p>Before acting on a forecast, check how accurate it's been.</p>
         <ClickHint>Click Forecasting</ClickHint>
       </>
     ),
@@ -187,12 +194,12 @@ export const STEPS: TourStep[] = [
     route: "/forecasting",
     target: "accuracy",
     place: "below",
-    title: "Tested on your past sales",
+    title: "Tested on your own past sales",
     body: () => (
       <p>
-        We replay the past few months: forecast from what was known each day, then compare with
-        what actually sold. This is how much less error the Klaviyo events give than past sales
-        alone.
+        We replay the last few months, forecasting each day from only what was known then, and
+        compare with what actually sold. This is how much <b>less error</b> you get with Klaviyo
+        events than with past sales alone.
       </p>
     ),
   },
@@ -202,12 +209,12 @@ export const STEPS: TourStep[] = [
     target: "choose-signals",
     place: "below",
     click: true,
-    title: "Choose which Klaviyo events to use",
+    title: "Pick which events to use",
     body: () => (
       <>
         <p>
-          Every Klaviyo event in your account is a candidate signal. Open the picker to see how
-          each one scores.
+          Any Klaviyo event in your account can feed the forecast. Open the picker to see how each
+          one scores.
         </p>
         <ClickHint>Click Choose signals</ClickHint>
       </>
@@ -220,11 +227,11 @@ export const STEPS: TourStep[] = [
     target: ["signal-recommend", "signals"],
     opens: "choose-signals",
     place: "below",
-    title: "Start from our recommendation",
+    title: "Start with our pick",
     body: () => (
       <p>
-        We add events one at a time and stop when the next one doesn't make the forecast more
-        accurate. <b>Use recommended</b> ticks exactly those.
+        We add events one at a time and stop when the next one <b>doesn't improve accuracy</b>.{" "}
+        <b>Use recommended</b> ticks exactly those.
       </p>
     ),
   },
@@ -237,8 +244,8 @@ export const STEPS: TourStep[] = [
     title: "Every event, scored",
     body: () => (
       <p>
-        How accurate the forecast is with each event, how many shoppers and products it covers, and
-        how many days it runs ahead of orders. Tick the ones to use; search and sort to find them.
+        For each event: the forecast's <b>accuracy</b> with it, how many <b>shoppers and products</b>{" "}
+        it covers, and how many <b>days ahead</b> of orders it runs.
       </p>
     ),
   },
@@ -251,8 +258,8 @@ export const STEPS: TourStep[] = [
     title: "Test before you switch",
     body: () => (
       <p>
-        <b>Test accuracy</b> replays your past sales with the events you ticked, without changing
-        anything. <b>Save and use</b> re-forecasts every product with them.
+        <b>Test accuracy</b> replays your past sales with the events you ticked and changes
+        nothing. <b>Save and use</b> re-forecasts every product with them.
       </p>
     ),
   },
@@ -266,7 +273,7 @@ export const STEPS: TourStep[] = [
     title: "Now, act on it in Klaviyo",
     body: () => (
       <>
-        <p>The forecast says what will happen. Klaviyo actions change it.</p>
+        <p>The forecast tells you what's coming. Klaviyo actions change it.</p>
         <ClickHint>Click Klaviyo actions</ClickHint>
       </>
     ),
@@ -279,11 +286,15 @@ export const STEPS: TourStep[] = [
     place: "below",
     title: "Three kinds of action",
     body: () => (
-      <p>
-        <b>Slow down</b>: products about to sell out. <b>Sell more</b>: products with too much
-        stock. <b>Win back</b>: products already sold out. Done and Skipped keep track of what
-        you've handled.
-      </p>
+      <>
+        <p>
+          <b>Slow down</b> products about to sell out. <b>Sell more</b> of what's overstocked.{" "}
+          <b>Win back</b> shoppers for what's already sold out.
+        </p>
+        <p>
+          <b>Done</b> and <b>Skipped</b> keep track of what you've handled.
+        </p>
+      </>
     ),
   },
   {
@@ -291,11 +302,11 @@ export const STEPS: TourStep[] = [
     route: "/actions",
     target: ["first-action", "action-tabs"],
     place: "below",
-    title: "One product, its actions stacked",
+    title: "One product, all its actions",
     body: () => (
       <p>
-        Each product shows its stock situation once, with its Klaviyo actions underneath and the
-        sales they should keep. The biggest is first.
+        Each product shows its stock once, with its actions underneath and the{" "}
+        <b>sales they should bring in</b>. The biggest is first.
       </p>
     ),
   },
@@ -308,7 +319,7 @@ export const STEPS: TourStep[] = [
     title: "Open an action",
     body: () => (
       <>
-        <p>Every action explains itself before you run it.</p>
+        <p>Nothing runs before you've seen what it does.</p>
         <ClickHint>Click the arrow</ClickHint>
       </>
     ),
@@ -323,8 +334,9 @@ export const STEPS: TourStep[] = [
     title: "Why, what happens, what it's worth",
     body: () => (
       <p>
-        Which forecast triggered it, each step it takes in Klaviyo, the email it drafts, and the
-        sales it should bring in. The badges list exactly what it changes in your account.
+        <b>Why</b> it was suggested, <b>each step</b> it takes in Klaviyo, the email it drafts, and
+        the <b>sales</b> it should bring in. The last line lists exactly what changes in your
+        account.
       </p>
     ),
   },
@@ -334,10 +346,12 @@ export const STEPS: TourStep[] = [
     target: "action-preview",
     place: "left",
     click: true,
-    title: "Preview before anything changes",
+    title: "Preview it",
     body: () => (
       <>
-        <p>Preview runs the action as a dry run: every step, nothing sent to Klaviyo.</p>
+        <p>
+          <b>Preview</b> walks through every step <b>without changing anything</b> in Klaviyo.
+        </p>
         <ClickHint>Click Preview</ClickHint>
       </>
     ),
@@ -353,9 +367,9 @@ export const STEPS: TourStep[] = [
     title: "Exactly what Run would do",
     body: () => (
       <p>
-        The list it would create, the catalog fields it would set and the email flow it would
-        draft, with links into Klaviyo once it's live. <b>Run</b> does it for real, and the flow
-        stays a <b>draft</b> until you switch it on.
+        The list it would build, the catalog fields it would set and the email it would draft.{" "}
+        <b>Run</b> does it for real, the email stays a <b>draft</b> until you turn it on, and{" "}
+        <b>Done</b> links straight to each one in Klaviyo.
       </p>
     ),
   },
@@ -383,9 +397,9 @@ export const STEPS: TourStep[] = [
     title: "Orders, already drafted",
     body: () => (
       <p>
-        Every short product gets a draft order, grouped one per supplier and sized to last until
-        the delivery after this one. <b>Needed sooner</b> flags orders that would sell out before a
-        normal delivery arrives.
+        Every short product gets a draft order, <b>one per supplier</b>, sized to last until the
+        delivery after this one. <b>Needed sooner</b> flags anything that would sell out before a
+        normal delivery.
       </p>
     ),
   },
@@ -399,7 +413,7 @@ export const STEPS: TourStep[] = [
     title: "Open a supplier's order",
     body: () => (
       <>
-        <p>One row per supplier: units, cost and when it would arrive.</p>
+        <p>One row per supplier, with units, cost and when it arrives.</p>
         <ClickHint>Click the supplier</ClickHint>
       </>
     ),
@@ -413,8 +427,8 @@ export const STEPS: TourStep[] = [
     title: "Every product, sized for you",
     body: () => (
       <p>
-        Each short product with the quantity to order, its cost and when it lands. <b>Needed
-        sooner</b> marks the ones to rush.
+        Each product with <b>how many to order</b>, the cost and <b>when it lands</b>.{" "}
+        <b>Needed sooner</b> marks the ones to rush.
       </p>
     ),
   },
@@ -426,8 +440,8 @@ export const STEPS: TourStep[] = [
     title: "Send it to the supplier",
     body: () => (
       <p>
-        The email is written from the order. Copy it or open it in your mail app, and attach the
-        order with <b>Download PDF</b> at the top.
+        The email is written from the order. <b>Copy it</b> or open it in your mail app, and attach
+        the order with <b>Download PDF</b> at the top.
       </p>
     ),
   },
@@ -439,10 +453,12 @@ export const STEPS: TourStep[] = [
     body: () => (
       <>
         <p>
-          k:inventory re-syncs with Klaviyo daily, so the forecast, the actions and the orders keep
-          up as shoppers change their minds.
+          k:inventory syncs with Klaviyo <b>daily</b>, so the forecast, the actions and the orders
+          keep up as shoppers change their minds.
         </p>
-        <p className="subtle">Replay any time from Take the tour in the sidebar.</p>
+        <p className="subtle">
+          Replay it any time from <b>Take the tour</b> in the sidebar.
+        </p>
       </>
     ),
     next: "Finish",
