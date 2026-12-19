@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { stepAt } from "./steps";
 import { TourProvider } from "./Tour";
 
 vi.mock("../../api/hooks", () => ({ useOverview: () => ({ data: undefined }) }));
@@ -33,22 +34,22 @@ function renderAt(url: string) {
 describe("TourProvider", () => {
   it("opens at the step in ?tour, shows that step's page and moves with the keyboard", async () => {
     renderAt("/forecasting?tour=2");
-    expect(await screen.findByRole("heading", { name: "First, connect Klaviyo" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: stepAt(1).title })).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("/connect");
     expect(screen.getByText("Connect").closest("li")).toHaveAttribute("aria-current", "step");
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(screen.getByRole("heading", { name: "Only the access it needs" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: stepAt(2).title })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(screen.getByRole("heading", { name: "First, connect Klaviyo" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: stepAt(1).title })).toBeInTheDocument();
 
     // Esc hides the tour so the page can be used; the keys stop driving it until it's resumed.
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     fireEvent.click(screen.getByRole("button", { name: "Resume tour" }));
-    expect(screen.getByRole("heading", { name: "First, connect Klaviyo" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: stepAt(1).title })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Hide the tour to look around" }));
     fireEvent.click(screen.getByRole("button", { name: "Close tour" }));
