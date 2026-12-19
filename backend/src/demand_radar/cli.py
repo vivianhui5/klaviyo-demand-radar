@@ -6,6 +6,7 @@ uv run demand-radar seed --days 180 --before 2026-10-28   # backfill older histo
 uv run demand-radar seed --days 180 --from-sku SKU-1024   # history for new products
 uv run demand-radar ingest --days 120 --out data/klaviyo_panel.csv
 uv run demand-radar rees46 path/to/2019-Oct.csv --out data/rees46_panel.csv
+uv run demand-radar reset-history                         # fresh action log for a demo
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from demand_radar.data.simulate import (
     product_for,
     simulate_store,
 )
+from demand_radar.execution import AuditLog
 from demand_radar.klaviyo import KlaviyoClient
 
 
@@ -115,6 +117,12 @@ def _rees46(args: argparse.Namespace) -> None:
     print(f"Wrote {len(panel):,} rows for {panel['sku'].nunique()} products to {args.out}")
 
 
+def _reset_history(args: argparse.Namespace) -> None:
+    path = get_settings().audit_db_path
+    removed = AuditLog(path).clear()
+    print(f"Cleared {removed} action runs and all skips from {path}")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="demand-radar")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -152,6 +160,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--days", type=int, default=120)
     p.add_argument("--out", default="data/klaviyo_panel.csv")
     p.set_defaults(func=_ingest)
+
+    p = sub.add_parser(
+        "reset-history", help="clear the action log and skips (Klaviyo is left as it is)"
+    )
+    p.set_defaults(func=_reset_history)
 
     p = sub.add_parser("rees46", help="build a panel from the public REES46 dataset")
     p.add_argument("csv")
