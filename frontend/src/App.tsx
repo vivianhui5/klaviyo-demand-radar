@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy } from "react";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { ApiError } from "./api/client";
+import { AccessGate } from "./components/access/AccessGate";
 import { AppShell } from "./components/layout/AppShell";
 import { ActionsPage } from "./pages/actions/ActionsPage";
 import { ConnectPage } from "./pages/connect/ConnectPage";
@@ -53,7 +54,9 @@ const router = createBrowserRouter([
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <AccessGate>
+        <RouterProvider router={router} />
+      </AccessGate>
     </QueryClientProvider>
   );
 }
