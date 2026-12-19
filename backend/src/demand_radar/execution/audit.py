@@ -58,6 +58,16 @@ class AuditLog:
         self._db.row_factory = sqlite3.Row
         self._db.executescript(SCHEMA)
 
+    def clear(self) -> int:
+        """Forget every run and skip, so each suggestion is back to review. Returns runs removed.
+
+        Only the local log: anything a run already changed in Klaviyo stays.
+        """
+        with self._db:
+            runs = self._db.execute("DELETE FROM action_runs").rowcount
+            self._db.execute("DELETE FROM skipped_actions")
+        return runs
+
     def succeeded(self, action_key: str) -> bool:
         row = self._db.execute(
             "SELECT 1 FROM action_runs WHERE action_key = ? AND status = 'succeeded' "
