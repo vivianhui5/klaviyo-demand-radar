@@ -349,7 +349,9 @@ def test_callback_refuses_an_account_without_a_usable_id(connected_app):
     assert COOKIE not in response.cookies
 
 
-def test_oauth_routes_503_when_not_configured():
+def test_oauth_routes_503_when_not_configured(monkeypatch):
+    # Ignore any local backend/.env, which may configure an OAuth app.
+    monkeypatch.setattr("demand_radar.api.app.get_settings", lambda: Settings(_env_file=None))
     api = TestClient(create_app(demo_service()), follow_redirects=False)
     assert api.get("/oauth/start").status_code == 503
     assert api.get("/api/connection").json() == {
