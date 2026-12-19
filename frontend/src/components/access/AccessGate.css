@@ -78,6 +78,12 @@
   box-shadow: var(--shadow);
   padding: 24px;
 }
+.welcome-option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.welcome-option-head > i,
 .welcome-option > i {
   font-size: 24px;
   color: var(--ink-2);

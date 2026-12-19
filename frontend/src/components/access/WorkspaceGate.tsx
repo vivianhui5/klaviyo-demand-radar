@@ -3,6 +3,7 @@ import { OAUTH_START_URL } from "../../api/client";
 import { useChooseWorkspace, useConnection } from "../../api/hooks";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { Tag } from "../ui/Tag";
 import "./AccessGate.css";
 
 const OAUTH_ERRORS: Record<string, string> = {
@@ -42,7 +43,10 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
         )}
         <div className="welcome-options">
           <section className="welcome-option">
-            <Icon name="building-store" />
+            <div className="welcome-option-head">
+              <Icon name="building-store" />
+              <Tag meta={{ label: "Recommended", tone: "ok" }} />
+            </div>
             <h2>Explore the demo store</h2>
             <p>
               A sample store with six months of shopper activity in a real Klaviyo account. Run
