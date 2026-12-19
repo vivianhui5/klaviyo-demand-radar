@@ -33,7 +33,9 @@ class Settings(BaseSettings):
     # Fernet key that encrypts stored tokens. Generate one with:
     #   uv run python -m demand_radar.oauth.keygen
     token_encryption_key: SecretStr | None = None
-    oauth_redirect_uri: str = "http://127.0.0.1:8000/oauth/callback"
+    # Through the frontend's origin (the dev server proxies /oauth), so the workspace
+    # cookie the callback sets belongs to the site the app runs on.
+    oauth_redirect_uri: str = "http://localhost:3000/oauth/callback"
     token_db_path: str = "tokens.sqlite"
     # Signs the cookie that ties a visitor to their workspace. Defaults to one derived
     # from token_encryption_key, so a deploy needs no extra secret.

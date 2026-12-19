@@ -44,7 +44,7 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Set `VITE_API_URL` (see `frontend/.env.example`) to point at another API. `npm run gen:api` regenerates `src/api/schema.d.ts` from the running API's OpenAPI document. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+The dev server proxies `/api`, `/oauth` and `/health` to the API, so the app and API share one origin as they do in production. Set `VITE_API_URL` (see `frontend/.env.example`) only to point at another API. `npm run gen:api` regenerates `src/api/schema.d.ts` from the running API's OpenAPI document. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 **Guided tour.** *Take the tour* in the sidebar walks through the app on live data along a timeline of five chapters: Connect, See, Plan, Act and Order. Steps that move between pages ask you to click the real link, and it opens a real example on the way: an action's details and its Preview, then a supplier's order with its email. The card can be dragged anywhere. Hide it (the eye button, or Esc) to use the page freely, then *Resume tour* to pick up at the same step. `?tour=N` opens it at step N (for example `http://localhost:3000/?tour=9`), which helps when recording a demo. Steps live in `frontend/src/components/tour/steps.tsx` and point at `data-tour` anchors on each page; a test fails if an anchor goes missing.
 
@@ -84,7 +84,7 @@ The `Dockerfile` builds one image: the API serves the built frontend from the sa
 
 1. In Klaviyo, go to https://www.klaviyo.com/manage-apps and create an app.
 2. Copy its client ID and client secret.
-3. Set the redirect URL allowlist to `<public URL>/oauth/callback`, for example `https://your-app.up.railway.app/oauth/callback`. Klaviyo matches it exactly. Several URLs are allowed, separated by spaces or newlines; add `http://127.0.0.1:8000/oauth/callback` for local development.
+3. Set the redirect URL allowlist to `<public URL>/oauth/callback`, for example `https://your-app.up.railway.app/oauth/callback`. Klaviyo matches it exactly. Several URLs are allowed, separated by spaces or newlines; add `http://localhost:3000/oauth/callback` for local development (the dev server proxies it to the API).
 4. Choose the scopes the app requests (`SCOPES` in `backend/src/demand_radar/oauth/flow.py`): `accounts:read`, `catalogs:read`, `catalogs:write`, `events:read`, `flows:read`, `flows:write`, `lists:read`, `lists:write`, `metrics:read`, `profiles:read`, `profiles:write`, `templates:read`, `templates:write`.
 5. Set the variables on the server:
    - `DEMAND_RADAR_KLAVIYO_CLIENT_ID` and `DEMAND_RADAR_KLAVIYO_CLIENT_SECRET`: from step 2.
