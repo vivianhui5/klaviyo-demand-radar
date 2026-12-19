@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API (the local frontend).
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
+    # Hosted demo: visitors must enter this code before the API answers. Unset locally.
+    access_code: SecretStr | None = None
+    # Built frontend to serve from the API (the Docker image sets it). Unset in development,
+    # where Vite serves the frontend.
+    static_dir: str | None = None
+
     @property
     def oauth_configured(self) -> bool:
         return bool(
