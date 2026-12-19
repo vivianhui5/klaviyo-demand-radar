@@ -1,0 +1,50 @@
+.gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--shell);
+  padding: 24px;
+}
+.gate-card {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--panel);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  padding: 32px;
+}
+.gate-brand {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.gate-card h1 {
+  font-size: 20px;
+  margin: 0;
+}
+.gate-card p {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.gate-card label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.gate-card input {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  margin-bottom: 8px;
+}
+.gate-card input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.gate-card .gate-error {
+  color: var(--bad-ink);
+  margin-top: -4px;
+}

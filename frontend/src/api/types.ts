@@ -28,6 +28,7 @@ export type PurchaseOrder = Schemas["PurchaseOrder"];
 export type RunStep = RunResult["steps"][number];
 
 export type Health = Schemas["Health"];
+export type Access = Schemas["AccessOut"];
 export type Connection = Schemas["ConnectionOut"];
 export type Impact = Schemas["ImpactOut"];
 export type PolicyTotals = Schemas["PolicyTotals"];
