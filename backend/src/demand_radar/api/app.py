@@ -11,6 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from demand_radar import __version__
+from demand_radar.api.access import install_access_gate
+from demand_radar.api.frontend import serve_frontend
 from demand_radar.api.schemas import (
     ActionOut,
     ActivityOut,
@@ -91,6 +93,7 @@ def create_app(
         allow_methods=["GET", "POST", "PUT"],
         allow_headers=["content-type"],
     )
+    install_access_gate(app, settings.access_code)
 
     def get_service(request: Request) -> StoreService:
         """The loaded store, loading it once even when requests arrive together."""
@@ -422,6 +425,8 @@ def create_app(
             for supplier, ls in sorted(lines.items())
         ]
 
+    if settings.static_dir:
+        serve_frontend(app, settings.static_dir)
     return app
 
 
