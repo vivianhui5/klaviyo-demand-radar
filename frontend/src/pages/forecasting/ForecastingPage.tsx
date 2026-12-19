@@ -62,7 +62,7 @@ function AccuracyDetails({ data }: { data: Backtest }) {
   return (
     <>
       <div className="grid g-main section">
-        <Card>
+        <Card tour="improvement-chart">
           <CardHead
             title="Improvement over a sales-only forecast"
             sub="How much less error k:inventory makes than forecasting from past sales alone"
@@ -71,7 +71,7 @@ function AccuracyDetails({ data }: { data: Backtest }) {
             <ImprovementChart scores={[overall, ...data.by_category]} />
           </CardBody>
         </Card>
-        <Card>
+        <Card tour="lead-chart">
           <CardHead title="How early each signal moves" sub="Median days a signal leads orders" />
           <CardBody>
             <SignalLeadChart leads={data.leads} />

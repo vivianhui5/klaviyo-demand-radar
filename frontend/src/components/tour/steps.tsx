@@ -150,6 +150,32 @@ export const STEPS: TourStep[] = [
   {
     chapter: 1,
     route: ({ productPath }) => productPath,
+    target: "status-banner",
+    place: "below",
+    title: "Where this product stands",
+    body: () => (
+      <p>
+        One line on what's happening: <b>when it runs out</b>, when the next restock lands, and{" "}
+        <b>what to do</b> about it.
+      </p>
+    ),
+  },
+  {
+    chapter: 1,
+    route: ({ productPath }) => productPath,
+    target: "product-metrics",
+    place: "below",
+    title: "The numbers behind it",
+    body: () => (
+      <p>
+        How long stock lasts, what's <b>on hand</b>, the <b>30-day forecast</b> compared with
+        sales alone, and the <b>money at stake</b>.
+      </p>
+    ),
+  },
+  {
+    chapter: 1,
+    route: ({ productPath }) => productPath,
     target: "demand-chart",
     place: "right",
     title: "Demand shows up before sales do",
@@ -260,6 +286,32 @@ export const STEPS: TourStep[] = [
       <p>
         <b>Test accuracy</b> replays your past sales with the events you ticked and changes
         nothing. <b>Save and use</b> re-forecasts every product with them.
+      </p>
+    ),
+  },
+  {
+    chapter: 2,
+    route: "/forecasting",
+    target: "improvement-chart",
+    place: "right",
+    title: "Better in every category",
+    body: () => (
+      <p>
+        How much <b>less error</b> the forecast makes than past sales alone, overall and for{" "}
+        <b>each category</b>.
+      </p>
+    ),
+  },
+  {
+    chapter: 2,
+    route: "/forecasting",
+    target: "lead-chart",
+    place: "left",
+    title: "How much warning you get",
+    body: () => (
+      <p>
+        How many <b>days before orders</b> each event usually moves. The earlier it moves, the more
+        time you have to act.
       </p>
     ),
   },

@@ -23,7 +23,7 @@ export function ProductMetrics({ detail }: { detail: ProductDetail }) {
   if (isSupplyRisk(p.status) || p.status === "reorder") {
     const soldOut = p.status === "sold_out";
     return (
-      <div className="grid g-4 section">
+      <div className="grid g-4 section" data-tour="product-metrics">
         {soldOut ? (
           <MetricCard
             label="Demand lost, last 30 days"
@@ -57,7 +57,7 @@ export function ProductMetrics({ detail }: { detail: ProductDetail }) {
   }
 
   return (
-    <div className="grid g-4 section">
+    <div className="grid g-4 section" data-tour="product-metrics">
       <MetricCard label="On hand" value={formatNumber(p.on_hand)} unit="units" />
       <MetricCard label="Days of stock" value={formatDays(p.runway_days)} delta="At forecast demand" />
       {forecastTile}
