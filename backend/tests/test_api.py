@@ -233,13 +233,13 @@ def test_concurrent_first_requests_load_the_store_once(demo_data, monkeypatch):
     calls = []
     started = threading.Event()
 
-    def slow_load(settings, connected=None):
+    def slow_load(settings):
         calls.append(1)
         started.set()
         time.sleep(0.2)  # a live load takes minutes; requests pile up meanwhile
         return StoreService(demo_data, AuditLog())
 
-    monkeypatch.setattr(StoreService, "from_settings", staticmethod(slow_load))
+    monkeypatch.setattr(StoreService, "demo", staticmethod(slow_load))
     client = TestClient(create_app())
     with ThreadPoolExecutor(4) as pool:
         codes = list(pool.map(lambda path: client.get(path).status_code, ["/api/overview"] * 4))

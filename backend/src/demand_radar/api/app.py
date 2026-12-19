@@ -1,12 +1,13 @@
 """HTTP API. Run locally with ``uv run uvicorn demand_radar.api.app:app --reload``."""
 
-import threading
 from collections import defaultdict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 import numpy as np
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
@@ -42,21 +43,31 @@ from demand_radar.api.schemas import (
     SkipRequest,
     Summary,
     UnusableMetricOut,
+    WorkspaceRequest,
     optional_text,
 )
 from demand_radar.api.store import LiveRunsUnavailable, StoreService
+from demand_radar.api.workspaces import (
+    DEMO,
+    DEMO_UNCHOSEN,
+    SessionCookie,
+    StoreFailed,
+    StoreLoading,
+    Workspace,
+    Workspaces,
+)
 from demand_radar.config import Settings, get_settings
 from demand_radar.data.klaviyo_ingest import UNASSIGNED_SUPPLIER
 from demand_radar.data.panel import INTENT_SIGNALS, Signal
 from demand_radar.decisions import KLAVIYO_MODES, ActionKind, PlannedAction
 from demand_radar.forecast import BacktestResult
 from demand_radar.forecast.backtest import HORIZON_DAYS, MIN_HISTORY_DAYS, WARMUP_DAYS
-from demand_radar.oauth import Connection, OAuthApp, OAuthClient, OAuthError, TokenStore
+from demand_radar.oauth import Accounts, OAuthApp, OAuthClient, OAuthError, TokenStore
 
 HISTORY_DAYS = 120
 
 
-def connection_from_settings(settings: Settings) -> Connection | None:
+def accounts_from_settings(settings: Settings) -> Accounts | None:
     if not settings.oauth_configured:
         return None
     assert settings.klaviyo_client_id and settings.klaviyo_client_secret
@@ -65,28 +76,31 @@ def connection_from_settings(settings: Settings) -> Connection | None:
         settings.klaviyo_client_id, settings.klaviyo_client_secret, settings.oauth_redirect_uri
     )
     store = TokenStore(settings.token_db_path, settings.token_encryption_key)
-    return Connection(settings, OAuthClient(app), store)
+    return Accounts(settings, OAuthClient(app), store)
 
 
-def create_app(
-    service: StoreService | None = None, connection: Connection | None = None
-) -> FastAPI:
-    """Build the app. Pass ``service`` to serve a given store (tests do);
-    otherwise one is loaded from settings on the first request that needs it.
+def create_app(service: StoreService | None = None, accounts: Accounts | None = None) -> FastAPI:
+    """Build the app. Pass ``service`` to serve it as the demo store (tests do);
+    otherwise the demo store is loaded from settings on the first request.
 
     No ``from __future__ import annotations`` in this module: FastAPI has to
     resolve the locally defined ``Service`` dependency at runtime.
     """
     settings = get_settings()
-    app = FastAPI(title="k:inventory", version=__version__)
-    app.state.service = service
-    # Loading a live account reads hundreds of thousands of events. Without a
-    # lock, every request that arrives during the load starts its own, and the
-    # parallel readers trip Klaviyo's rate limit and slow each other down.
-    service_lock = threading.Lock()
-    app.state.connection = (
-        connection if connection is not None else connection_from_settings(settings)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        workspaces.warm()  # start loading the demo store before the first visitor
+        yield
+
+    app = FastAPI(title="k:inventory", version=__version__, lifespan=lifespan)
+    workspaces = Workspaces(
+        settings,
+        accounts if accounts is not None else accounts_from_settings(settings),
+        SessionCookie.from_settings(settings),
+        demo=service,
     )
+    app.state.workspaces = workspaces
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -96,21 +110,33 @@ def create_app(
     install_access_gate(app, settings.access_code)
 
     def get_service(request: Request) -> StoreService:
-        """The loaded store, loading it once even when requests arrive together."""
-        with service_lock:
-            if request.app.state.service is None:
-                conn: Connection | None = request.app.state.connection
-                client = conn.client() if conn is not None and conn.status().connected else None
-                request.app.state.service = StoreService.from_settings(get_settings(), client)
-            return request.app.state.service
+        """The store of the visitor's workspace: the demo store or their own account."""
+        try:
+            return workspaces.store(workspaces.resolve(request))
+        except StoreLoading as err:
+            raise HTTPException(503, "store_loading", headers={"Retry-After": "3"}) from err
+        except StoreFailed as err:
+            raise HTTPException(502, "Couldn't read this Klaviyo account. Try again.") from err
 
-    def get_connection(request: Request) -> Connection:
-        conn = request.app.state.connection
-        if conn is None:
+    def get_accounts() -> Accounts:
+        if workspaces.accounts is None:
             raise HTTPException(503, "OAuth is not configured on this server")
-        return conn
+        return workspaces.accounts
 
-    Conn = Annotated[Connection, Depends(get_connection)]
+    def connection_out(workspace: Workspace) -> ConnectionOut:
+        status = (
+            workspaces.accounts.status(workspace.account_id)
+            if workspaces.accounts is not None
+            else None
+        )
+        return ConnectionOut(
+            oauth_configured=workspaces.accounts is not None,
+            workspace="account" if workspace.account_id else "demo",
+            chosen=workspace.chosen,
+            **(status.__dict__ if status is not None else {"connected": False}),
+        )
+
+    AccountsDep = Annotated[Accounts, Depends(get_accounts)]
 
     Service = Annotated[StoreService, Depends(get_service)]
 
@@ -153,13 +179,13 @@ def create_app(
         )
 
     @app.get("/oauth/start")
-    def oauth_start(conn: Conn) -> RedirectResponse:
-        return RedirectResponse(conn.start(), status_code=302)
+    def oauth_start(accounts: AccountsDep) -> RedirectResponse:
+        return RedirectResponse(accounts.start(), status_code=302)
 
     @app.get("/oauth/callback")
     def oauth_callback(
         request: Request,
-        conn: Conn,
+        accounts: AccountsDep,
         code: str | None = None,
         state: str | None = None,
         error: str | None = None,
@@ -168,31 +194,56 @@ def create_app(
         if error or not code or not state:
             return RedirectResponse(f"{target}?error={error or 'missing_code'}", status_code=302)
         try:
-            conn.finish(code, state)
+            status = accounts.finish(code, state)
         except ValueError:
             return RedirectResponse(f"{target}?error=invalid_state", status_code=302)
         except OAuthError as err:
             return RedirectResponse(f"{target}?error={err.error}", status_code=302)
-        request.app.state.service = None  # next request loads the connected account
-        return RedirectResponse(f"{target}?connected=1", status_code=302)
+        assert status.account_id is not None
+        workspaces.reload(status.account_id)  # a reconnect reads the account afresh
+        response = RedirectResponse(f"{target}?connected=1", status_code=302)
+        # Only this browser gets the cookie, so only it can open this account's store.
+        workspace = Workspace.for_account(status.account_id)
+        workspaces.cookie.write(response, request, workspace.key)
+        return response
 
     @app.get("/api/connection", response_model=ConnectionOut)
     def connection_status(request: Request) -> ConnectionOut:
-        conn: Connection | None = request.app.state.connection
-        if conn is None:
-            return ConnectionOut(oauth_configured=False, connected=False)
-        return ConnectionOut(**conn.status().__dict__)
+        return connection_out(workspaces.resolve(request))
+
+    @app.post("/api/workspace", response_model=ConnectionOut)
+    def choose_workspace(
+        body: WorkspaceRequest, request: Request, response: Response
+    ) -> ConnectionOut:
+        """Open the shared demo store, or go back to the choice (``none``).
+
+        Your own account is opened only by connecting it, never named here.
+        """
+        if body.workspace == "demo":
+            workspaces.cookie.write(response, request, DEMO)
+            return connection_out(Workspace(DEMO, chosen=True))
+        workspaces.cookie.clear(response)
+        return connection_out(DEMO_UNCHOSEN)
 
     @app.post("/api/connection/disconnect", response_model=ConnectionOut)
-    def disconnect(body: DisconnectRequest, request: Request, conn: Conn) -> ConnectionOut:
-        # The JSON body is required on purpose: a cross-site form can't send one
-        # without a CORS preflight, which the origin allowlist blocks.
+    def disconnect(
+        body: DisconnectRequest, request: Request, response: Response, accounts: AccountsDep
+    ) -> ConnectionOut:
+        """Revoke this visitor's account and delete what k:inventory kept for it.
+
+        The JSON body is required on purpose: a cross-site form can't send one
+        without a CORS preflight, which the origin allowlist blocks.
+        """
+        account_id = workspaces.resolve(request).account_id
+        if account_id is None:
+            raise HTTPException(409, "No Klaviyo account is connected in this browser")
         try:
-            conn.disconnect()
+            accounts.disconnect(account_id)
         except OAuthError as err:
             raise HTTPException(502, f"Klaviyo refused the revoke: {err.error}") from err
-        request.app.state.service = None
-        return ConnectionOut(**conn.status().__dict__)
+        workspaces.forget(account_id)
+        workspaces.cookie.clear(response)
+        return connection_out(DEMO_UNCHOSEN)
 
     @app.get("/api/overview", response_model=Overview)
     def overview(svc: Service) -> Overview:

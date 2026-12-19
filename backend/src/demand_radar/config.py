@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     token_encryption_key: SecretStr | None = None
     oauth_redirect_uri: str = "http://127.0.0.1:8000/oauth/callback"
     token_db_path: str = "tokens.sqlite"
+    # Signs the cookie that ties a visitor to their workspace. Defaults to one derived
+    # from token_encryption_key, so a deploy needs no extra secret.
+    session_secret: SecretStr | None = None
+    # Connected accounts kept loaded in memory at once (the demo store is always kept).
+    max_loaded_accounts: int = 3
+    # How long a request waits for a store that is still loading before answering 503
+    # "store_loading" (the frontend retries). Below hosting proxies' request timeouts.
+    store_wait_seconds: float = 20.0
     # Where the browser lands after connecting. Fixed here, never taken from the request.
     frontend_url: str = "http://localhost:3000"
 

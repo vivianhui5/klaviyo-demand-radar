@@ -25,9 +25,9 @@ CREATE TABLE IF NOT EXISTS oauth_states (
     verifier    TEXT NOT NULL,
     created_at  TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS connections (
-    id              INTEGER PRIMARY KEY CHECK (id = 1),  -- one connected account per install
-    account_id      TEXT,
+-- One row per connected Klaviyo account; each visitor's session points at one.
+CREATE TABLE IF NOT EXISTS accounts (
+    account_id      TEXT PRIMARY KEY,
     account_name    TEXT,
     access_token    BLOB NOT NULL,
     refresh_token   BLOB NOT NULL,
@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS connections (
     scope           TEXT NOT NULL,
     connected_at    TEXT NOT NULL
 );
+-- Replaced by accounts: it held a single connection per install.
+DROP TABLE IF EXISTS connections;
 """
 
 
@@ -75,18 +77,18 @@ class TokenStore:
             return None
         return self._fernet.decrypt(row["verifier"]).decode()
 
-    # ---------- connection ----------
+    # ---------- connected accounts ----------
 
-    def save(self, tokens: TokenSet, account_id: str | None, account_name: str | None) -> None:
+    def save(self, account_id: str, tokens: TokenSet, account_name: str | None) -> None:
         with self._lock, self._db:
             self._db.execute(
-                "INSERT INTO connections "
-                "(id, account_id, account_name, access_token, refresh_token, expires_at, scope, "
-                "connected_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT (id) DO UPDATE SET account_id = excluded.account_id, "
-                "account_name = excluded.account_name, access_token = excluded.access_token, "
-                "refresh_token = excluded.refresh_token, expires_at = excluded.expires_at, "
-                "scope = excluded.scope",
+                "INSERT INTO accounts "
+                "(account_id, account_name, access_token, refresh_token, expires_at, scope, "
+                "connected_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (account_id) DO UPDATE SET account_name = excluded.account_name, "
+                "access_token = excluded.access_token, refresh_token = excluded.refresh_token, "
+                "expires_at = excluded.expires_at, scope = excluded.scope, "
+                "connected_at = excluded.connected_at",
                 (
                     account_id,
                     account_name,
@@ -98,21 +100,24 @@ class TokenStore:
                 ),
             )
 
-    def update_tokens(self, tokens: TokenSet) -> None:
+    def update_tokens(self, account_id: str, tokens: TokenSet) -> None:
         with self._lock, self._db:
             self._db.execute(
-                "UPDATE connections SET access_token = ?, refresh_token = ?, expires_at = ?, "
-                "scope = ? WHERE id = 1",
+                "UPDATE accounts SET access_token = ?, refresh_token = ?, expires_at = ?, "
+                "scope = ? WHERE account_id = ?",
                 (
                     self._encrypt(tokens.access_token),
                     self._encrypt(tokens.refresh_token),
                     tokens.expires_at.isoformat(),
                     tokens.scope,
+                    account_id,
                 ),
             )
 
-    def load(self) -> tuple[TokenSet, dict[str, str | None]] | None:
-        row = self._db.execute("SELECT * FROM connections WHERE id = 1").fetchone()
+    def load(self, account_id: str) -> tuple[TokenSet, dict[str, str | None]] | None:
+        row = self._db.execute(
+            "SELECT * FROM accounts WHERE account_id = ?", (account_id,)
+        ).fetchone()
         if row is None:
             return None
         try:
@@ -132,9 +137,9 @@ class TokenStore:
         }
         return tokens, info
 
-    def clear(self) -> None:
+    def clear(self, account_id: str) -> None:
         with self._lock, self._db:
-            self._db.execute("DELETE FROM connections")
+            self._db.execute("DELETE FROM accounts WHERE account_id = ?", (account_id,))
 
     def _encrypt(self, value: SecretStr) -> bytes:
         return self._fernet.encrypt(value.get_secret_value().encode())

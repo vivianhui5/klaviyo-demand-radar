@@ -1,7 +1,7 @@
 """Connect a merchant's Klaviyo account through OAuth with PKCE."""
 
 from demand_radar.oauth.connection import (
-    Connection,
+    Accounts,
     ConnectionStatus,
     NotConnected,
     RefreshingTokenAuth,
@@ -11,7 +11,7 @@ from demand_radar.oauth.store import TokenStore
 
 __all__ = [
     "SCOPES",
-    "Connection",
+    "Accounts",
     "ConnectionStatus",
     "NotConnected",
     "OAuthApp",
