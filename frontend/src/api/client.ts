@@ -17,7 +17,8 @@ import type {
   SkipRequest,
 } from "./types";
 
-export const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+/** Same origin by default: production serves the app from the API, and the dev server proxies it. */
+export const BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
 /** A non-2xx response. `detail` is FastAPI's error message when it sent one. */
 export class ApiError extends Error {
