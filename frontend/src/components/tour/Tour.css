@@ -53,8 +53,9 @@
   color: var(--ink-2);
   line-height: 1.5;
 }
-.tour-stat {
+.tour-body b {
   color: var(--ink);
+  font-weight: 600;
 }
 .tour-hint {
   display: flex;
@@ -69,7 +70,7 @@
 /* Chapter timeline across the top; it is also the handle for dragging the card. */
 .tour-timeline {
   display: flex;
-  margin: 0 64px 10px 0;
+  margin: 0 96px 10px 0;
   padding: 2px 0 0;
   list-style: none;
   cursor: grab;
@@ -154,4 +155,27 @@
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+}
+/* Hidden tour: a small pill to pick up where you left off. */
+.tour-pill {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+}
+.tour-pill .btn-primary {
+  border-radius: 999px;
+}
+.tour-pill-where {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }

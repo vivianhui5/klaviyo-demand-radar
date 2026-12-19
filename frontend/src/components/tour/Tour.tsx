@@ -107,6 +107,8 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   const [view, setView] = useState({ width: window.innerWidth, height: window.innerHeight });
   // Once dragged, the card stays where it was dropped for the rest of the tour.
   const [pinned, setPinned] = useState<Point | null>(null);
+  // Hidden: the tour shrinks to a Resume pill so the page can be shown and used freely.
+  const [hidden, setHidden] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const step = stepAt(index);
 
@@ -138,9 +140,9 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   };
 
   // Document listeners read the latest handlers through a ref, so they subscribe once.
-  const latest = useRef({ go, next, onClose, index });
+  const latest = useRef({ go, next, index });
   useEffect(() => {
-    latest.current = { go, next, onClose, index };
+    latest.current = { go, next, index };
   });
 
   // Show the step's page.
@@ -153,15 +155,18 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     const search = new URLSearchParams(location.search);
     const hadTour = search.has("tour");
     search.delete("tour");
+    if (hidden) return;
     if (route && location.pathname !== route) void navigate(route);
     else if (hadTour) void navigate({ search: search.toString() }, { replace: true });
-    // Only when the step changes: the user may browse elsewhere mid-step.
+    // Only when the step changes or the tour comes back from hidden: the user may
+    // browse elsewhere mid-step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+  }, [index, hidden]);
 
   // Track the target. Pages load data and charts render late, so poll its box
   // rather than measuring once; only re-render when it actually moved.
   useEffect(() => {
+    if (hidden) return;
     let scrolled = false;
     let opened = false;
     const tick = () => {
@@ -199,7 +204,7 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
       window.clearTimeout(patience);
       window.clearInterval(timer);
     };
-  }, [step, index]);
+  }, [step, index, hidden]);
 
   // The card's size depends on the step's text; placement needs it.
   useEffect(() => {
@@ -213,13 +218,13 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     return () => {
       observer.disconnect();
     };
-  }, [host]);
+  }, [host, hidden]);
 
   useEffect(() => {
     cardRef.current
       ?.querySelector<HTMLButtonElement>(".tour-buttons .btn-primary")
       ?.focus({ preventScroll: true });
-  }, [index, host]);
+  }, [index, host, hidden]);
 
   useEffect(() => {
     const onResize = () => {
@@ -233,7 +238,7 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
 
   // Navigation steps continue when the link in the target is clicked, by the user or by Next.
   useEffect(() => {
-    if (!step.click) return;
+    if (!step.click || hidden) return;
     const onClick = (e: MouseEvent) => {
       const el = find(step.target);
       const link = el && clickableIn(el);
@@ -248,21 +253,25 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     return () => {
       document.removeEventListener("click", onClick, true);
     };
-  }, [step]);
+  }, [step, hidden]);
 
   useEffect(() => {
+    if (hidden) return;
+    const hide = () => {
+      setHidden(true);
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const { go: goTo, next: forward, onClose: close, index: at } = latest.current;
+      const { go: goTo, next: forward, index: at } = latest.current;
       if (e.key === "ArrowRight") forward();
       else if (e.key === "ArrowLeft") goTo(at - 1);
-      else if (e.key === "Escape") close();
+      else if (e.key === "Escape") hide();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [hidden]);
 
   const onGripDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button !== 0 || !cardRef.current) return;
@@ -287,6 +296,28 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   const waiting = !!step.target && !box && gaveUp !== index;
   const pos = pinned ? clampToView(pinned, cardSize, view) : placeCard(box, cardSize, view, step.place);
   const pad = 6;
+
+  if (hidden)
+    return createPortal(
+      <div className="tour-pill" role="region" aria-label="Tour paused">
+        <Button
+          variant="primary"
+          size="sm"
+          icon="player-play"
+          onClick={() => {
+            setHidden(false);
+          }}
+        >
+          Resume tour
+        </Button>
+        <span className="tour-pill-where">
+          {CHAPTERS[step.chapter]} · {index + 1} of {STEPS.length}
+        </span>
+        <Button variant="ghost" size="sm" icon="x" aria-label="Close tour" onClick={onClose} />
+      </div>,
+      // On the page, not in a dialog: the drawer may close while the tour is hidden.
+      document.body,
+    );
 
   return createPortal(
     <div className="tour" aria-live="polite">
@@ -323,6 +354,16 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
               }}
             />
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="eye-off"
+            aria-label="Hide the tour to look around"
+            title="Hide the tour to look around"
+            onClick={() => {
+              setHidden(true);
+            }}
+          />
           <Button variant="ghost" size="sm" icon="x" aria-label="Close tour" onClick={onClose} />
         </div>
         <ol
