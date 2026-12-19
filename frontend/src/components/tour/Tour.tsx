@@ -158,10 +158,11 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     if (hidden) return;
     if (route && location.pathname !== route) void navigate(route);
     else if (hadTour) void navigate({ search: search.toString() }, { replace: true });
-    // Only when the step changes or the tour comes back from hidden: the user may
-    // browse elsewhere mid-step.
+    // Only when the step changes, its page becomes known (a product step opened by
+    // ?tour=N waits for the product list) or the tour comes back from hidden: the
+    // user may browse elsewhere mid-step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, hidden]);
+  }, [index, hidden, route]);
 
   // Track the target. Pages load data and charts render late, so poll its box
   // rather than measuring once; only re-render when it actually moved.
