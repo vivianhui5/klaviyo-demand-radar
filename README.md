@@ -47,3 +47,17 @@ npm run dev        # http://localhost:3000
 Set `VITE_API_URL` (see `frontend/.env.example`) to point at another API. `npm run gen:api` regenerates `src/api/schema.d.ts` from the running API's OpenAPI document. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 **Guided tour.** *Take the tour* in the sidebar walks through the app on live data along a timeline of five chapters: Connect, See, Plan, Act and Order. Steps that move between pages ask you to click the real link, and it opens a real example on the way: an action's details and its Preview, then a supplier's order with its email. The card can be dragged anywhere. Hide it (the eye button, or Esc) to use the page freely, then *Resume tour* to pick up at the same step. `?tour=N` opens it at step N (for example `http://localhost:3000/?tour=9`), which helps when recording a demo. Steps live in `frontend/src/components/tour/steps.tsx` and point at `data-tour` anchors on each page; a test fails if an anchor goes missing.
+
+## Deploying
+
+The `Dockerfile` builds one image: the API serves the built frontend from the same origin, so there's no CORS and the browser always sends the access cookie. `railway.json` deploys it to [Railway](https://railway.com) with a health check on `/health`.
+
+1. Create a service from this repo and attach a volume at `/data`. The action log, connected tokens and the cached Klaviyo events live there, so they survive redeploys.
+2. Set the variables from `.env.example`, plus:
+   - `DEMAND_RADAR_ACCESS_CODE`: visitors type this once before the app loads. Anyone who has the URL could otherwise run live actions on the connected account. The API answers `401` without the cookie, except `/health` and the OAuth callback (which has its own one-time state check).
+   - `DEMAND_RADAR_FRONTEND_URL` and `DEMAND_RADAR_OAUTH_REDIRECT_URI`: the public URL, and that URL plus `/oauth/callback`. Allowlist the callback in the Klaviyo app's settings.
+3. Deploy with `railway up`.
+
+It runs a single worker on purpose. The store is loaded into memory once (a live account means hundreds of thousands of events), so a second worker would load it again and split the action log's view of state.
+
+Before a demo, `uv run demand-radar reset-history` clears the action log and skips, so every suggestion is back to *To review*. Anything a live run already changed in Klaviyo stays as it is. On Railway, run it with `railway ssh` inside the container.
