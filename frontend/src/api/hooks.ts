@@ -1,5 +1,5 @@
 /** React Query hooks, one per endpoint. Components never call `api` directly. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { RunRequest, SkipRequest } from "./types";
 
@@ -64,12 +64,29 @@ export const useImpact = () =>
 export const useConnection = () =>
   useQuery({ queryKey: queryKeys.connection, queryFn: api.connection });
 
-/** Disconnects the Klaviyo account; the store behind every page changes, so refetch all. */
+/** Forget every store-derived query, so nothing from the previous store flashes on screen. */
+function resetStore(client: QueryClient) {
+  return client.resetQueries({ predicate: (query) => query.queryKey[0] !== "access" });
+}
+
+/** Disconnects this browser's Klaviyo account; the store behind every page changes. */
 export function useDisconnect() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: api.disconnect,
-    onSettled: () => client.invalidateQueries(),
+    onSettled: () => resetStore(client),
+  });
+}
+
+/** Opens the shared demo store, or goes back to the choice. */
+export function useChooseWorkspace() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.chooseWorkspace,
+    onSuccess: async (connection) => {
+      await resetStore(client);
+      client.setQueryData(queryKeys.connection, connection);
+    },
   });
 }
 

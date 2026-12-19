@@ -1,6 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { ApiError } from "../../api/client";
+import { ApiError, isStoreLoading } from "../../api/client";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import "./QueryState.css";
@@ -74,6 +74,11 @@ export function QueryState<T>({
   loadingLabel,
   unavailableTitle = "Not available for this store",
 }: QueryStateProps<T>) {
+  if (query.isPending && isStoreLoading(query.failureReason)) {
+    return (
+      <Loading label="Reading the store from Klaviyo. The first time takes a few minutes" />
+    );
+  }
   if (query.isPending) return <Loading label={loadingLabel} />;
   if (query.isError && isUnavailable(query.error)) {
     return (
