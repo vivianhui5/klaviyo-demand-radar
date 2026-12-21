@@ -11,9 +11,9 @@ from demand_radar.api.frontend import serve_frontend
 from demand_radar.execution import AuditLog
 
 
-def gated_app(code: str | None) -> FastAPI:
+def gated_app(code: str | None, secure_cookies: bool = False) -> FastAPI:
     app = FastAPI()
-    install_access_gate(app, SecretStr(code) if code else None)
+    install_access_gate(app, SecretStr(code) if code else None, secure_cookies=secure_cookies)
 
     @app.get("/api/overview")
     def overview() -> dict:
@@ -104,6 +104,14 @@ def test_failures_expire_and_are_pruned():
     now[0] = 61
     assert not limiter.blocked("a")
     assert limiter._failures == {}
+
+
+def test_access_cookie_is_secure_when_deployed_even_over_http():
+    local = TestClient(gated_app("tulip")).post("/api/access", json={"code": "tulip"})
+    assert "secure" not in local.headers["set-cookie"].lower()
+    deployed = TestClient(gated_app("tulip", secure_cookies=True))
+    response = deployed.post("/api/access", json={"code": "tulip"})
+    assert "secure" in response.headers["set-cookie"].lower()
 
 
 @pytest.fixture

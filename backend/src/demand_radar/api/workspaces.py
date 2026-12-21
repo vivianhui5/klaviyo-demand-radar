@@ -59,19 +59,24 @@ DEMO_UNCHOSEN = Workspace(DEMO, chosen=False)
 class SessionCookie:
     """Signs the workspace key so a visitor can't name someone else's account."""
 
-    def __init__(self, secret: bytes) -> None:
+    def __init__(self, secret: bytes, *, secure: bool = False) -> None:
         self._secret = secret
+        # Forced on when deployed, so the Secure flag never hangs on a forwarded
+        # scheme header a client could spoof. Off locally, where the app runs on http.
+        self._secure = secure
 
     @classmethod
     def from_settings(cls, settings: Settings) -> SessionCookie:
+        secure = bool(settings.static_dir)
         if settings.session_secret:
-            return cls(settings.session_secret.get_secret_value().encode())
+            return cls(settings.session_secret.get_secret_value().encode(), secure=secure)
         if settings.token_encryption_key:
             # Derived, so one secret configures both; the label keeps the uses apart.
             key = settings.token_encryption_key.get_secret_value().encode()
-            return cls(hmac.new(key, b"k:inventory session", hashlib.sha256).digest())
+            derived = hmac.new(key, b"k:inventory session", hashlib.sha256).digest()
+            return cls(derived, secure=secure)
         # Nothing configured (local development): sessions last until a restart.
-        return cls(secrets.token_bytes(32))
+        return cls(secrets.token_bytes(32), secure=secure)
 
     def _sign(self, value: str) -> str:
         return hmac.new(self._secret, value.encode(), hashlib.sha256).hexdigest()
@@ -90,7 +95,7 @@ class SessionCookie:
             max_age=COOKIE_MAX_AGE,
             httponly=True,
             samesite="lax",
-            secure=request.url.scheme == "https",
+            secure=self._secure or request.url.scheme == "https",
         )
 
     def clear(self, response: Response) -> None:

@@ -109,7 +109,8 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
         allow_methods=["GET", "POST", "PUT"],
         allow_headers=["content-type"],
     )
-    install_access_gate(app, settings.access_code)
+    # Deployed (serving the built frontend) means https behind the host's proxy.
+    install_access_gate(app, settings.access_code, secure_cookies=bool(settings.static_dir))
 
     def get_service(request: Request) -> StoreService:
         """The store of the visitor's workspace: the demo store or their own account."""
