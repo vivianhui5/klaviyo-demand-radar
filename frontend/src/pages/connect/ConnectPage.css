@@ -70,3 +70,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.connect-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
