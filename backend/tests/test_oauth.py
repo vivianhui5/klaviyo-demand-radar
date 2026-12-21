@@ -193,6 +193,18 @@ def test_session_cookie_rejects_tampering():
     assert client.get("/read").json()["value"] is None
 
 
+def test_session_cookie_is_secure_when_deployed(tmp_path):
+    app = FastAPI()
+
+    @app.get("/set")
+    def set_cookie(request: Request, response: Response) -> dict:
+        settings = Settings(_env_file=None, static_dir=str(tmp_path))
+        SessionCookie.from_settings(settings).write(response, request, "demo")
+        return {}
+
+    assert "secure" in TestClient(app).get("/set").headers["set-cookie"].lower()
+
+
 def test_loaded_accounts_are_evicted_least_recently_used_first(tmp_path, monkeypatch):
     settings = Settings(_env_file=None, audit_db_path=str(tmp_path / "a.sqlite"))
     settings.max_loaded_accounts = 1

@@ -98,8 +98,14 @@ class FailureLimiter:
         self._failures.pop(client, None)
 
 
-def install_access_gate(app: FastAPI, code: SecretStr | None) -> None:
-    """Add the gate's middleware and routes. A no-op gate when ``code`` is unset."""
+def install_access_gate(
+    app: FastAPI, code: SecretStr | None, *, secure_cookies: bool = False
+) -> None:
+    """Add the gate's middleware and routes. A no-op gate when ``code`` is unset.
+
+    ``secure_cookies`` forces the cookie's Secure flag (set when deployed), so it
+    doesn't hang on a forwarded scheme header a client could spoof.
+    """
     expected = _token(code.get_secret_value()) if code else None
     limiter = FailureLimiter()
 
@@ -141,6 +147,6 @@ def install_access_gate(app: FastAPI, code: SecretStr | None) -> None:
             max_age=COOKIE_MAX_AGE,
             httponly=True,
             samesite="lax",
-            secure=request.url.scheme == "https",
+            secure=secure_cookies or request.url.scheme == "https",
         )
         return response
