@@ -55,11 +55,21 @@ class TokenStore:
 
     # ---------- pending authorizations ----------
 
-    def save_state(self, state: str, verifier: str) -> None:
+    def save_state(self, state: str, verifier: str, now: datetime | None = None) -> None:
+        """Remember a pending authorization, dropping expired ones.
+
+        Pruned here as well as in ``pop_state``: visitors who open the consent
+        screen and never come back would otherwise leave rows forever.
+        """
+        now = now or datetime.now(UTC)
         with self._lock, self._db:
             self._db.execute(
+                "DELETE FROM oauth_states WHERE created_at < ?",
+                ((now - STATE_TTL).isoformat(),),
+            )
+            self._db.execute(
                 "INSERT INTO oauth_states (state, verifier, created_at) VALUES (?, ?, ?)",
-                (state, self._fernet.encrypt(verifier.encode()), _now()),
+                (state, self._fernet.encrypt(verifier.encode()), now.isoformat(timespec="seconds")),
             )
 
     def pop_state(self, state: str, now: datetime | None = None) -> str | None:

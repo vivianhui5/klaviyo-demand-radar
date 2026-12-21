@@ -133,6 +133,13 @@ def test_states_work_once_and_expire(tmp_path):
     assert store.pop_state("s2", now=datetime.now(UTC) + timedelta(minutes=11)) is None
 
 
+def test_saving_a_state_prunes_abandoned_ones(tmp_path):
+    store = TokenStore(tmp_path / "t.sqlite", KEY)
+    store.save_state("abandoned", "v1", now=datetime.now(UTC) - timedelta(minutes=11))
+    store.save_state("fresh", "v2")
+    assert [r[0] for r in store._db.execute("SELECT state FROM oauth_states")] == ["fresh"]
+
+
 @respx.mock
 def test_auth_refreshes_near_expiry_and_persists(tmp_path):
     store = TokenStore(tmp_path / "t.sqlite", KEY)
