@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from demand_radar.api import access
-from demand_radar.api.access import COOKIE, install_access_gate
+from demand_radar.api.access import COOKIE, FailureLimiter, install_access_gate
 from demand_radar.api.frontend import serve_frontend
 from demand_radar.execution import AuditLog
 
@@ -73,6 +73,37 @@ def test_changing_the_code_signs_everyone_out():
     old.post("/api/access", json={"code": "tulip"})
     new = TestClient(gated_app("daisy"), cookies={COOKIE: old.cookies[COOKIE]})
     assert new.get("/api/overview").status_code == 401
+
+
+def test_api_docs_need_the_code_when_one_is_set():
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert TestClient(gated_app(None)).get(path).status_code == 200
+        assert TestClient(gated_app("tulip")).get(path).status_code == 401
+    client = TestClient(gated_app("tulip"))
+    client.post("/api/access", json={"code": "tulip"})
+    assert client.get("/openapi.json").status_code == 200
+
+
+def test_repeated_wrong_codes_are_refused_per_client():
+    app = gated_app("tulip")
+    guesser = TestClient(app, headers={"x-forwarded-for": "203.0.113.7, 10.0.0.1"})
+    for _ in range(access.MAX_FAILURES):
+        assert guesser.post("/api/access", json={"code": "rose"}).status_code == 401
+    blocked = guesser.post("/api/access", json={"code": "tulip"})  # even the right code
+    assert blocked.status_code == 429 and "retry-after" in blocked.headers
+    neighbour = TestClient(app, headers={"x-forwarded-for": "198.51.100.2"})
+    assert neighbour.post("/api/access", json={"code": "tulip"}).status_code == 204
+
+
+def test_failures_expire_and_are_pruned():
+    now = [0.0]
+    limiter = FailureLimiter(max_failures=2, window_seconds=60, clock=lambda: now[0])
+    limiter.fail("a")
+    limiter.fail("a")
+    assert limiter.blocked("a") and not limiter.blocked("b")
+    now[0] = 61
+    assert not limiter.blocked("a")
+    assert limiter._failures == {}
 
 
 @pytest.fixture
