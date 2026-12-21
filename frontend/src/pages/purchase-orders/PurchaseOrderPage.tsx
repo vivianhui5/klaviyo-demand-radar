@@ -24,12 +24,12 @@ export function PurchaseOrderPage() {
         actions={
           order && (
             <Button
-              icon="download"
+              icon="printer"
               onClick={() => {
                 window.print();
               }}
             >
-              Download PDF
+              Print or save PDF
             </Button>
           )
         }

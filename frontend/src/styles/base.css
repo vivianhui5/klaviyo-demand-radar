@@ -165,7 +165,7 @@ p {
   display: contents;
 }
 
-/* Printing (Download PDF on purchase orders): just the page content. */
+/* Printing (Print or save PDF on purchase orders): just the page content. */
 @media print {
   .sidebar,
   .skip-link,
