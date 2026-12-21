@@ -1,5 +1,6 @@
 """Stores load in the background, so a slow live account never holds a request open."""
 
+import sqlite3
 import threading
 
 import pytest
@@ -94,3 +95,79 @@ def test_the_api_answers_503_with_retry_after_while_loading(monkeypatch, service
     release.set()
     monkeypatch.setattr(settings, "store_wait_seconds", 5)
     assert api.get("/api/overview").status_code == 200
+
+
+# ---------- closing stores ----------
+
+
+@pytest.fixture(scope="module")
+def small_data():
+    return load_demo(seed=7, n_skus=4, days=150)
+
+
+def closed(svc: StoreService) -> bool:
+    try:
+        svc.audit.history()
+    except sqlite3.ProgrammingError:
+        return True
+    return False
+
+
+def account_workspaces(tmp_path, load) -> Workspaces:
+    settings = Settings(_env_file=None, audit_db_path=str(tmp_path / "a.sqlite"))
+    settings.max_loaded_accounts = 1
+    ws = Workspaces(settings, None, SessionCookie(b"k" * 32), demo=None)
+    ws._load = load  # type: ignore[method-assign]
+    return ws
+
+
+def test_evicted_reloaded_and_forgotten_stores_are_closed(tmp_path, small_data):
+    made: dict[str, StoreService] = {}
+
+    def load(workspace):
+        made[workspace.key] = StoreService(small_data, AuditLog())
+        return made[workspace.key]
+
+    ws = account_workspaces(tmp_path, load)
+    a, b = Workspace.for_account("AB12"), Workspace.for_account("CD34")
+    first = ws.store(a, wait_seconds=5)
+    ws.store(b, wait_seconds=5)  # evicts AB12
+    assert closed(first)
+    second = made[b.key]
+    ws.reload("CD34")
+    assert closed(second)
+    third = ws.store(b, wait_seconds=5)
+    ws.forget("CD34")
+    assert closed(third)
+
+
+def test_disconnecting_during_a_load_discards_what_it_loaded(tmp_path, small_data):
+    release = threading.Event()
+    loaded: list[StoreService] = []
+    ws = account_workspaces(tmp_path, None)
+    folder = ws.folder("AB12")
+
+    def slow(workspace):
+        release.wait(5)
+        folder.mkdir(parents=True, exist_ok=True)  # as StoreService.for_account does
+        loaded.append(StoreService(small_data, AuditLog()))
+        return loaded[0]
+
+    ws._load = slow  # type: ignore[method-assign]
+    account = Workspace.for_account("AB12")
+    with pytest.raises(StoreLoading):
+        ws.store(account, wait_seconds=0.05)
+    loader = ws._loading[account.key]
+    ws.forget("AB12")
+    release.set()
+    loader.join(5)
+    assert ws._stores == {} and ws._loading == {}
+    assert closed(loaded[0])
+    assert not folder.exists()
+
+
+def test_closing_workspaces_closes_every_loaded_store(small_data):
+    svc = StoreService(small_data, AuditLog())
+    ws = Workspaces(Settings(_env_file=None), None, SessionCookie(b"k" * 32), demo=svc)
+    ws.close()
+    assert closed(svc)

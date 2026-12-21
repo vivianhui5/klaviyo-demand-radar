@@ -92,6 +92,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         workspaces.warm()  # start loading the demo store before the first visitor
         yield
+        workspaces.close()
 
     app = FastAPI(title="k:inventory", version=__version__, lifespan=lifespan)
     workspaces = Workspaces(
