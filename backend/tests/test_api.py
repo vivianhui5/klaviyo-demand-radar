@@ -103,6 +103,38 @@ def test_live_runs_are_idempotent_when_connected(demo_data):
     assert first[0]["status"] == "succeeded" and again[0]["status"] == "skipped"
 
 
+def test_overlapping_live_runs_of_one_action_write_to_klaviyo_once(demo_data):
+    import threading
+    import time
+
+    class SlowWriter(DryRunWriter):
+        def merge_catalog_metadata(self, external_id, updates):
+            time.sleep(0.1)  # a real Klaviyo write; the second request arrives meanwhile
+            return super().merge_catalog_metadata(external_id, updates)
+
+    writer = SlowWriter()
+    svc = StoreService(demo_data, AuditLog(), writer=writer)
+    key = next(k for k, a in svc.actions_by_key().items() if a.kind != "draft_purchase_order")
+    barrier = threading.Barrier(2)
+    results, errors = [], []
+
+    def run():
+        barrier.wait()
+        try:
+            results.extend(svc.run([key], dry_run=False))
+        except Exception as err:
+            errors.append(err)
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    assert errors == []
+    assert sorted(r.status for r in results) == ["skipped", "succeeded"]
+    assert sum(name == "merge_catalog_metadata" for name, _ in writer.calls) == 1
+
+
 def test_actions_carry_a_plain_language_brief(api, demo_data):
     actions = api.get("/api/actions").json()
     names = dict(zip(demo_data.catalog["sku"], demo_data.catalog["name"], strict=True))
