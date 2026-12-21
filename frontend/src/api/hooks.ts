@@ -105,9 +105,12 @@ export function useChooseWorkspace() {
   });
 }
 
-/** Whether live (non dry-run) action runs are possible: a Klaviyo account is connected. */
-export function useLiveEnabled(): boolean {
-  return useOverview().data?.live_enabled ?? false;
+/**
+ * Whether live (non dry-run) action runs are possible: a Klaviyo account is
+ * connected. Undefined while the overview loads, so callers can wait to say.
+ */
+export function useLiveEnabled(): boolean | undefined {
+  return useOverview().data?.live_enabled;
 }
 
 /** Runs actions, then refreshes everything that shows their last status. */

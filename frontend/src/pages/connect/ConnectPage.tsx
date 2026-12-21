@@ -150,7 +150,13 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
           )}
           <div className="kv-row">
             <dt>Live action runs</dt>
-            <dd>{liveEnabled ? "Available" : "Off: previews only"}</dd>
+            <dd>
+              {liveEnabled === undefined
+                ? "Checking…"
+                : liveEnabled
+                  ? "Available"
+                  : "Off: previews only"}
+            </dd>
           </div>
           <div className="kv-row">
             <dt>API version</dt>

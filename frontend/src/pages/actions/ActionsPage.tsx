@@ -106,7 +106,8 @@ export function ActionsPage() {
   const tab: Tab = isTab(requested) ? requested : "slow";
   const actions = useActions();
   const activity = useActivity();
-  const liveEnabled = useLiveEnabled();
+  const live = useLiveEnabled();
+  const liveEnabled = live === true;
   const runner = useActionRunner();
   const skip = useSkipActions();
   const products = new Map<string, ProductRow>(
@@ -177,7 +178,7 @@ export function ActionsPage() {
         title="Klaviyo actions"
         description="What k:inventory suggests, one product at a time. Preview shows exactly what would change in Klaviyo. Emails are created as drafts, so nothing reaches a shopper until you turn the flow on in Klaviyo."
       />
-      {!liveEnabled && (
+      {live === false && (
         <div className="section">
           <LiveRunNote />
         </div>

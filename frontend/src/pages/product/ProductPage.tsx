@@ -21,7 +21,7 @@ import { WhyPanel } from "./WhyPanel";
 
 function ProductContent({ detail }: { detail: ProductDetail }) {
   const { product } = detail;
-  const liveEnabled = useLiveEnabled();
+  const live = useLiveEnabled();
   const runner = useActionRunner();
 
   return (
@@ -67,7 +67,7 @@ function ProductContent({ detail }: { detail: ProductDetail }) {
         <PlanCard
           status={product.status}
           actions={detail.actions}
-          liveEnabled={liveEnabled}
+          liveEnabled={live}
           busy={runner.busy}
           onRun={runner.run}
         />
