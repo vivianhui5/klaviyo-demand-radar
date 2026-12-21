@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
 import { OAUTH_START_URL } from "../../api/client";
 import { useChooseWorkspace, useConnection } from "../../api/hooks";
+import { clearOAuthResult, oauthErrorMessage, readOAuthResult } from "../../lib/oauthResult";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Tag } from "../ui/Tag";
 import "./AccessGate.css";
-
-const OAUTH_ERRORS: Record<string, string> = {
-  access_denied: "Connecting was cancelled in Klaviyo.",
-  invalid_state: "That sign-in link expired or was already used. Try again.",
-  account_unknown: "Klaviyo didn't say which account it was. Try again.",
-};
 
 /**
  * First screen for a new visitor: explore the shared demo store, or connect
@@ -26,7 +21,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   const data = connection.data;
   if (!data?.oauth_configured || data.chosen) return <>{children}</>;
 
-  const error = new URLSearchParams(window.location.search).get("error");
+  const { error } = readOAuthResult();
   return (
     <main className="gate">
       <div className="welcome">
@@ -38,7 +33,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
         </p>
         {error && (
           <p className="gate-error" role="alert">
-            Couldn't connect: {OAUTH_ERRORS[error] ?? `Klaviyo returned “${error}”.`}
+            Couldn't connect: {oauthErrorMessage(error)}
           </p>
         )}
         <div className="welcome-options">
@@ -57,7 +52,8 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
               variant="primary"
               disabled={choose.isPending}
               onClick={() => {
-                choose.mutate("demo");
+                // The failed sign-in was answered here; /connect shouldn't repeat it.
+                choose.mutate("demo", { onSuccess: clearOAuthResult });
               }}
             >
               {choose.isPending ? "Opening…" : "Explore the demo store"}

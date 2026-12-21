@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { OAUTH_START_URL } from "../../api/client";
 import {
   useChooseWorkspace,
@@ -10,6 +10,7 @@ import {
 } from "../../api/hooks";
 import type { Connection, Health } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
+import { clearOAuthResult, oauthErrorMessage, readOAuthResult } from "../../lib/oauthResult";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
@@ -30,12 +31,6 @@ const SCOPES = [
   { icon: "mail", name: "Flows and templates", use: "Create each action's email as a draft flow you switch on", access: "read, write" },
   { icon: "building-store", name: "Account", use: "Show which account is connected", access: "read" },
 ];
-
-const OAUTH_ERRORS: Record<string, string> = {
-  access_denied: "Connection was cancelled in Klaviyo.",
-  invalid_state: "That sign-in link expired or was already used. Try connecting again.",
-  account_unknown: "Klaviyo didn't say which account it was. Try connecting again.",
-};
 
 function ConnectButtons({ connection }: { connection: Connection | undefined }) {
   const disconnect = useDisconnect();
@@ -145,8 +140,9 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
 export function ConnectPage() {
   const health = useHealth();
   const connection = useConnection();
-  const [params] = useSearchParams();
-  const error = params.get("error");
+  // Read the sign-in outcome once, then drop it from the address so it shows only this time.
+  const [{ error, connected }] = useState(readOAuthResult);
+  useEffect(clearOAuthResult, []);
   return (
     <>
       <PageHeader
@@ -168,14 +164,14 @@ export function ConnectPage() {
           <QueryState query={health} loadingLabel="Checking connection">
             {(data) => (
               <>
-                {params.get("connected") && (
+                {connected && (
                   <Callout tone="ok" icon="circle-check" title="Klaviyo connected.">
                     k:inventory is reading your account. The first time takes a few minutes; pages fill in when it's done.
                   </Callout>
                 )}
                 {error && (
                   <Callout tone="bad" icon="alert-circle" title="Couldn't connect.">
-                    {OAUTH_ERRORS[error] ?? `Klaviyo returned “${error}”.`}
+                    {oauthErrorMessage(error)}
                   </Callout>
                 )}
                 <SourceCard health={data} connection={connection.data} />
