@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useStoreKind } from "./hooks";
+import { useChooseWorkspace, useStoreKind } from "./hooks";
 
 const connection = (workspace: "demo" | "account") => ({
   workspace,
@@ -66,5 +66,21 @@ describe("useStoreKind", () => {
       });
       unmount();
     }
+  });
+});
+
+describe("useChooseWorkspace", () => {
+  it("forgets the previous store's data but keeps the access check", async () => {
+    serve({ "/api/workspace": connection("demo") });
+    const { client, wrapper } = setup();
+    client.setQueryData(["access"], { required: true, granted: true });
+    client.setQueryData(["overview"], { store_name: "Old store" });
+    const { result } = renderHook(() => useChooseWorkspace(), { wrapper });
+
+    await act(() => result.current.mutateAsync("demo"));
+
+    expect(client.getQueryData(["overview"])).toBeUndefined();
+    expect(client.getQueryData(["access"])).toEqual({ required: true, granted: true });
+    expect(client.getQueryData(["connection"])).toEqual(connection("demo"));
   });
 });
