@@ -38,7 +38,7 @@ export const palette = {
   stockoutSwatch: "rgba(192, 38, 45, 0.2)",
 } as const;
 
-/** Axis styling from the mockups: no vertical grid, quiet ticks. */
+/** Axis styling: no vertical grid, quiet ticks. */
 export function baseOptions<T extends ChartType>(yTitle: string): ChartOptions<T> {
   return {
     responsive: true,
