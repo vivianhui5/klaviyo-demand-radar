@@ -139,6 +139,19 @@ class AuditLog:
             for r in rows
         ]
 
+    def last_statuses(self) -> dict[str, tuple[str, bool]]:
+        """``(status, dry_run)`` of each action key's latest run, however old.
+
+        Reads three columns of one row per key, so it stays cheap as the log
+        grows and never parses step details.
+        """
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT action_key, status, dry_run FROM action_runs "
+                "WHERE id IN (SELECT MAX(id) FROM action_runs GROUP BY action_key)"
+            ).fetchall()
+        return {r["action_key"]: (r["status"], bool(r["dry_run"])) for r in rows}
+
     def skip(self, kind: str, sku: str) -> None:
         with self._lock, self._db:
             self._db.execute(
