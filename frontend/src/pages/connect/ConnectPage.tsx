@@ -6,6 +6,7 @@ import {
   useDisconnect,
   useHealth,
   useLiveEnabled,
+  useStoreKind,
 } from "../../api/hooks";
 import type { Connection, Health } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
@@ -79,26 +80,28 @@ function ConnectButtons({ connection }: { connection: Connection | undefined }) 
 }
 
 function SourceCard({ health, connection }: { health: Health; connection?: Connection }) {
-  const own = connection?.workspace === "account";
-  const simulated = !own && health.data_source === "demo";
+  const kind = useStoreKind();
+  const own = kind === "account";
   const liveEnabled = useLiveEnabled();
   const footnote = own
     ? "Only this browser can open your store. Disconnecting revokes k:inventory's access in Klaviyo and deletes what it kept."
     : connection?.oauth_configured
       ? "The demo store is shared by everyone trying k:inventory. Connect your own to see your products; only you will see it."
-      : "Set the OAuth client id, secret and token key in backend/.env to enable sign-in.";
+      : "Sign-in isn't set up on this server, so you're viewing the demo store.";
   return (
     <Card>
       <CardHead
         title="Current data source"
         aside={
-          <Tag
-            meta={
-              own
-                ? { label: "Your store", tone: "ok", icon: "circle-check" }
-                : { label: "Demo store", tone: "idle", icon: "flask" }
-            }
-          />
+          kind && (
+            <Tag
+              meta={
+                own
+                  ? { label: "Your store", tone: "ok", icon: "circle-check" }
+                  : { label: "Demo store", tone: "idle", icon: "flask" }
+              }
+            />
+          )
         }
       />
       <CardBody>
@@ -106,14 +109,16 @@ function SourceCard({ health, connection }: { health: Health; connection?: Conne
           <div className="kv-row">
             <dt>Data</dt>
             <dd>
-              {own
-                ? (connection.account_name ?? "Your Klaviyo account")
-                : simulated
-                  ? "Simulated store (Monday's Best)"
-                  : "Demo store in a Klaviyo test account"}
+              {kind === undefined
+                ? "Checking…"
+                : own
+                  ? (connection?.account_name ?? "Your Klaviyo account")
+                  : kind === "simulated"
+                    ? "Simulated store (Monday's Best)"
+                    : "Demo store in a Klaviyo test account"}
             </dd>
           </div>
-          {own && connection.connected_at && (
+          {own && connection?.connected_at && (
             <div className="kv-row">
               <dt>Connected</dt>
               <dd>{formatDateTime(connection.connected_at)}</dd>

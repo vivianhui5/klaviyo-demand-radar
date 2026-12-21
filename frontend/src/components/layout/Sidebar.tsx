@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { useActions, useConnection, useHealth, useOverview } from "../../api/hooks";
+import { type StoreKind, useActions, useHealth, useOverview, useStoreKind } from "../../api/hooks";
 import { actionState } from "../../lib/actionState";
 import { Icon } from "../ui/Icon";
 import { useTour } from "../tour/tourContext";
@@ -42,10 +42,22 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
   );
 }
 
+const STORE_STATUS: Record<StoreKind, { label: string; dot: string }> = {
+  account: { label: "Your Klaviyo store", dot: "dot-ok" },
+  "demo-klaviyo": { label: "Demo store · in Klaviyo", dot: "dot-ok" },
+  simulated: { label: "Demo store · simulated data", dot: "dot-idle" },
+};
+
+// Shown until the store's own name arrives with the overview.
+const STORE_ACCOUNT: Record<StoreKind, { name: string; sub: string }> = {
+  account: { name: "Your store", sub: "Klaviyo account" },
+  "demo-klaviyo": { name: "Demo store", sub: "Demo Klaviyo account" },
+  simulated: { name: "Monday's Best", sub: "Demo account" },
+};
+
 function ConnectionStatus() {
   const health = useHealth();
-  const connection = useConnection().data;
-  if (health.isPending) return <span className="conn">Checking connection…</span>;
+  const kind = useStoreKind();
   if (health.isError) {
     return (
       <span className="conn">
@@ -54,12 +66,12 @@ function ConnectionStatus() {
       </span>
     );
   }
-  const own = connection?.workspace === "account";
-  const simulated = !own && health.data.data_source === "demo";
+  if (!kind) return <span className="conn">Checking connection…</span>;
+  const status = STORE_STATUS[kind];
   return (
     <span className="conn">
-      <span className={simulated ? "dot dot-idle" : "dot dot-ok"} />
-      {own ? "Your Klaviyo store" : simulated ? "Demo store · simulated data" : "Demo store · in Klaviyo"}
+      <span className={`dot ${status.dot}`} />
+      {status.label}
     </span>
   );
 }
@@ -69,9 +81,10 @@ export function Sidebar() {
   const summary = overview?.summary;
   const atRisk = summary ? summary.short + summary.sold_out : undefined;
   const toReview = useActions().data?.filter((a) => actionState(a) === "to_review").length;
-  const demo = useHealth().data?.data_source !== "klaviyo";
+  const kind = useStoreKind();
   const tour = useTour();
-  const storeName = overview?.store_name ?? (demo ? "Monday's Best" : "Your store");
+  const fallback = kind && STORE_ACCOUNT[kind];
+  const storeName = overview?.store_name ?? fallback?.name ?? "";
 
   return (
     <aside className="sidebar">
@@ -122,7 +135,7 @@ export function Sidebar() {
           </span>
           <div>
             <div className="account-name">{storeName}</div>
-            <div className="subtle">{demo ? "Demo account" : "Klaviyo account"}</div>
+            <div className="subtle">{fallback?.sub}</div>
           </div>
         </div>
         <ConnectionStatus />
