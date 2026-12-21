@@ -1,5 +1,5 @@
 [project]
-name = "demand-radar"
+name = "k-inventory"
 version = "0.1.0"
 description = "Forecast per-product demand from Klaviyo intent signals and shape demand to match supply."
 requires-python = ">=3.12"
@@ -44,4 +44,4 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
 [project.scripts]
-demand-radar = "demand_radar.cli:main"
+k-inventory = "demand_radar.cli:main"
