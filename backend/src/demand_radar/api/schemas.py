@@ -7,13 +7,19 @@ from dataclasses import asdict
 from datetime import date
 from typing import Any, Literal
 
+import numpy as np
+import pandas as pd
 from pydantic import BaseModel, Field
 
+from demand_radar.data.panel import INTENT_SIGNALS, Signal
 from demand_radar.decisions import ActionKind, InventoryDecision, Mode, PlannedAction, Status
 from demand_radar.decisions.service import StoreSummary
 from demand_radar.execution.audit import RunRecord
 from demand_radar.execution.brief import ActionBrief
 from demand_radar.execution.executor import RunResult
+from demand_radar.forecast import BacktestResult
+from demand_radar.forecast.backtest import HORIZON_DAYS
+from demand_radar.forecast.model import Forecast, SignalFit, SkuModel
 from demand_radar.forecast.signals import SignalScore
 from demand_radar.oauth.connection import ConnectionStatus
 
@@ -173,10 +179,25 @@ class SignalOut(BaseModel):
     conversion: float
     strength: float
 
+    @classmethod
+    def of(cls, f: SignalFit) -> SignalOut:
+        return cls(
+            signal=f.signal,
+            lead_days=f.lead_days,
+            conversion=round(f.conversion, 4),
+            strength=round(f.strength, 3),
+        )
+
 
 class ModelOut(BaseModel):
     intent_weight: float
     signals: list[SignalOut]
+
+    @classmethod
+    def of(cls, m: SkuModel) -> ModelOut:
+        return cls(
+            intent_weight=round(m.intent_weight, 3), signals=[SignalOut.of(f) for f in m.signals]
+        )
 
 
 class History(BaseModel):
@@ -185,6 +206,17 @@ class History(BaseModel):
     in_stock: list[bool]
     on_hand: list[float | None]
     signals: dict[str, list[float]]
+
+    @classmethod
+    def of(cls, frame: pd.DataFrame) -> History:
+        """``frame``: one product's panel rows, oldest first."""
+        return cls(
+            dates=list(frame["date"].dt.date),
+            orders=frame[Signal.ORDER].astype(float).tolist(),
+            in_stock=frame["in_stock"].astype(bool).tolist(),
+            on_hand=[None if np.isnan(x) else x for x in frame["on_hand"].astype(float)],
+            signals={str(s): frame[s].astype(float).tolist() for s in INTENT_SIGNALS if s in frame},
+        )
 
 
 class ForecastOut(BaseModel):
@@ -195,6 +227,15 @@ class ForecastOut(BaseModel):
         description="Each signal's own forecast, converted to orders through its lead and "
         "conversion. These are separate estimates, not shares, so they don't sum to radar."
     )
+
+    @classmethod
+    def of(cls, fc: Forecast) -> ForecastOut:
+        return cls(
+            dates=list(fc.dates.date),
+            radar=np.round(fc.radar, 2).tolist(),
+            baseline=np.round(fc.baseline, 2).tolist(),
+            contributions={k: np.round(v, 2).tolist() for k, v in fc.contributions.items()},
+        )
 
 
 class ProductDetail(BaseModel):
@@ -249,6 +290,16 @@ class Score(BaseModel):
     baseline: float
     improvement: float
 
+    @classmethod
+    def of(cls, row: pd.Series, group: str) -> Score:
+        """``row``: one row of ``BacktestResult.wmape``."""
+        return cls(
+            group=group,
+            radar=round(float(row["radar"]), 4),
+            baseline=round(float(row["baseline"]), 4),
+            improvement=round(float(row["improvement"]), 4),
+        )
+
 
 class BacktestOut(BaseModel):
     horizon_days: int
@@ -257,6 +308,18 @@ class BacktestOut(BaseModel):
     overall: Score
     by_category: list[Score]
     leads: dict[str, float]
+
+    @classmethod
+    def of(cls, bt: BacktestResult, scored_against: str) -> BacktestOut:
+        """Needs at least one scored origin (``bt.errors`` not empty)."""
+        return cls(
+            horizon_days=HORIZON_DAYS,
+            origins=int(bt.errors["origin"].nunique()),
+            scored_against=scored_against,
+            overall=Score.of(bt.wmape().iloc[0], "all"),
+            by_category=[Score.of(row, str(g)) for g, row in bt.wmape("group").iterrows()],
+            leads={str(r.signal): float(r.lead_days) for r in bt.leads.itertuples()},
+        )
 
 
 class ForecastSignalOut(BaseModel):
@@ -309,11 +372,36 @@ class PurchaseOrderLine(BaseModel):
     expedite: bool
     arrives: date
 
+    @classmethod
+    def of(
+        cls, sku: str, info: dict[str, Any], *, quantity: int, expedite: bool, arrives: date
+    ) -> PurchaseOrderLine:
+        cost = float(info.get("unit_cost", 0.0))
+        return cls(
+            sku=sku,
+            name=str(info.get("name", sku)),
+            category=str(info.get("category", "")),
+            image_url=optional_text(info.get("image_url")),
+            quantity=quantity,
+            unit_cost=cost,
+            total=round(quantity * cost, 2),
+            expedite=expedite,
+            arrives=arrives,
+        )
+
 
 class PurchaseOrder(BaseModel):
     supplier: str
     lines: list[PurchaseOrderLine]
     total: float
+
+    @classmethod
+    def of(cls, supplier: str, lines: list[PurchaseOrderLine]) -> PurchaseOrder:
+        return cls(
+            supplier=supplier,
+            lines=sorted(lines, key=lambda line: line.sku),
+            total=round(sum(line.total for line in lines), 2),
+        )
 
 
 class ConnectionOut(BaseModel):
@@ -362,6 +450,17 @@ class PolicyTotals(BaseModel):
     stockout_days: int
     avg_stock_value: float
 
+    @classmethod
+    def of(cls, policy: str, row: pd.Series) -> PolicyTotals:
+        return cls(
+            policy=policy,
+            fill_rate=round(float(row["fill_rate"]), 4),
+            lost_units=float(row["lost_units"]),
+            lost_revenue=round(float(row["lost_revenue"]), 2),
+            stockout_days=int(row["stockout_days"]),
+            avg_stock_value=round(float(row["avg_stock_value"]), 2),
+        )
+
 
 class ImpactOut(BaseModel):
     """Same demand replayed under each purchasing policy."""
@@ -371,3 +470,15 @@ class ImpactOut(BaseModel):
     stockout_days_avoided: int
     stock_value_freed: float
     intent_revenue_saved: float  # baseline minus radar: the value of intent signals alone
+
+    @classmethod
+    def of(cls, df: pd.DataFrame) -> ImpactOut:
+        """``df``: the policy replay totals, one row per policy."""
+        naive, base, radar = (df.loc[p] for p in ("naive", "baseline", "radar"))
+        return cls(
+            policies=[PolicyTotals.of(str(p), r) for p, r in df.iterrows()],
+            lost_revenue_saved=round(float(naive["lost_revenue"] - radar["lost_revenue"]), 2),
+            stockout_days_avoided=int(naive["stockout_days"] - radar["stockout_days"]),
+            stock_value_freed=round(float(naive["avg_stock_value"] - radar["avg_stock_value"]), 2),
+            intent_revenue_saved=round(float(base["lost_revenue"] - radar["lost_revenue"]), 2),
+        )
