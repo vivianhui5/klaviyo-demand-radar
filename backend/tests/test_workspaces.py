@@ -171,3 +171,13 @@ def test_closing_workspaces_closes_every_loaded_store(small_data):
     ws = Workspaces(Settings(_env_file=None), None, SessionCookie(b"k" * 32), demo=svc)
     ws.close()
     assert closed(svc)
+
+
+def test_the_api_answers_502_when_the_store_fails_to_load(monkeypatch):
+    def broken(settings):
+        raise RuntimeError("Klaviyo was down")
+
+    monkeypatch.setattr(StoreService, "demo", staticmethod(broken))
+    response = TestClient(create_app()).get("/api/overview")
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Couldn't read this Klaviyo account. Try again."
