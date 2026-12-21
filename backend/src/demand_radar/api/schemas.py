@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import asdict
 from datetime import date
 from typing import Any, Literal
 
@@ -10,7 +11,11 @@ from pydantic import BaseModel, Field
 
 from demand_radar.decisions import ActionKind, InventoryDecision, Mode, PlannedAction, Status
 from demand_radar.decisions.service import StoreSummary
+from demand_radar.execution.audit import RunRecord
 from demand_radar.execution.brief import ActionBrief
+from demand_radar.execution.executor import RunResult
+from demand_radar.forecast.signals import SignalScore
+from demand_radar.oauth.connection import ConnectionStatus
 
 
 def optional_text(x: Any) -> str | None:
@@ -47,7 +52,7 @@ class Summary(BaseModel):
 
     @classmethod
     def of(cls, s: StoreSummary) -> Summary:
-        return cls(**s.__dict__)
+        return cls(**asdict(s))
 
 
 class BriefOut(BaseModel):
@@ -57,6 +62,10 @@ class BriefOut(BaseModel):
     creates: list[str]
     audience_size: int | None = None
     email_subject: str | None = None
+
+    @classmethod
+    def of(cls, b: ActionBrief) -> BriefOut:
+        return cls(**asdict(b))
 
 
 class ActionOut(BaseModel):
@@ -92,7 +101,7 @@ class ActionOut(BaseModel):
             expected_revenue=a.expected_revenue,
             params=a.params,
             last_status=last_status,
-            brief=BriefOut(**brief.__dict__) if brief else None,
+            brief=BriefOut.of(brief) if brief else None,
             skipped_at=skipped_at,
         )
 
@@ -213,6 +222,10 @@ class RunOut(BaseModel):
     steps: list[dict[str, Any]]
     error: str | None
 
+    @classmethod
+    def of(cls, r: RunResult) -> RunOut:
+        return cls(**asdict(r))
+
 
 class ActivityOut(BaseModel):
     id: int
@@ -224,6 +237,10 @@ class ActivityOut(BaseModel):
     steps: list[dict[str, Any]]
     error: str | None
     created_at: str
+
+    @classmethod
+    def of(cls, r: RunRecord) -> ActivityOut:
+        return cls(**asdict(r))
 
 
 class Score(BaseModel):
@@ -254,6 +271,10 @@ class ForecastSignalOut(BaseModel):
     recommended: bool
     active: bool
     note: str
+
+    @classmethod
+    def of(cls, s: SignalScore, *, label: str, active: bool) -> ForecastSignalOut:
+        return cls(**asdict(s), label=label, active=active)
 
 
 class UnusableMetricOut(BaseModel):
@@ -306,6 +327,23 @@ class ConnectionOut(BaseModel):
     account_name: str | None = None
     scopes: tuple[str, ...] = ()
     connected_at: str | None = None
+
+    @classmethod
+    def of(
+        cls,
+        status: ConnectionStatus | None,
+        *,
+        oauth_configured: bool,
+        workspace: Literal["demo", "account"],
+        chosen: bool,
+    ) -> ConnectionOut:
+        """``status`` is None when OAuth isn't configured, so nothing can be connected."""
+        return cls(
+            oauth_configured=oauth_configured,
+            workspace=workspace,
+            chosen=chosen,
+            **(asdict(status) if status is not None else {"connected": False}),
+        )
 
 
 class DisconnectRequest(BaseModel):
