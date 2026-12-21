@@ -171,13 +171,14 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
         ]
 
     @app.get("/health", response_model=Health)
-    def health() -> Health:
-        s = get_settings()
+    async def health() -> Health:
+        """Async, so it answers on the event loop even while requests waiting on a
+        loading store hold every threadpool worker."""
         return Health(
             status="ok",
             version=__version__,
-            klaviyo_configured=s.klaviyo_api_key is not None,
-            data_source=s.data_source,
+            klaviyo_configured=settings.klaviyo_api_key is not None,
+            data_source=settings.data_source,
         )
 
     @app.get("/oauth/start")
@@ -192,7 +193,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
         state: str | None = None,
         error: str | None = None,
     ) -> RedirectResponse:
-        target = f"{get_settings().frontend_url.rstrip('/')}/connect"
+        target = f"{settings.frontend_url.rstrip('/')}/connect"
 
         def failed(reason: str) -> RedirectResponse:
             # Encoded: the reason comes from the query string or Klaviyo, not from us.
@@ -367,7 +368,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
 
         by_cat = bt.wmape("group")
         return BacktestOut(
-            horizon_days=30,
+            horizon_days=HORIZON_DAYS,
             origins=int(bt.errors["origin"].nunique()),
             scored_against="true demand" if svc.data.true_demand is not None else "in-stock orders",
             overall=scores(bt.wmape().iloc[0], "all"),
