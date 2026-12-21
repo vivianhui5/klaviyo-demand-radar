@@ -13,7 +13,6 @@ export type Forecast = Schemas["ForecastOut"];
 export type Action = Schemas["ActionOut"];
 export type RunRequest = Schemas["RunRequest"];
 export type SkipRequest = Schemas["SkipRequest"];
-export type ActionBrief = Schemas["BriefOut"];
 export type RunResult = Schemas["RunOut"];
 export type ActivityEntry = Schemas["ActivityOut"];
 export type Backtest = Schemas["BacktestOut"];

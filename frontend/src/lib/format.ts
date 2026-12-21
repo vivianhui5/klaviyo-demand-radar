@@ -61,7 +61,7 @@ export function formatDays(days: number | null): string {
  * Parse an ISO calendar date ("2027-02-09") as a local date. `new Date()` would
  * read it as UTC midnight, which shows the previous day west of Greenwich.
  */
-export function parseDate(iso: string): Date {
+function parseDate(iso: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   if (!match) throw new RangeError(`Not an ISO date: ${iso}`);
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));

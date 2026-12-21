@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { Summary } from "../../api/types";
 import { formatCurrency } from "../../lib/format";
+import { ClickHint } from "./ClickHint";
 import type { Side } from "./placement";
-import { ClickHint } from "./TourText";
 
 export const CHAPTERS = ["Connect", "See", "Plan", "Act", "Order"] as const;
 

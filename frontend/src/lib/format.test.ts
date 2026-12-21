@@ -6,7 +6,6 @@ import {
   formatNumber,
   formatPercent,
   formatShortDate,
-  parseDate,
 } from "./format";
 
 describe("formatNumber", () => {
@@ -54,13 +53,13 @@ describe("formatDays", () => {
 });
 
 describe("dates", () => {
-  it("parses ISO dates as local calendar days", () => {
-    const d = parseDate("2027-02-09");
-    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2027, 1, 9]);
+  it("reads ISO dates as local calendar days, not UTC midnight", () => {
+    expect(formatDate("2027-02-09")).toBe("Feb 9, 2027");
+    expect(formatDate("2027-02-09T00:00:00Z")).toBe("Feb 9, 2027");
   });
 
   it("rejects malformed input", () => {
-    expect(() => parseDate("soon")).toThrow(RangeError);
+    expect(() => formatDate("soon")).toThrow(RangeError);
   });
 
   it("formats short and long dates", () => {
