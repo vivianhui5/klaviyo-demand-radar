@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,27 +54,36 @@ class RunRecord:
 
 
 class AuditLog:
+    """One connection shared by every request thread.
+
+    sqlite3 connections aren't safe for concurrent use, so every access holds
+    ``_lock``, as ``Preferences`` and ``TokenStore`` do.
+    """
+
     def __init__(self, path: str | Path = ":memory:") -> None:
         self._db = sqlite3.connect(str(path), check_same_thread=False)
         self._db.row_factory = sqlite3.Row
-        self._db.executescript(SCHEMA)
+        self._lock = threading.Lock()
+        with self._lock:
+            self._db.executescript(SCHEMA)
 
     def clear(self) -> int:
         """Forget every run and skip, so each suggestion is back to review. Returns runs removed.
 
         Only the local log: anything a run already changed in Klaviyo stays.
         """
-        with self._db:
+        with self._lock, self._db:
             runs = self._db.execute("DELETE FROM action_runs").rowcount
             self._db.execute("DELETE FROM skipped_actions")
         return runs
 
     def succeeded(self, action_key: str) -> bool:
-        row = self._db.execute(
-            "SELECT 1 FROM action_runs WHERE action_key = ? AND status = 'succeeded' "
-            "AND dry_run = 0",
-            (action_key,),
-        ).fetchone()
+        with self._lock:
+            row = self._db.execute(
+                "SELECT 1 FROM action_runs WHERE action_key = ? AND status = 'succeeded' "
+                "AND dry_run = 0",
+                (action_key,),
+            ).fetchone()
         return row is not None
 
     def record(
@@ -87,7 +97,7 @@ class AuditLog:
         steps: list[dict[str, Any]],
         error: str | None = None,
     ) -> int:
-        with self._db:
+        with self._lock, self._db:
             cur = self._db.execute(
                 "INSERT INTO action_runs "
                 "(action_key, kind, sku, status, dry_run, steps, error, created_at) "
@@ -112,7 +122,8 @@ class AuditLog:
             query += " WHERE sku = ?"
             args = (sku,)
         query += " ORDER BY id DESC LIMIT ?"
-        rows = self._db.execute(query, (*args, limit)).fetchall()
+        with self._lock:
+            rows = self._db.execute(query, (*args, limit)).fetchall()
         return [
             RunRecord(
                 id=r["id"],
@@ -129,20 +140,22 @@ class AuditLog:
         ]
 
     def skip(self, kind: str, sku: str) -> None:
-        with self._db:
+        with self._lock, self._db:
             self._db.execute(
                 "INSERT OR IGNORE INTO skipped_actions (kind, sku, created_at) VALUES (?, ?, ?)",
                 (kind, sku, datetime.now(UTC).isoformat(timespec="seconds")),
             )
 
     def restore(self, kind: str, sku: str) -> None:
-        with self._db:
+        with self._lock, self._db:
             self._db.execute("DELETE FROM skipped_actions WHERE kind = ? AND sku = ?", (kind, sku))
 
     def skipped(self) -> dict[tuple[str, str], str]:
         """``(kind, sku)`` of every skipped suggestion, with when it was skipped."""
-        rows = self._db.execute("SELECT kind, sku, created_at FROM skipped_actions").fetchall()
+        with self._lock:
+            rows = self._db.execute("SELECT kind, sku, created_at FROM skipped_actions").fetchall()
         return {(r["kind"], r["sku"]): r["created_at"] for r in rows}
 
     def close(self) -> None:
-        self._db.close()
+        with self._lock:
+            self._db.close()

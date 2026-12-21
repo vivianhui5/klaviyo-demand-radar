@@ -45,8 +45,9 @@ class TokenStore:
         self._fernet = Fernet(encryption_key.get_secret_value().encode())
         self._db = sqlite3.connect(str(path), check_same_thread=False)
         self._db.row_factory = sqlite3.Row
-        self._db.executescript(SCHEMA)
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()  # one connection shared by request threads
+        with self._lock:
+            self._db.executescript(SCHEMA)
 
     @staticmethod
     def generate_key() -> str:
@@ -115,9 +116,10 @@ class TokenStore:
             )
 
     def load(self, account_id: str) -> tuple[TokenSet, dict[str, str | None]] | None:
-        row = self._db.execute(
-            "SELECT * FROM accounts WHERE account_id = ?", (account_id,)
-        ).fetchone()
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM accounts WHERE account_id = ?", (account_id,)
+            ).fetchone()
         if row is None:
             return None
         try:
