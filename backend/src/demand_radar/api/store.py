@@ -115,6 +115,12 @@ def history_start(events: pd.DataFrame, earliest: pd.Timestamp) -> pd.Timestamp:
     return max(earliest, first)
 
 
+def _local_state(path: str | Path) -> tuple[AuditLog, Preferences]:
+    """The store's action log and settings, opened only once its data has loaded,
+    so a failed load leaves no connection behind."""
+    return AuditLog(path), Preferences(path)
+
+
 class LiveRunsUnavailable(RuntimeError):
     """Raised when a live run is asked for but no Klaviyo account is connected."""
 
@@ -160,25 +166,42 @@ class StoreService:
     def demo(cls, settings: Settings) -> StoreService:
         """The shared demo store: the API-key account when ``data_source`` is
         ``klaviyo``, otherwise the simulated store."""
-        audit = AuditLog(settings.audit_db_path)
-        prefs = Preferences(settings.audit_db_path)
         if settings.data_source == "klaviyo":
             client = KlaviyoClient.from_settings(settings)
             cache = EventCache(settings.event_cache_dir) if settings.event_cache_dir else None
-            data = load_klaviyo(client, settings.history_days, cache)
+            try:
+                data = load_klaviyo(client, settings.history_days, cache)
+            except BaseException:
+                client.close()
+                raise
+            audit, prefs = _local_state(settings.audit_db_path)
             return cls(data, audit, writer=client, preferences=prefs)
-        return cls(load_demo(settings.demo_seed), audit, preferences=prefs)
+        data = load_demo(settings.demo_seed)
+        audit, prefs = _local_state(settings.audit_db_path)
+        return cls(data, audit, preferences=prefs)
 
     @classmethod
     def for_account(cls, settings: Settings, client: KlaviyoClient, folder: Path) -> StoreService:
         """A connected account's own store. Its action log, settings and event
         cache live in ``folder``, apart from every other account's."""
         folder.mkdir(parents=True, exist_ok=True)
-        audit = AuditLog(folder / "audit.sqlite")
-        prefs = Preferences(folder / "audit.sqlite")
         cache = EventCache(folder / "events") if settings.event_cache_dir else None
         data = load_klaviyo(client, settings.history_days, cache)
+        audit, prefs = _local_state(folder / "audit.sqlite")
         return cls(data, audit, writer=client, preferences=prefs)
+
+    def close(self) -> None:
+        """Release the store's database connections and its Klaviyo client.
+
+        Waits for a run in progress first, so dropping a store never cuts a
+        live run off between its Klaviyo writes and its audit record.
+        """
+        with self._run_lock:
+            self.audit.close()
+            self._prefs.close()
+            close = getattr(self._writer, "close", None)
+            if callable(close):
+                close()
 
     @property
     def products(self) -> dict[str, Product]:

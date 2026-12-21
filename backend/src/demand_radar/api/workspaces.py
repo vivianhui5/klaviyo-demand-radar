@@ -126,6 +126,9 @@ class Workspaces:
         self._lock = threading.Lock()  # guards the dicts below, never held while loading
         self._loading: dict[str, threading.Thread] = {}
         self._failures: dict[str, Exception] = {}
+        # Bumped by forget and reload, so a load that started before either is discarded.
+        self._generations: dict[str, int] = {}
+        self._forgotten: set[str] = set()  # disconnected while their load was in flight
 
     def resolve(self, request: Request) -> Workspace:
         value = self.cookie.read(request)
@@ -158,8 +161,9 @@ class Workspaces:
                 raise StoreFailed(str(failure)) from failure  # reported once; the next call retries
             thread = self._loading.get(key)
             if thread is None:
+                generation = self._generations.get(key, 0)
                 thread = threading.Thread(
-                    target=self._load_in_background, args=(workspace,), daemon=True
+                    target=self._load_in_background, args=(workspace, generation), daemon=True
                 )
                 self._loading[key] = thread
                 thread.start()
@@ -173,19 +177,30 @@ class Workspaces:
         with contextlib.suppress(StoreLoading, StoreFailed):
             self.store(Workspace(DEMO, chosen=True), wait_seconds=0)
 
-    def _load_in_background(self, workspace: Workspace) -> None:
+    def _load_in_background(self, workspace: Workspace, generation: int) -> None:
+        key = workspace.key
         try:
             service = self._load(workspace)
         except Exception as err:  # surfaced to the next request, then retried
-            log.exception("Loading %s failed", workspace.key)
+            log.exception("Loading %s failed", key)
             with self._lock:
-                self._failures[workspace.key] = err
-                self._loading.pop(workspace.key, None)
+                self._loading.pop(key, None)
+                if self._generations.get(key, 0) == generation:
+                    self._failures[key] = err
             return
         with self._lock:
-            self._stores[workspace.key] = service
-            self._loading.pop(workspace.key, None)
-            self._evict()
+            self._loading.pop(key, None)
+            stale = self._generations.get(key, 0) != generation
+            forgotten = stale and key in self._forgotten
+            self._forgotten.discard(key)
+            if not stale:
+                self._stores[key] = service
+            dropped = [service] if stale else self._evict()
+        for old in dropped:
+            old.close()
+        if forgotten and workspace.account_id is not None:
+            # Disconnected mid-load: the load recreated the account's folder.
+            shutil.rmtree(self.folder(workspace.account_id), ignore_errors=True)
 
     def _load(self, workspace: Workspace) -> StoreService:
         account_id = workspace.account_id
@@ -193,23 +208,50 @@ class Workspaces:
             return self._load_demo()
         assert self.accounts is not None
         client = self.accounts.client(account_id)
-        return StoreService.for_account(self._settings, client, self.folder(account_id))
+        try:
+            return StoreService.for_account(self._settings, client, self.folder(account_id))
+        except BaseException:
+            client.close()  # the store would have owned it
+            raise
 
-    def _evict(self) -> None:
+    def _evict(self) -> list[StoreService]:
+        """Drop the least recently used accounts over the limit. Call with the lock held,
+        and close what it returns after releasing it."""
         accounts = [k for k in self._stores if k != DEMO]
-        for key in accounts[: max(0, len(accounts) - self._settings.max_loaded_accounts)]:
-            del self._stores[key]
+        excess = accounts[: max(0, len(accounts) - self._settings.max_loaded_accounts)]
+        return [self._stores.pop(key) for key in excess]
+
+    def _drop(self, account_id: str, *, forgotten: bool) -> None:
+        """Unload the account's store and discard any load already in flight."""
+        key = f"{ACCOUNT_PREFIX}{account_id}"
+        with self._lock:
+            self._generations[key] = self._generations.get(key, 0) + 1
+            self._failures.pop(key, None)
+            if forgotten and key in self._loading:
+                self._forgotten.add(key)
+            else:
+                self._forgotten.discard(key)
+            service = self._stores.pop(key, None)
+        if service is not None:
+            service.close()
 
     def forget(self, account_id: str) -> None:
         """Drop the account's loaded store and delete everything kept for it."""
-        with self._lock:
-            self._stores.pop(f"{ACCOUNT_PREFIX}{account_id}", None)
-        shutil.rmtree(self.folder(account_id), ignore_errors=True)
+        folder = self.folder(account_id)
+        self._drop(account_id, forgotten=True)  # closes its database before the delete
+        shutil.rmtree(folder, ignore_errors=True)
 
     def reload(self, account_id: str) -> None:
         """Drop the loaded store so the next request reads the account again."""
+        self._drop(account_id, forgotten=False)
+
+    def close(self) -> None:
+        """Close every loaded store. Called when the app shuts down."""
         with self._lock:
-            self._stores.pop(f"{ACCOUNT_PREFIX}{account_id}", None)
+            services = list(self._stores.values())
+            self._stores.clear()
+        for service in services:
+            service.close()
 
     def folder(self, account_id: str) -> Path:
         if not ACCOUNT_ID.match(account_id):
