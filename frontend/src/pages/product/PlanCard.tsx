@@ -11,7 +11,8 @@ import { modeForStatus, modeMeta } from "../../lib/labels";
 interface PlanCardProps {
   status: string;
   actions: Action[];
-  liveEnabled: boolean;
+  /** Undefined while unknown: no Run buttons and no note yet. */
+  liveEnabled: boolean | undefined;
   busy: boolean;
   onRun: (actions: Action[], dryRun: boolean) => void;
 }
@@ -35,7 +36,7 @@ export function PlanCard({ status, actions, liveEnabled, busy, onRun }: PlanCard
           </EmptyState>
         ) : (
           <>
-            <ActionList actions={actions} liveEnabled={liveEnabled} busy={busy} onRun={onRun} />
+            <ActionList actions={actions} liveEnabled={liveEnabled === true} busy={busy} onRun={onRun} />
             <hr className="divider" />
             <div className="panel-foot">
               <dl className="kv">
@@ -54,7 +55,7 @@ export function PlanCard({ status, actions, liveEnabled, busy, onRun }: PlanCard
                 Preview all
               </Button>
             </div>
-            {!liveEnabled && (
+            {liveEnabled === false && (
               <>
                 <hr className="divider" />
                 <LiveRunNote />
