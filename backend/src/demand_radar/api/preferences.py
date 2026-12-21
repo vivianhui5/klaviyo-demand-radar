@@ -18,7 +18,8 @@ class Preferences:
     def __init__(self, path: str | Path = ":memory:") -> None:
         self._db = sqlite3.connect(str(path), check_same_thread=False)
         self._lock = threading.Lock()
-        self._db.execute(SCHEMA)
+        with self._lock:
+            self._db.execute(SCHEMA)
 
     def get(self, key: str, default: Any = None) -> Any:
         with self._lock:
@@ -32,3 +33,7 @@ class Preferences:
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (key, json.dumps(value)),
             )
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
