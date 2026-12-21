@@ -16,6 +16,7 @@
     "gen:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@tabler/icons-webfont": "^3.19.0",
     "@tanstack/react-query": "^5.108.8",
     "chart.js": "^4.6.3",
     "react": "^19.3.1",
