@@ -2,9 +2,11 @@ import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Action, ProductRow } from "../../api/types";
 import { formatCurrency, formatNumber } from "../../lib/format";
+import { runStatusMeta } from "../../lib/labels";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { ProductThumb } from "../ui/ProductThumb";
+import { Tag } from "../ui/Tag";
 import "./ActionCard.css";
 
 interface ActionCardProps {
@@ -13,10 +15,11 @@ interface ActionCardProps {
   liveEnabled: boolean;
   busy: boolean;
   onRun: (actions: Action[], dryRun: boolean) => void;
-  onSkip: (action: Action, skip: boolean) => void;
+  /** Offer Skip. Left out where suggestions can't be set aside (the product page). */
+  onSkip?: (action: Action, skip: boolean) => void;
   /** Anchor the guided tour's spotlight on this card's toggle, details and Preview button. */
   tourAnchors?: boolean;
-  /** Inside a product's stack: the product is shown once above, so leave it out here. */
+  /** Under its product (a product's stack, or the product page): leave the product out. */
   compact?: boolean;
 }
 
@@ -112,6 +115,12 @@ export function ActionCard({
               {headline}
             </button>
           </h3>
+          {/* A preview changed nothing, so only a real run's outcome (e.g. failed) is shown. */}
+          {action.last_status && action.last_status !== "dry_run" && (
+            <div className="ac-status">
+              <Tag meta={runStatusMeta(action.last_status)} />
+            </div>
+          )}
         </div>
         <div className="ac-value">
           {action.expected_revenue > 0 ? (
@@ -124,17 +133,19 @@ export function ActionCard({
           )}
         </div>
         <div className="ac-buttons">
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            aria-label={`Skip: ${headline}`}
-            onClick={() => {
-              onSkip(action, true);
-            }}
-          >
-            Skip
-          </Button>
+          {onSkip && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              aria-label={`Skip: ${headline}`}
+              onClick={() => {
+                onSkip(action, true);
+              }}
+            >
+              Skip
+            </Button>
+          )}
           <Button
             size="sm"
             icon="eye"

@@ -1,4 +1,6 @@
 .action-card {
+  /* Lay out by the card's own width, so it also fits a narrow column. */
+  container-type: inline-size;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -281,5 +283,28 @@
   }
   .action-card.is-compact .ac-top {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+.ac-status {
+  margin-top: 4px;
+}
+
+/* A narrow card (the product page's side column): buttons and details stack. */
+@container (max-width: 560px) {
+  .action-card.is-compact .ac-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .ac-buttons {
+    grid-column: 2 / -1;
+  }
+  .ac-details {
+    margin-left: 0;
+  }
+  .ac-cols {
+    grid-template-columns: 1fr;
+  }
+  .ac-col + .ac-col {
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 }
