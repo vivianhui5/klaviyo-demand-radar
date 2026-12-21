@@ -55,9 +55,6 @@ p {
   color: var(--ink-3);
   font-size: 12px;
 }
-.num {
-  font-variant-numeric: tabular-nums;
-}
 .up {
   color: var(--ok-ink);
 }
@@ -166,11 +163,6 @@ p {
 }
 .kv-row {
   display: contents;
-}
-.badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 /* Printing (Download PDF on purchase orders): just the page content. */

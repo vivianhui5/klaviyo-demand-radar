@@ -50,17 +50,6 @@
   align-items: center;
   justify-content: flex-end;
 }
-.log-note {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: var(--r);
-  background: var(--info-bg);
-  color: var(--info-ink);
-  font-size: 13px;
-}
 @media (max-width: 1000px) {
   .log-row {
     grid-template-columns: auto minmax(0, 1fr);

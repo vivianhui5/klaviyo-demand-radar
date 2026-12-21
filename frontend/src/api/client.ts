@@ -108,7 +108,7 @@ export const api = {
 };
 
 /** The API's answer while a store is still loading in the background; worth retrying. */
-export const STORE_LOADING = "store_loading";
+const STORE_LOADING = "store_loading";
 
 export function isStoreLoading(error: unknown): boolean {
   return error instanceof ApiError && error.status === 503 && error.detail === STORE_LOADING;

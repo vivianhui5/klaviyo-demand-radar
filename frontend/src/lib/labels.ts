@@ -39,8 +39,6 @@ export function isSupplyRisk(status: string): boolean {
   return status === "short" || status === "sold_out";
 }
 
-export const MODES = ["calm", "recover", "boost", "supply"] as const satisfies readonly Mode[];
-
 const MODE: Record<string, TagMeta & { description: string }> = {
   calm: {
     label: "Calm",
