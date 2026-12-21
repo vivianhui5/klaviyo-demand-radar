@@ -244,7 +244,7 @@ def test_slow_replay_does_not_block_other_results(demo_data):
     started = threading.Event()
 
     def slow_impact():
-        with svc._impact_lock:
+        with svc._impact._lock:  # as if the replay were computing
             started.set()
             time.sleep(1.0)
 
