@@ -4,6 +4,7 @@ import { useChooseWorkspace, useConnection } from "../../api/hooks";
 import { clearOAuthResult, oauthErrorMessage, readOAuthResult } from "../../lib/oauthResult";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { InlineError } from "../ui/InlineError";
 import { Tag } from "../ui/Tag";
 import "./AccessGate.css";
 
@@ -58,6 +59,7 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
             >
               {choose.isPending ? "Opening…" : "Explore the demo store"}
             </Button>
+            {choose.isError && <InlineError>Couldn't open the demo store. Try again.</InlineError>}
           </section>
           <section className="welcome-option">
             <Icon name="plug-connected" />

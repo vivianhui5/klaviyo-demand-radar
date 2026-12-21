@@ -62,4 +62,26 @@ describe("WorkspaceGate", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify({ workspace: "demo" }) }),
     );
   });
+
+  it("says so when the demo store couldn't be opened", async () => {
+    const fetchMock = respond({ ...base, oauth_configured: true, chosen: false });
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "boom" }), { status: 500 }),
+    );
+    renderGate();
+    fireEvent.click(await screen.findByRole("button", { name: "Explore the demo store" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't open the demo store");
+  });
+
+  it("drops a failed sign-in from the address once the demo store opens", async () => {
+    window.history.replaceState(null, "", "/connect?error=access_denied");
+    const chosen = { ...base, oauth_configured: true, chosen: true };
+    respond({ ...base, oauth_configured: true, chosen: false }, chosen, chosen);
+    renderGate();
+    expect(await screen.findByText(/Connecting was cancelled/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Explore the demo store" }));
+    expect(await screen.findByText("the app")).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+    window.history.replaceState(null, "", "/");
+  });
 });

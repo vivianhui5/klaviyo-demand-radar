@@ -15,6 +15,7 @@ import { useActionRunner } from "../../components/actions/useActionRunner";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { InlineError } from "../../components/ui/InlineError";
 import { EmptyState, QueryState } from "../../components/ui/QueryState";
 import { Tabs } from "../../components/ui/Tabs";
 import { GOALS, type GoalId, byState, groupByProduct } from "../../lib/actionState";
@@ -199,6 +200,11 @@ export function ActionsPage() {
           ]}
         />
       </div>
+      {skip.isError && (
+        <div className="section">
+          <InlineError>Couldn't update that suggestion. Try again.</InlineError>
+        </div>
+      )}
       <QueryState query={actions}>{() => content()}</QueryState>
       <RunResultDrawer {...runner.drawer} />
     </>
