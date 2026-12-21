@@ -60,3 +60,67 @@ def test_changing_signals_drops_derived_results_but_keeps_store_lookups(svc):
     assert svc.backtest is not backtest
     assert (svc.catalog_by_sku, svc.on_hand, svc.products, svc.audiences) == lookups
     assert svc.audiences is lookups[3]
+
+
+def test_evaluations_keep_only_the_most_recently_used(svc, monkeypatch):
+    import demand_radar.api.store as store
+
+    monkeypatch.setattr(store, "MAX_EVALUATIONS", 2)
+    runs = []
+
+    def run_backtest(chosen):
+        runs.append(chosen)
+        return object()
+
+    monkeypatch.setattr(svc, "_run_backtest", run_backtest)
+    a, b = svc.evaluate(["a"]), svc.evaluate(["b"])
+    assert svc.evaluate(["a"]) is a  # a hit, and now the most recently used
+    c = svc.evaluate(["c"])  # evicts b, the least recently used
+    assert svc.evaluate(["c"]) is c and svc.evaluate(["a"]) is a
+    assert svc.evaluate(["b"]) is not b
+    assert runs == [("a",), ("b",), ("c",), ("b",)]
+    assert len(svc._evaluations) == 2 and not svc._evaluating
+
+
+def test_evaluations_of_different_signals_run_in_parallel(svc, monkeypatch):
+    both_running = threading.Barrier(2, timeout=5)
+    runs = []
+
+    def run_backtest(chosen):
+        runs.append(chosen)
+        both_running.wait()  # breaks (and fails) if the two selections ran one after the other
+        return object()
+
+    monkeypatch.setattr(svc, "_run_backtest", run_backtest)
+    threads = [threading.Thread(target=svc.evaluate, args=([k],)) for k in ("a", "b")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(runs) == [("a",), ("b",)]
+    assert not both_running.broken
+
+
+def test_concurrent_evaluations_of_one_selection_compute_it_once(svc, monkeypatch):
+    release = threading.Event()
+    runs = []
+
+    def run_backtest(chosen):
+        runs.append(chosen)
+        release.wait(5)
+        return object()
+
+    monkeypatch.setattr(svc, "_run_backtest", run_backtest)
+    results = []
+    threads = [
+        threading.Thread(target=lambda: results.append(svc.evaluate(["b", "a"]))) for _ in range(4)
+    ]
+    for t in threads:
+        t.start()
+    while not runs:
+        threading.Event().wait(0.01)
+    release.set()
+    for t in threads:
+        t.join()
+    assert runs == [("a", "b")]
+    assert len(results) == 4 and all(r is results[0] for r in results)

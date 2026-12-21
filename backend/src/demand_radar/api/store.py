@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -126,6 +127,11 @@ class LiveRunsUnavailable(RuntimeError):
     """Raised when a live run is asked for but no Klaviyo account is connected."""
 
 
+# Backtests kept per store, one per signal selection, most recently used first.
+# Picking the recommendation tries ~15; a merchant comparing sets adds a few more.
+MAX_EVALUATIONS = 32
+
+
 class Cached[T]:
     """A value computed on first use, behind its own lock.
 
@@ -173,8 +179,11 @@ class StoreService:
         self.audit = audit
         self._writer = writer
         self._prefs = preferences or Preferences()
-        self._evaluations: dict[tuple[str, ...], BacktestResult] = {}
-        self._evaluate_lock = threading.Lock()
+        # Backtests by signal selection. One lock per selection being computed, so
+        # different selections run in parallel; the short lock guards both dicts.
+        self._evaluations: OrderedDict[tuple[str, ...], BacktestResult] = OrderedDict()
+        self._evaluating: dict[tuple[str, ...], threading.Lock] = {}
+        self._evaluations_lock = threading.Lock()
         # Fixed for the store's lifetime.
         self._catalog_by_sku = Cached(self._build_catalog_by_sku)
         self._on_hand = Cached(self._build_on_hand)
@@ -335,20 +344,45 @@ class StoreService:
         return tuple(sorted(set(keys)))
 
     def evaluate(self, keys: Sequence[str]) -> BacktestResult:
-        """Backtest the forecast on ``keys``; cached per selection."""
+        """Backtest the forecast on ``keys``.
+
+        Cached per selection, keeping the ``MAX_EVALUATIONS`` most recently used.
+        Concurrent calls for one selection compute it once; calls for different
+        selections don't wait for each other.
+        """
         chosen = tuple(sorted(set(keys)))
-        with self._evaluate_lock:
-            if chosen not in self._evaluations:
-                groups = dict(
-                    zip(self.data.catalog["sku"], self.data.catalog["category"], strict=True)
-                )
-                self._evaluations[chosen] = run_backtest(
-                    self.data.panel,
-                    true_demand=self.data.true_demand,
-                    groups=groups,
-                    signals=chosen,
-                )
-            return self._evaluations[chosen]
+        with self._evaluations_lock:
+            if (hit := self._cached_evaluation(chosen)) is not None:
+                return hit
+            lock = self._evaluating.setdefault(chosen, threading.Lock())
+        with lock:
+            with self._evaluations_lock:
+                if (hit := self._cached_evaluation(chosen)) is not None:
+                    return hit  # computed while this call waited
+            try:
+                result = self._run_backtest(chosen)
+                with self._evaluations_lock:
+                    self._evaluations[chosen] = result
+                    while len(self._evaluations) > MAX_EVALUATIONS:
+                        self._evaluations.popitem(last=False)
+            finally:
+                # After storing, so a later call finds the result rather than a missing lock.
+                with self._evaluations_lock:
+                    self._evaluating.pop(chosen, None)
+            return result
+
+    def _cached_evaluation(self, chosen: tuple[str, ...]) -> BacktestResult | None:
+        """The cached backtest for ``chosen``, marked as just used. Hold ``_evaluations_lock``."""
+        hit = self._evaluations.get(chosen)
+        if hit is not None:
+            self._evaluations.move_to_end(chosen)
+        return hit
+
+    def _run_backtest(self, chosen: tuple[str, ...]) -> BacktestResult:
+        groups = dict(zip(self.data.catalog["sku"], self.data.catalog["category"], strict=True))
+        return run_backtest(
+            self.data.panel, true_demand=self.data.true_demand, groups=groups, signals=chosen
+        )
 
     def check_and_evaluate(self, keys: Sequence[str]) -> BacktestResult:
         return self.evaluate(self._check_signals(keys))
