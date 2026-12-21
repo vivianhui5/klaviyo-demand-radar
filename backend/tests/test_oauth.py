@@ -289,6 +289,13 @@ def test_callback_reports_denied_consent(connected_app):
     assert response.headers["location"].endswith("?error=access_denied")
 
 
+def test_callback_encodes_the_error_it_passes_on(connected_app):
+    app, _, _ = connected_app
+    response = browser(app).get("/oauth/callback", params={"error": "denied&connected=1"})
+    query = parse_qs(urlparse(response.headers["location"]).query)
+    assert query == {"error": ["denied&connected=1"]}
+
+
 def test_a_new_visitor_sees_the_demo_store_and_has_not_chosen(connected_app):
     app, _, _ = connected_app
     api = browser(app)

@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
+from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
@@ -192,14 +193,19 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
         error: str | None = None,
     ) -> RedirectResponse:
         target = f"{get_settings().frontend_url.rstrip('/')}/connect"
+
+        def failed(reason: str) -> RedirectResponse:
+            # Encoded: the reason comes from the query string or Klaviyo, not from us.
+            return RedirectResponse(f"{target}?{urlencode({'error': reason})}", status_code=302)
+
         if error or not code or not state:
-            return RedirectResponse(f"{target}?error={error or 'missing_code'}", status_code=302)
+            return failed(error or "missing_code")
         try:
             status = accounts.finish(code, state)
         except ValueError:
-            return RedirectResponse(f"{target}?error=invalid_state", status_code=302)
+            return failed("invalid_state")
         except OAuthError as err:
-            return RedirectResponse(f"{target}?error={err.error}", status_code=302)
+            return failed(err.error)
         assert status.account_id is not None
         workspaces.reload(status.account_id)  # a reconnect reads the account afresh
         response = RedirectResponse(f"{target}?connected=1", status_code=302)
