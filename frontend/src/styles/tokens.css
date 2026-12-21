@@ -3,8 +3,8 @@
   the Home, Products and Metrics pages): a cool gray shell holding the
   sidebar, a rounded content panel, white 16px-radius cards with a hairline
   shadow, charcoal primary buttons, pill tags, blue links and the system
-  font. mockups/assets/styles.css uses the same values. Chart colors live in
-  src/lib/chart.ts because canvas cannot read CSS variables.
+  font. Chart colors live in src/lib/chart.ts because canvas cannot read CSS
+  variables.
 */
 :root {
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
