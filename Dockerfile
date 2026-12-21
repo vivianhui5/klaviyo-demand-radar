@@ -2,7 +2,7 @@
 # Build: docker build -t k-inventory .   Run: docker run -p 8000:8000 --env-file backend/.env k-inventory
 
 # ---- frontend build ----
-FROM node:20-slim AS web
+FROM node:20.20.2-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -12,8 +12,8 @@ ENV VITE_API_URL=""
 RUN npm run build
 
 # ---- runtime ----
-FROM python:3.13-slim
-COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
+FROM python:3.13.18-slim
+COPY --from=ghcr.io/astral-sh/uv:0.8.24 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 # Dependencies first, so code changes don't reinstall them.
