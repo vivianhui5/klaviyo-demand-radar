@@ -32,6 +32,9 @@ const WAIT_MS = 5000;
 const clickableIn = (el: HTMLElement) =>
   el.matches("a, button") ? el : el.querySelector<HTMLElement>("a, button");
 
+/** Controls that use the arrow keys themselves (a select, a text field, a focused button). */
+const INTERACTIVE = "input, textarea, select, button, [contenteditable]:not([contenteditable='false'])";
+
 const sameBox = (a: Box | null, b: Box | null) =>
   a === b ||
   (!!a &&
@@ -110,6 +113,8 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
   // Hidden: the tour shrinks to a Resume pill so the page can be shown and used freely.
   const [hidden, setHidden] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  // Read by the drag handler while it runs, so a resize mid-drag still clamps correctly.
+  const viewRef = useRef(view);
   const step = stepAt(index);
 
   const fallbackProduct = useMemo(() => {
@@ -229,7 +234,8 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
 
   useEffect(() => {
     const onResize = () => {
-      setView({ width: window.innerWidth, height: window.innerHeight });
+      viewRef.current = { width: window.innerWidth, height: window.innerHeight };
+      setView(viewRef.current);
     };
     window.addEventListener("resize", onResize);
     return () => {
@@ -262,7 +268,12 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
       setHidden(true);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+      // Arrows belong to the page's own controls (a select, a tab list), except in the tour card.
+      const inCard = !!target && !!cardRef.current?.contains(target);
+      const pageControl = !!target && !inCard && !!target.closest(INTERACTIVE);
+      if (pageControl && (e.key === "ArrowRight" || e.key === "ArrowLeft")) return;
       const { go: goTo, next: forward, index: at } = latest.current;
       if (e.key === "ArrowRight") forward();
       else if (e.key === "ArrowLeft") goTo(at - 1);
@@ -283,15 +294,18 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     grip.setPointerCapture(e.pointerId);
     cardRef.current.classList.add("dragging");
     const move = (ev: PointerEvent) => {
-      setPinned(clampToView({ top: ev.clientY - dy, left: ev.clientX - dx }, start, view));
+      setPinned(clampToView({ top: ev.clientY - dy, left: ev.clientX - dx }, start, viewRef.current));
     };
-    const up = () => {
+    // Released, or taken away by the browser (a scroll gesture, a system dialog).
+    const end = () => {
       cardRef.current?.classList.remove("dragging");
       grip.removeEventListener("pointermove", move);
-      grip.removeEventListener("pointerup", up);
+      grip.removeEventListener("pointerup", end);
+      grip.removeEventListener("pointercancel", end);
     };
     grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", up);
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
   };
 
   const waiting = !!step.target && !box && gaveUp !== index;
@@ -321,7 +335,7 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
     );
 
   return createPortal(
-    <div className="tour" aria-live="polite">
+    <div className="tour">
       <div
         className={box ? "tour-spot" : "tour-spot tour-spot-none"}
         style={
@@ -386,8 +400,11 @@ function TourOverlay({ index, onIndex, onClose }: OverlayProps) {
             </li>
           ))}
         </ol>
-        <h2 id="tour-title">{step.title}</h2>
-        <div className="tour-body">{step.body(ctx)}</div>
+        {/* Only the step's text is announced as it changes, not the controls around it. */}
+        <div aria-live="polite">
+          <h2 id="tour-title">{step.title}</h2>
+          <div className="tour-body">{step.body(ctx)}</div>
+        </div>
         {waiting && <p className="tour-waiting subtle">Loading this page…</p>}
         <div className="tour-foot">
           <span className="tour-count subtle">

@@ -16,7 +16,14 @@ vi.stubGlobal(
 );
 
 function Where() {
-  return <div data-testid="where">{useLocation().pathname}</div>;
+  return (
+    <>
+      <div data-testid="where">{useLocation().pathname}</div>
+      <select aria-label="Page control">
+        <option>One</option>
+      </select>
+    </>
+  );
 }
 
 function renderAt(url: string) {
@@ -55,6 +62,16 @@ describe("TourProvider", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close tour" }));
     expect(screen.queryByRole("region", { name: "Tour paused" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("leaves the arrow keys to the page's own controls", async () => {
+    renderAt("/?tour=2");
+    expect(await screen.findByRole("heading", { name: stepAt(1).title })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Page control" }), { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: stepAt(1).title })).toBeInTheDocument();
+    // The tour card's own buttons still pass the arrows on.
+    fireEvent.keyDown(screen.getByRole("button", { name: "Close tour" }), { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: stepAt(2).title })).toBeInTheDocument();
   });
 
   it("stays closed without ?tour", () => {
