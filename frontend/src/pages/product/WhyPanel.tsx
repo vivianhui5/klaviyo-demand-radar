@@ -3,7 +3,8 @@ import { Card, CardBody, CardHead } from "../../components/ui/Card";
 import { Callout } from "../../components/ui/Callout";
 import { formatNumber, formatPercent } from "../../lib/format";
 import { signalLabel } from "../../lib/labels";
-import { strengthWord, strongest, sumFirst, sumLast, trendSentence } from "./explain";
+import { strength } from "../../lib/signals";
+import { correlationOf, strongest, sumFirst, sumLast, trendSentence } from "./explain";
 import "./WhyPanel.css";
 
 /** Window for recent signal volume, matching the forecast's two-week view. */
@@ -13,6 +14,7 @@ const FORECAST_DAYS = 30;
 function SignalRow({ signal, detail }: { signal: SignalModel; detail: ProductDetail }) {
   const recent = sumLast(detail.history.signals[signal.signal], RECENT_DAYS);
   const implied = sumFirst(detail.forecast.contributions[signal.signal], FORECAST_DAYS);
+  const correlation = correlationOf(signal);
   return (
     <li className="signal">
       <div className="signal-head">
@@ -22,10 +24,10 @@ function SignalRow({ signal, detail }: { signal: SignalModel; detail: ProductDet
         </span>
       </div>
       <div className="track" aria-hidden="true">
-        <div className="fill" style={{ width: formatPercent(Math.min(signal.strength, 1), 0) }} />
+        <div className="fill" style={{ width: formatPercent(correlation, 0) }} />
       </div>
       <p className="subtle">
-        {strengthWord(signal.strength)} link · {formatNumber(recent)} in the last {RECENT_DAYS} days
+        {strength(correlation)} link · {formatNumber(recent)} in the last {RECENT_DAYS} days
         · on its own points to about {formatNumber(implied)} orders in the next {FORECAST_DAYS} days
       </p>
     </li>

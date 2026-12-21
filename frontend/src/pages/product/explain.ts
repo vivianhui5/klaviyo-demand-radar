@@ -5,10 +5,13 @@ import { formatPercent } from "../../lib/format";
 /** k:inventory within this share of the sales trend counts as "in line". */
 const IN_LINE = 0.1;
 
-export function strengthWord(strength: number): "Strong" | "Moderate" | "Weak" {
-  if (strength >= 0.6) return "Strong";
-  if (strength >= 0.4) return "Moderate";
-  return "Weak";
+/**
+ * The signal's correlation with later orders. The API sends `strength` as the
+ * squared correlation (share of variance explained), so take the root to compare
+ * it with the correlations the Forecasting page shows.
+ */
+export function correlationOf(signal: SignalModel): number {
+  return Math.sqrt(Math.min(Math.max(signal.strength, 0), 1));
 }
 
 export function trendSentence(surgeRatio: number): string {
