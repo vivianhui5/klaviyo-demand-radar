@@ -64,6 +64,21 @@ export const useImpact = () =>
 export const useConnection = () =>
   useQuery({ queryKey: queryKeys.connection, queryFn: api.connection });
 
+/**
+ * Which store the pages show: this browser's own Klaviyo account, the shared demo
+ * store in a Klaviyo test account, or the simulated demo store. Undefined until
+ * the connection and health checks answer, so nothing guesses while they load.
+ */
+export type StoreKind = "account" | "demo-klaviyo" | "simulated";
+
+export function useStoreKind(): StoreKind | undefined {
+  const connection = useConnection().data;
+  const health = useHealth().data;
+  if (connection?.workspace === "account") return "account";
+  if (!connection || !health) return undefined;
+  return health.data_source === "klaviyo" ? "demo-klaviyo" : "simulated";
+}
+
 /** Forget every store-derived query, so nothing from the previous store flashes on screen. */
 function resetStore(client: QueryClient) {
   return client.resetQueries({ predicate: (query) => query.queryKey[0] !== "access" });
