@@ -15,7 +15,9 @@ import { PageHeader } from "../../components/layout/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Callout } from "../../components/ui/Callout";
 import { Card, CardBody, CardHead } from "../../components/ui/Card";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Icon } from "../../components/ui/Icon";
+import { InlineError } from "../../components/ui/InlineError";
 import { QueryState } from "../../components/ui/QueryState";
 import { Tag } from "../../components/ui/Tag";
 import "./ConnectPage.css";
@@ -32,22 +34,46 @@ const SCOPES = [
   { icon: "building-store", name: "Account", use: "Show which account is connected", access: "read" },
 ];
 
-function ConnectButtons({ connection }: { connection: Connection | undefined }) {
+function DisconnectButton() {
   const disconnect = useDisconnect();
-  const choose = useChooseWorkspace();
-  if (connection?.workspace === "account") {
-    return (
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="connect-action">
+      {disconnect.isError && <InlineError>Couldn't disconnect. Try again.</InlineError>}
       <Button
         icon="plug-connected-x"
         disabled={disconnect.isPending}
         onClick={() => {
-          disconnect.mutate();
+          setConfirming(true);
         }}
       >
         {disconnect.isPending ? "Disconnecting…" : "Disconnect"}
       </Button>
-    );
-  }
+      <ConfirmDialog
+        open={confirming}
+        title="Disconnect your Klaviyo store?"
+        confirmLabel="Disconnect"
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onConfirm={() => {
+          setConfirming(false);
+          disconnect.mutate();
+        }}
+      >
+        <p>
+          k:inventory loses access to your Klaviyo account and deletes the data it kept. Lists and
+          draft flows it already made stay in Klaviyo.
+        </p>
+        <p>You can connect again any time.</p>
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+function ConnectButtons({ connection }: { connection: Connection | undefined }) {
+  const choose = useChooseWorkspace();
+  if (connection?.workspace === "account") return <DisconnectButton />;
   if (!connection?.oauth_configured) {
     return (
       <Button variant="primary" icon="plug-connected" disabled>
@@ -56,20 +82,23 @@ function ConnectButtons({ connection }: { connection: Connection | undefined }) 
     );
   }
   return (
-    <div className="connect-buttons">
-      <Button
-        variant="ghost"
-        disabled={choose.isPending}
-        onClick={() => {
-          choose.mutate("none");
-        }}
-      >
-        Back to start
-      </Button>
-      <a className="btn btn-primary" href={OAUTH_START_URL}>
-        <Icon name="plug-connected" />
-        Connect your store
-      </a>
+    <div className="connect-action">
+      {choose.isError && <InlineError>Couldn't go back to the start. Try again.</InlineError>}
+      <div className="connect-buttons">
+        <Button
+          variant="ghost"
+          disabled={choose.isPending}
+          onClick={() => {
+            choose.mutate("none");
+          }}
+        >
+          Back to start
+        </Button>
+        <a className="btn btn-primary" href={OAUTH_START_URL}>
+          <Icon name="plug-connected" />
+          Connect your store
+        </a>
+      </div>
     </div>
   );
 }

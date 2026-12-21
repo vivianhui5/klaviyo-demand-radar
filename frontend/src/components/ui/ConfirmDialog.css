@@ -1,0 +1,29 @@
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.confirm::backdrop {
+  background: rgba(30, 30, 33, 0.24);
+}
+.confirm h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.confirm-body {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.confirm-body p {
+  margin: 0 0 8px;
+}
+.confirm-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
