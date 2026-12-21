@@ -1,12 +1,12 @@
 """Command line entry points.
 
-uv run demand-radar simulate --out data/sim
-uv run demand-radar seed --sim data/sim --max-profiles 200
-uv run demand-radar seed --days 180 --before 2026-10-28   # backfill older history
-uv run demand-radar seed --days 180 --from-sku SKU-1024   # history for new products
-uv run demand-radar ingest --days 120 --out data/klaviyo_panel.csv
-uv run demand-radar rees46 path/to/2019-Oct.csv --out data/rees46_panel.csv
-uv run demand-radar reset-history                         # fresh action log for a demo
+uv run k-inventory simulate --out data/sim
+uv run k-inventory seed --sim data/sim --max-profiles 200
+uv run k-inventory seed --days 180 --before 2026-10-28    # backfill older history
+uv run k-inventory seed --days 180 --from-sku SKU-1024    # history for new products
+uv run k-inventory ingest --days 120 --out data/klaviyo_panel.csv
+uv run k-inventory rees46 path/to/2019-Oct.csv --out data/rees46_panel.csv
+uv run k-inventory reset-history                          # fresh action log for a demo
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ def _reset_history(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="demand-radar")
+    parser = argparse.ArgumentParser(prog="k-inventory")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("simulate", help="generate a simulated store")
