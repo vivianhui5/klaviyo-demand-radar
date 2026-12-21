@@ -150,7 +150,7 @@ FastAPI with typed response models, which double as the contract the frontend is
 | `GET /api/impact` | Policy replay totals: lost revenue saved, stockout days avoided, stock value freed (simulated stores only; about 12s cold, then cached) |
 
 - **Load once, cache derived results.** The store is loaded on the first request. The analysis is computed once (about 0.2s cold, then about 5ms per request), and the backtest only when the backtest page asks for it (about 1.5s cold, then cached). A lock keeps concurrent first requests from doing the same work twice.
-- **Live writes are opt-in twice.** A run is a dry run unless the request says otherwise, and live runs are refused (409) unless a Klaviyo account is connected. The demo store can preview every action but never writes.
+- **Live writes are opt-in twice.** A run is a dry run unless the request says otherwise, and live runs are refused (409) unless the store has a Klaviyo account to write to. The simulated demo store can preview every action but never writes.
 - **CORS is restricted to the local frontend's origins**, with only GET, POST and PUT allowed.
 - **Live accounts have no stock history.** Klaviyo stores current inventory only, so a live account's history can't mark past stockouts. Back-in-stock signups still show where demand went unmet. Keeping daily inventory snapshots from first connection onward fixes this going forward.
 
@@ -165,7 +165,7 @@ Merchants connect through Klaviyo's OAuth flow. A private key remains available 
 - **Disconnect revokes at Klaviyo** (which uninstalls the app) before forgetting the tokens locally.
 - **No open redirects.** After the callback the browser goes to a frontend URL fixed in settings, never one taken from the request.
 - **Disconnect requires a JSON body.** A cross-site form can't send `application/json` without a CORS preflight, which the origin allowlist refuses, so another site can't disconnect the account behind the merchant's back.
-- **One connected account per install.** That matches a single-store deployment. A multi-tenant version would key connections and the audit log by Klaviyo account id.
+- **A workspace per connected account.** Connections are keyed by Klaviyo account id, and each account gets its own action log, settings and event cache. A signed cookie set only by the OAuth callback says which workspace a browser may open. Details in [deploy.md](deploy.md#demo-store-and-connected-stores).
 
 ## Klaviyo integration
 
@@ -179,4 +179,4 @@ Merchants connect through Klaviyo's OAuth flow. A private key remains available 
 - **Parallel, sparse event reads.** A cursor can only be followed one page (200 events) at a time, so reading is bound by round trips, not bandwidth. Ingest splits each metric's window into 8 time slices read concurrently and asks only for the attributes it uses. On a seeded test account, 88k events went from 5 min 10 s to 1 min 24 s, still far below Klaviyo's read limit; the client's 429 backoff covers any burst.
 - **Incremental event cache.** Six months of a busy account is ~500k events and about ten minutes of paging, so restarts were slow. Mapped event rows are kept on disk with the window they cover, and a load fetches only the days outside it, plus a one-day overlap at the recent end for late-arriving events. The tradeoff: an event written later with an old timestamp (a backfill) lands inside the cached window and is missed, so `seed` clears the cache, and so can deleting `.cache/`. Files are gzipped CSV rather than pickle so loading one can't run code, and are keyed by a hash of the account's metric ids and the mappings, so accounts never share a cache and no credential is involved.
 - **Seeded shoppers are external ids, not emails.** Klaviyo accepts events for `example.com` addresses with a 202 and then silently discards them. External ids are kept, and no simulated profile can ever receive mail.
-- **Drawn product images.** Each simulated product names a garment shape and a color, and `demand-radar draw-products` renders a matching SVG into the frontend's public folder. No stock photos or licenses are involved. Seeding sends each item's image as an absolute URL built from `FRONTEND_URL`, so images resolve wherever the frontend is hosted, and ingest reads `image_full_url` back for any catalog, seeded or real.
+- **Drawn product images.** Each simulated product names a garment shape and a color, and `k-inventory draw-products` renders a matching SVG into the frontend's public folder. No stock photos or licenses are involved. Seeding sends each item's image as an absolute URL built from `FRONTEND_URL`, so images resolve wherever the frontend is hosted, and ingest reads `image_full_url` back for any catalog, seeded or real.
