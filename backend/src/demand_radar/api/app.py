@@ -132,11 +132,11 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
             if workspaces.accounts is not None
             else None
         )
-        return ConnectionOut(
+        return ConnectionOut.of(
+            status,
             oauth_configured=workspaces.accounts is not None,
             workspace="account" if workspace.account_id else "demo",
             chosen=workspace.chosen,
-            **(status.__dict__ if status is not None else {"connected": False}),
         )
 
     AccountsDep = Annotated[Accounts, Depends(get_accounts)]
@@ -332,7 +332,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
             raise HTTPException(409, str(err)) from err
         except KeyError as err:
             raise HTTPException(404, f"unknown action keys: {err.args[0]}") from err
-        return [RunOut(**r.__dict__) for r in results]
+        return [RunOut.of(r) for r in results]
 
     @app.post("/api/actions/skip", response_model=list[ActionOut])
     def skip_actions(body: SkipRequest, svc: Service) -> list[ActionOut]:
@@ -348,7 +348,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
 
     @app.get("/api/activity", response_model=list[ActivityOut])
     def activity(svc: Service, sku: str | None = None, limit: int = 100) -> list[ActivityOut]:
-        return [ActivityOut(**r.__dict__) for r in svc.audit.history(sku, min(limit, 500))]
+        return [ActivityOut.of(r) for r in svc.audit.history(sku, min(limit, 500))]
 
     def backtest_out(svc: StoreService, bt: BacktestResult) -> BacktestOut:
         if bt.errors.empty:
@@ -388,9 +388,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
             active=list(active),
             recommended=list(svc.recommended_signals),
             signals=[
-                ForecastSignalOut(
-                    **s.__dict__, label=svc.data.signals[s.key], active=s.key in active
-                )
+                ForecastSignalOut.of(s, label=svc.data.signals[s.key], active=s.key in active)
                 for s in scores
             ],
             unusable=[
