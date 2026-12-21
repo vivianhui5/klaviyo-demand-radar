@@ -189,3 +189,15 @@ def test_actions_without_an_audience_get_no_flow(audiences):
     writer = DryRunWriter()
     Executor(writer, AuditLog(), audiences).execute(action(ActionKind.PAUSE_PROMOTIONS))
     assert [c[0] for c in writer.calls] == ["merge_catalog_metadata"]
+
+
+def test_last_statuses_keep_each_keys_latest_run_however_old():
+    log = AuditLog()
+    log.record(action_key="old", kind="x", sku="A", status="failed", dry_run=False, steps=[])
+    for i in range(1100):  # more runs than the old history window held
+        log.record(action_key=f"k{i}", kind="x", sku="A", status="skipped", dry_run=False, steps=[])
+    log.record(action_key="k0", kind="x", sku="A", status="succeeded", dry_run=True, steps=[])
+    statuses = log.last_statuses()
+    assert statuses["old"] == ("failed", False)
+    assert statuses["k0"] == ("succeeded", True)
+    assert len(statuses) == 1101

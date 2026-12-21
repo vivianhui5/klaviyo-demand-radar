@@ -151,10 +151,10 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
         return out
 
     def last_status(svc: StoreService) -> dict[str, LastStatus]:
-        out: dict[str, LastStatus] = {}
-        for r in reversed(svc.audit.history(limit=1000)):
-            out[r.action_key] = "dry_run" if r.dry_run and r.status == "succeeded" else r.status
-        return out
+        return {
+            key: "dry_run" if dry_run and status == "succeeded" else status
+            for key, (status, dry_run) in svc.audit.last_statuses().items()
+        }
 
     def actions_out(svc: StoreService, actions: list[PlannedAction]) -> list[ActionOut]:
         """Klaviyo actions with their last run, plain-language brief and skip state.
