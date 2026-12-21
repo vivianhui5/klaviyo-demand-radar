@@ -58,4 +58,22 @@ describe("ActionCard", () => {
     fireEvent.click(screen.getByRole("button", { name: `Preview: ${action.brief?.headline}` }));
     expect(onRun).toHaveBeenCalledWith([action], true);
   });
+
+  it("leaves out Skip where suggestions can't be set aside, and shows a failed run", () => {
+    render(
+      <MemoryRouter>
+        <ActionCard
+          action={{ ...action, last_status: "failed" }}
+          liveEnabled={false}
+          busy={false}
+          onRun={vi.fn()}
+          compact
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: /^Skip/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Run in Klaviyo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Preview/ })).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+  });
 });

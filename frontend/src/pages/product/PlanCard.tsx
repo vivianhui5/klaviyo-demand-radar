@@ -1,5 +1,5 @@
 import type { Action } from "../../api/types";
-import { ActionList } from "../../components/actions/ActionList";
+import { ActionCard } from "../../components/actions/ActionCard";
 import { LiveRunNote } from "../../components/actions/LiveRunNote";
 import { Button } from "../../components/ui/Button";
 import { Card, CardBody, CardHead } from "../../components/ui/Card";
@@ -7,6 +7,7 @@ import { EmptyState } from "../../components/ui/QueryState";
 import { Tag } from "../../components/ui/Tag";
 import { formatCurrency } from "../../lib/format";
 import { modeForStatus, modeMeta } from "../../lib/labels";
+import "./PlanCard.css";
 
 interface PlanCardProps {
   status: string;
@@ -36,7 +37,18 @@ export function PlanCard({ status, actions, liveEnabled, busy, onRun }: PlanCard
           </EmptyState>
         ) : (
           <>
-            <ActionList actions={actions} liveEnabled={liveEnabled === true} busy={busy} onRun={onRun} />
+            <div className="plan-actions">
+              {actions.map((action) => (
+                <ActionCard
+                  key={action.key}
+                  action={action}
+                  liveEnabled={liveEnabled === true}
+                  busy={busy}
+                  onRun={onRun}
+                  compact
+                />
+              ))}
+            </div>
             <hr className="divider" />
             <div className="panel-foot">
               <dl className="kv">

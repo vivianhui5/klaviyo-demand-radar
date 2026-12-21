@@ -1,0 +1,15 @@
+/* The card body already pads the rows; line them up with its edges. */
+.plan-actions .action-card.is-compact {
+  padding-left: 0;
+  padding-right: 0;
+}
+.plan-actions .action-card.is-compact:first-child {
+  padding-top: 0;
+}
+.panel-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
