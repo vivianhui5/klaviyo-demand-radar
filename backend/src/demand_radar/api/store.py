@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -125,13 +126,40 @@ class LiveRunsUnavailable(RuntimeError):
     """Raised when a live run is asked for but no Klaviyo account is connected."""
 
 
+class Cached[T]:
+    """A value computed on first use, behind its own lock.
+
+    Concurrent first uses compute it once (``functools.cached_property`` would
+    compute it in each), and one slow value never blocks another.
+    """
+
+    def __init__(self, compute: Callable[[], T]) -> None:
+        self._compute = compute
+        self._lock = threading.Lock()
+        self._value: tuple[T] | None = None  # boxed, so a computed None still counts
+
+    def get(self) -> T:
+        with self._lock:
+            if self._value is None:
+                self._value = (self._compute(),)
+            return self._value[0]
+
+    def clear(self) -> None:
+        """Drop the value; the next ``get`` computes it afresh."""
+        with self._lock:
+            self._value = None
+
+
 class StoreService:
     """Holds one store's data and caches everything derived from it.
 
-    The analysis is cheap (well under a second) and computed on first use;
-    the backtest takes a few seconds and is computed only when asked for.
-    Each result has its own lock, so concurrent requests never compute the
-    same thing twice, and a slow one never blocks the others.
+    Lookups fixed for the store's lifetime (catalog by SKU, stock on hand,
+    audiences) are built once. The analysis is cheap (well under a second) and
+    computed on first use; the backtest takes a few seconds and is computed
+    only when asked for. Results derived from the forecast signals are dropped
+    when the signals change. Each result has its own lock, so concurrent
+    requests never compute the same thing twice, and a slow one never blocks
+    the others.
     """
 
     def __init__(
@@ -147,17 +175,17 @@ class StoreService:
         self._prefs = preferences or Preferences()
         self._evaluations: dict[tuple[str, ...], BacktestResult] = {}
         self._evaluate_lock = threading.Lock()
-        self._signals_lock = threading.Lock()
-        self._recommendation: tuple[list[SignalScore], tuple[str, ...]] | None = None
-        # One lock per cached result: the slow replay must not hold up the analysis or backtest.
-        self._analysis_lock = threading.Lock()
-        self._backtest_lock = threading.Lock()
-        self._impact_lock = threading.Lock()
-        self._briefs_lock = threading.Lock()
-        self._briefs: dict[str, ActionBrief] | None = None
-        self._analysis: StoreAnalysis | None = None
-        self._backtest: BacktestResult | None = None
-        self._impact: pd.DataFrame | None = None
+        # Fixed for the store's lifetime.
+        self._catalog_by_sku = Cached(self._build_catalog_by_sku)
+        self._on_hand = Cached(self._build_on_hand)
+        self._products = Cached(self._build_products)
+        self._audiences = Cached(self._build_audiences)
+        self._recommendation = Cached(self._build_recommendation)
+        self._impact = Cached(self._build_impact)
+        # Derived from the active signals: cleared by ``set_signals``.
+        self._analysis = Cached(self._build_analysis)
+        self._backtest = Cached(lambda: self.evaluate(self.active_signals))
+        self._briefs = Cached(self._build_briefs)
         # Held for a whole run: the executor checks the audit log, writes to Klaviyo,
         # then records, so two overlapping runs of one action would both write.
         self._run_lock = threading.Lock()
@@ -203,9 +231,31 @@ class StoreService:
             if callable(close):
                 close()
 
+    # Store lookups ----------------------------------------------------------
+
+    @property
+    def catalog_by_sku(self) -> dict[str, dict[str, Any]]:
+        """Each catalog row as a dict, keyed by SKU. Treat it as read-only: it's shared."""
+        return self._catalog_by_sku.get()
+
+    def _build_catalog_by_sku(self) -> dict[str, dict[str, Any]]:
+        return self.data.catalog.set_index("sku").to_dict("index")
+
+    @property
+    def on_hand(self) -> dict[str, float]:
+        """Units on hand per SKU on the panel's last day (NaN when unknown)."""
+        return self._on_hand.get()
+
+    def _build_on_hand(self) -> dict[str, float]:
+        latest = self.data.panel.sort_values("date").groupby("sku").tail(1)
+        return dict(zip(latest["sku"], latest["on_hand"].astype(float), strict=True))
+
     @property
     def products(self) -> dict[str, Product]:
         """Catalog entries in the shape flow emails need."""
+        return self._products.get()
+
+    def _build_products(self) -> dict[str, Product]:
         return {
             row.sku: Product(
                 sku=row.sku,
@@ -217,24 +267,28 @@ class StoreService:
         }
 
     @property
+    def audiences(self) -> Audiences:
+        """Who each action would reach, as of the panel's last day."""
+        return self._audiences.get()
+
+    def _build_audiences(self) -> Audiences:
+        # The analysis is as of the panel's last day too, whatever the signals.
+        return Audiences(self.data.events, pd.Timestamp(self.data.panel["date"].max()))
+
+    @property
     def live_enabled(self) -> bool:
         return self._writer is not None
 
     @property
     def analysis(self) -> StoreAnalysis:
-        with self._analysis_lock:
-            if self._analysis is None:
-                self._analysis = analyze_store(
-                    self.data.panel, self.data.catalog, signals=self.active_signals
-                )
-            return self._analysis
+        return self._analysis.get()
+
+    def _build_analysis(self) -> StoreAnalysis:
+        return analyze_store(self.data.panel, self.data.catalog, signals=self.active_signals)
 
     @property
     def backtest(self) -> BacktestResult:
-        with self._backtest_lock:
-            if self._backtest is None:
-                self._backtest = self.evaluate(self.active_signals)
-            return self._backtest
+        return self._backtest.get()
 
     # Forecast signals -------------------------------------------------------
 
@@ -242,13 +296,10 @@ class StoreService:
     def _signals_key(self) -> str:
         return f"forecast_signals:{self.data.source}"
 
-    def _recommend(self) -> tuple[list[SignalScore], tuple[str, ...]]:
+    def _build_recommendation(self) -> tuple[list[SignalScore], tuple[str, ...]]:
         """Screen every signal, then pick the set by backtest. Runs once (up to ~15 backtests)."""
-        with self._signals_lock:
-            if self._recommendation is None:
-                scores = score_signals(self.data.panel, list(self.data.signals))
-                self._recommendation = recommend(scores, self._error)
-            return self._recommendation
+        scores = score_signals(self.data.panel, list(self.data.signals))
+        return recommend(scores, self._error)
 
     def _error(self, keys: tuple[str, ...]) -> float:
         """Backtest error for ``keys``; NaN when there's too little history to score."""
@@ -257,11 +308,11 @@ class StoreService:
 
     @property
     def signal_scores(self) -> list[SignalScore]:
-        return self._recommend()[0]
+        return self._recommendation.get()[0]
 
     @property
     def recommended_signals(self) -> tuple[str, ...]:
-        return self._recommend()[1]
+        return self._recommendation.get()[1]
 
     @property
     def active_signals(self) -> tuple[str, ...]:
@@ -306,12 +357,8 @@ class StoreService:
         """Save the forecast signals and drop every result computed from the old ones."""
         chosen = self._check_signals(keys)
         self._prefs.set(self._signals_key, list(chosen))
-        with self._analysis_lock:
-            self._analysis = None
-        with self._briefs_lock:
-            self._briefs = None
-        with self._backtest_lock:
-            self._backtest = None
+        for cached in (self._analysis, self._briefs, self._backtest):
+            cached.clear()
         return chosen
 
     @property
@@ -322,30 +369,28 @@ class StoreService:
                 "Policy replay runs on the demo store, where true demand is known. "
                 "A live account only records what sold, not what shoppers wanted."
             )
-        with self._impact_lock:
-            if self._impact is None:
-                store = SimulatedStore(self.data.panel, self.data.catalog, self.data.true_demand)
-                self._impact = compare(store)
-            return self._impact
+        return self._impact.get()
+
+    def _build_impact(self) -> pd.DataFrame:
+        assert self.data.true_demand is not None
+        return compare(SimulatedStore(self.data.panel, self.data.catalog, self.data.true_demand))
 
     @property
     def briefs(self) -> dict[str, ActionBrief]:
         """A plain-language brief per planned action, keyed by action key."""
-        with self._briefs_lock:
-            if self._briefs is None:
-                a = self.analysis
-                audiences = Audiences(self.data.events, a.as_of)
-                products = self.products
-                info = self.data.catalog.set_index("sku")
-                latest = self.data.panel.sort_values("date").groupby("sku")["on_hand"].last()
-                out: dict[str, ActionBrief] = {}
-                for sku, acts in a.actions.items():
-                    lead = int(info.at[sku, "lead_time_days"]) if sku in info.index else 30
-                    why = why_for(a.decisions[sku], float(latest.get(sku, 0.0)), lead)
-                    for x in acts:
-                        out[x.key] = brief_for(x, products, audiences, why)
-                self._briefs = out
-            return self._briefs
+        return self._briefs.get()
+
+    def _build_briefs(self) -> dict[str, ActionBrief]:
+        a = self.analysis
+        audiences, products, info = self.audiences, self.products, self.catalog_by_sku
+        on_hand = self.on_hand
+        out: dict[str, ActionBrief] = {}
+        for sku, acts in a.actions.items():
+            lead = int(info[sku]["lead_time_days"]) if sku in info else 30
+            why = why_for(a.decisions[sku], on_hand.get(sku, 0.0), lead)
+            for x in acts:
+                out[x.key] = brief_for(x, products, audiences, why)
+        return out
 
     def actions_by_key(self) -> dict[str, PlannedAction]:
         return {a.key: a for acts in self.analysis.actions.values() for a in acts}
@@ -363,7 +408,7 @@ class StoreService:
         executor = Executor(
             writer,
             self.audit,
-            Audiences(self.data.events, self.analysis.as_of),
+            self.audiences,
             products=self.products,
             dry_run=dry_run,
         )

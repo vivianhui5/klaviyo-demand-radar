@@ -143,15 +143,10 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
 
     Service = Annotated[StoreService, Depends(get_service)]
 
-    def rows(svc: StoreService) -> dict[str, ProductRow]:
+    def row(svc: StoreService, sku: str) -> ProductRow:
         a = svc.analysis
-        info = svc.data.catalog.set_index("sku").to_dict("index")
-        latest = svc.data.panel.sort_values("date").groupby("sku").tail(1).set_index("sku")
-        out = {}
-        for sku, d in a.decisions.items():
-            on_hand = float(latest.at[sku, "on_hand"])
-            out[sku] = ProductRow.of(d, info.get(sku, {}), on_hand, a.actions[sku])
-        return out
+        info = svc.catalog_by_sku.get(sku, {})
+        return ProductRow.of(a.decisions[sku], info, svc.on_hand[sku], a.actions[sku])
 
     def last_status(svc: StoreService) -> dict[str, LastStatus]:
         return {
@@ -258,7 +253,8 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
     def overview(svc: Service) -> Overview:
         a = svc.analysis
         ranked = sorted(
-            rows(svc).values(), key=lambda r: (-(r.revenue_at_risk + r.excess_capital), r.sku)
+            (row(svc, sku) for sku in a.decisions),
+            key=lambda r: (-(r.revenue_at_risk + r.excess_capital), r.sku),
         )
         return Overview(
             as_of=a.as_of.date(),
@@ -278,7 +274,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
         frame = svc.data.panel[svc.data.panel["sku"] == sku].sort_values("date").tail(HISTORY_DAYS)
         on_hand = frame["on_hand"].astype(float)
         return ProductDetail(
-            product=rows(svc)[sku],
+            product=row(svc, sku),
             model=ModelOut(
                 intent_weight=round(fc.model.intent_weight, 3),
                 signals=[
@@ -452,7 +448,7 @@ def create_app(service: StoreService | None = None, accounts: Accounts | None = 
     def purchase_orders(svc: Service) -> list[PurchaseOrder]:
         """Draft purchase orders, one per supplier (the catalog item's ``supplier``)."""
         a = svc.analysis
-        info = svc.data.catalog.set_index("sku").to_dict("index")
+        info = svc.catalog_by_sku
         lines: dict[str, list[PurchaseOrderLine]] = defaultdict(list)
         for sku, acts in a.actions.items():
             for x in acts:
