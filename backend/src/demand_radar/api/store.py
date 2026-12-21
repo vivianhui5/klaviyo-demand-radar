@@ -152,6 +152,9 @@ class StoreService:
         self._analysis: StoreAnalysis | None = None
         self._backtest: BacktestResult | None = None
         self._impact: pd.DataFrame | None = None
+        # Held for a whole run: the executor checks the audit log, writes to Klaviyo,
+        # then records, so two overlapping runs of one action would both write.
+        self._run_lock = threading.Lock()
 
     @classmethod
     def demo(cls, settings: Settings) -> StoreService:
@@ -341,4 +344,5 @@ class StoreService:
             products=self.products,
             dry_run=dry_run,
         )
-        return executor.execute_all([planned[k] for k in keys])
+        with self._run_lock:
+            return executor.execute_all([planned[k] for k in keys])
