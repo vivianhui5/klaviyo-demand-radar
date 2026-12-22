@@ -87,7 +87,3 @@ Details and tradeoffs: [docs/design.md](docs/design.md) and [docs/deploy.md](doc
 ## Guided tour
 
 *Take the tour* in the sidebar walks through the app page by page on live data. Hide it (the eye button, or Esc) to use the page freely, then *Resume tour* to continue. `?tour=N` opens it at step N, for example http://localhost:3000/?tour=9.
-
-## License
-
-[MIT](LICENSE)
